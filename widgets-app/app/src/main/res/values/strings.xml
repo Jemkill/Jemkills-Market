@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tesela</string>
+
+    <string name="w_cal_mes_nombre">Calendario · Mes</string>
+    <string name="w_cal_mes_descripcion">El mes actual en pequeño, con el día de hoy resaltado.</string>
+    <string name="w_cal_mes_grande_nombre">Calendario · Mes grande</string>
+    <string name="w_cal_mes_grande_descripcion">El mes actual a tamaño grande, fácil de leer.</string>
+    <string name="w_cal_hoja_nombre">Calendario · Hoja</string>
+    <string name="w_cal_hoja_descripcion">Hoja de taco: día de la semana, número grande y mes.</string>
+    <string name="w_cal_linea_nombre">Calendario · Fecha</string>
+    <string name="w_cal_linea_descripcion">La fecha de hoy en una sola fila.</string>
+    <string name="w_cal_agenda_nombre">Calendario · Agenda</string>
+    <string name="w_cal_agenda_descripcion">La fecha de hoy y tus próximos eventos.</string>
+
+    <string name="w_reloj_digital_nombre">Reloj · Digital</string>
+    <string name="w_reloj_digital_descripcion">Solo la hora, grande y limpia.</string>
+    <string name="w_reloj_fecha_nombre">Reloj · Digital con fecha</string>
+    <string name="w_reloj_fecha_descripcion">La hora y la fecha en una fila.</string>
+    <string name="w_reloj_tiempo_nombre">Reloj · Hora y tiempo</string>
+    <string name="w_reloj_tiempo_descripcion">Hora, fecha corta y el tiempo de tu ubicación en pequeño.</string>
+    <string name="w_reloj_tiempo_ancho_nombre">Reloj · Hora y tiempo ancho</string>
+    <string name="w_reloj_tiempo_ancho_descripcion">Hora grande con el tiempo, el lugar y las temperaturas del día.</string>
+    <string name="w_reloj_analogico_nombre">Reloj · Analógico</string>
+    <string name="w_reloj_analogico_descripcion">Esfera con agujas.</string>
+    <string name="w_reloj_analogico_tiempo_nombre">Reloj · Analógico y tiempo</string>
+    <string name="w_reloj_analogico_tiempo_descripcion">Esfera con agujas y el tiempo debajo.</string>
+</resources>
