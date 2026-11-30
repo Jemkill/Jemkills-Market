@@ -53,7 +53,7 @@ fun PantallaPermisos() {
             ItemPermiso(
                 "1. Servicio de accesibilidad (imprescindible)",
                 accesibilidad,
-                "Es lo que permite leer los botones de volumen. Busca «Atajos de botones» en Accesibilidad " +
+                "Es lo que permite leer los botones de volumen. Busca «Clic Clac» en Accesibilidad " +
                     (if (xiaomi) "(en HyperOS: Ajustes › Ajustes adicionales › Accesibilidad › Apps descargadas) " else "") +
                     "y actívalo.",
             ) {
@@ -72,7 +72,7 @@ fun PantallaPermisos() {
                             "2. Abre la información de la app (botón de abajo).\n" +
                             "3. Toca el menú ⋮ de arriba a la derecha › «Permitir ajustes restringidos» y confirma con tu PIN o huella.\n" +
                             "4. Vuelve a Accesibilidad y actívalo.\n" +
-                            (if (xiaomi) "En HyperOS el menú ⋮ está en Ajustes › Apps › Administrar apps › Atajos de botones. " +
+                            (if (xiaomi) "En HyperOS el menú ⋮ está en Ajustes › Apps › Administrar apps › Clic Clac. " +
                                 "En algunas versiones tienes que esperar unos segundos en el aviso antes de poder aceptar." else ""),
                     )
                     OutlinedButton(onClick = { abrir(listOf(Permisos.intentInfoApp(contexto))) }) {
@@ -110,7 +110,7 @@ fun PantallaPermisos() {
                 )
                 PasoXiaomi(
                     "Inicio automático",
-                    "Actívalo para «Atajos de botones», así el servicio vuelve tras reiniciar el móvil.",
+                    "Actívalo para «Clic Clac», así el servicio vuelve tras reiniciar el móvil.",
                     "Abrir inicio automático",
                 ) { abrir(Permisos.intentsInicioAutomatico(contexto)) }
                 PasoXiaomi(
@@ -126,7 +126,7 @@ fun PantallaPermisos() {
                 ) { abrir(Permisos.intentsOtrosPermisosXiaomi(contexto)) }
                 PasoXiaomi(
                     "Bloquear en recientes",
-                    "Abre las apps recientes, mantén pulsada la tarjeta de «Atajos de botones» y toca el candado.",
+                    "Abre las apps recientes, mantén pulsada la tarjeta de «Clic Clac» y toca el candado.",
                     null,
                 ) {}
             }

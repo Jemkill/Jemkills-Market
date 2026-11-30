@@ -1,4 +1,4 @@
-# Atajos de botones
+# Clic Clac (atajos de botones)
 
 App Android nativa (Kotlin + Jetpack Compose) para asignar **combinaciones de los botones de
 volumen** a acciones que tú defines: abrir una app (por ejemplo, Google Wallet), abrir un enlace o
@@ -59,14 +59,14 @@ Además, los atajos pueden lanzarse sin botones:
 ### Permisos y ajustes en Xiaomi / HyperOS
 
 1. **Servicio de accesibilidad** (imprescindible): *Ajustes › Ajustes adicionales › Accesibilidad
-   › Apps descargadas › Atajos de botones* › activar.
+   › Apps descargadas › Clic Clac* › activar.
 2. **Ajustes restringidos** (Android 13 o superior con APK instalado fuera de Play). Si el
    interruptor sale gris o aparece «Ajuste restringido»:
    1. Intenta activarlo una vez para que salga el aviso.
-   2. Ve a *Ajustes › Apps › Administrar apps › Atajos de botones*.
+   2. Ve a *Ajustes › Apps › Administrar apps › Clic Clac*.
    3. Toca **⋮** (arriba a la derecha) › **Permitir ajustes restringidos** y confirma.
    4. Vuelve a Accesibilidad y actívalo.
-3. **Inicio automático**: *Ajustes › Apps › Administrar apps › Atajos de botones › Inicio
+3. **Inicio automático**: *Ajustes › Apps › Administrar apps › Clic Clac › Inicio
    automático* › activado.
 4. **Ahorro de batería**: en la misma pantalla › *Ahorro de batería* › **Sin restricciones**.
 5. **Otros permisos**: activa *Mostrar ventanas emergentes mientras se ejecuta en segundo plano*

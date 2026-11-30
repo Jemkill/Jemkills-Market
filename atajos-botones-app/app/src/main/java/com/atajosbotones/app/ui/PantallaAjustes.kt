@@ -97,7 +97,7 @@ fun PantallaAjustes() {
 
         TituloSeccion("Widget")
         TextoSecundario(
-            "Mantén pulsado un hueco de la pantalla de inicio › Widgets › «Atajos de botones». Al colocarlo, " +
+            "Mantén pulsado un hueco de la pantalla de inicio › Widgets › «Clic Clac». Al colocarlo, " +
                 "eliges qué atajo ejecuta. Puedes poner varios, uno por atajo.",
         )
 

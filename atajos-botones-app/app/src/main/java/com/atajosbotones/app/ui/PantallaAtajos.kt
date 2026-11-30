@@ -54,7 +54,7 @@ fun PantallaAtajos(alEditar: (Long) -> Unit, alVerPermisos: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text("Atajos de botones", style = MaterialTheme.typography.headlineSmall)
+                Text("Clic Clac", style = MaterialTheme.typography.headlineSmall)
             }
 
             if (!servicioActivo) {

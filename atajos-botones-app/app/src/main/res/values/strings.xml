@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Atajos de botones</string>
+    <string name="app_name">Clic Clac</string>
     <string name="servicio_resumen">Combina los botones de volumen para abrir apps y lanzar rutinas.</string>
-    <string name="servicio_descripcion">Atajos de botones lee solo las pulsaciones de los botones de volumen (no el contenido de la pantalla) para reconocer las combinaciones que hayas configurado, como una doble pulsación o mantener un botón, y ejecutar la acción que elegiste. También usa la accesibilidad para bloquear la pantalla o hacer capturas si lo pides en un atajo. No tiene acceso a Internet: nada sale del teléfono.</string>
+    <string name="servicio_descripcion">Clic Clac lee solo las pulsaciones de los botones de volumen (no el contenido de la pantalla) para reconocer las combinaciones que hayas configurado, como una doble pulsación o mantener un botón, y ejecutar la acción que elegiste. También usa la accesibilidad para bloquear la pantalla o hacer capturas si lo pides en un atajo. No tiene acceso a Internet: nada sale del teléfono.</string>
     <string name="tile_1">Atajo 1</string>
     <string name="tile_2">Atajo 2</string>
     <string name="tile_3">Atajo 3</string>
