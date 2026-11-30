@@ -6,8 +6,10 @@ acceso directo, o lanzar una **rutina** de varios pasos (linterna, No molestar, 
 multimedia, bloquear la pantalla, captura…).
 
 - Android 10 o superior (minSdk 29, targetSdk 36).
-- Sin permiso de Internet: los atajos se guardan solo en el móvil (Room + DataStore) y no van en
-  copias de seguridad.
+- **Rutinas automáticas** al estilo de Atajos de iOS: al llegar o salir de un lugar, al conectar un
+  Wi-Fi o un Bluetooth, a una hora, al enchufar el cargador, con batería baja o al abrir una app.
+- Sin permiso de Internet: los atajos y rutinas se guardan solo en el móvil (Room + DataStore) y no
+  van en copias de seguridad.
 - Todos los textos están en español.
 
 ## Qué combinaciones reconoce
@@ -24,6 +26,55 @@ Además, los atajos pueden lanzarse sin botones:
 
 - **Ajustes rápidos**: tres botones («Atajo 1/2/3») que se asignan en la pestaña *Ajustes*.
 - **Widget** de pantalla de inicio: al colocarlo eliges qué atajo ejecuta.
+
+## Rutinas automáticas (pestaña «Rutinas»)
+
+Funcionan como las *Automatizaciones* de Atajos de iOS: **cuándo** + **qué hacer**.
+
+**Cuándo (disparadores)**
+
+| Disparador | Cómo lo detecta | Permisos |
+|---|---|---|
+| Llegar a un lugar / salir de él | Geovalla de Google Play Services, que vigila el sistema sin gastar batería en la app | Ubicación «Permitir todo el tiempo» |
+| Conectar o desconectar un Wi-Fi (una red concreta o cualquiera) | Servicio de accesibilidad | Accesibilidad y ubicación (para leer el nombre de la red) |
+| Conectar o desconectar un Bluetooth (coche, auriculares…) | Aviso del sistema, incluso con la app cerrada | Dispositivos cercanos |
+| Hora del día y días de la semana | Alarma exacta | Alarmas y recordatorios |
+| Enchufar o desenchufar el cargador | Aviso del sistema | — |
+| Batería por debajo del N % | Servicio de accesibilidad | Accesibilidad |
+| Abrir una app o salir de ella | Servicio de accesibilidad (solo mira el nombre de la app) | Accesibilidad |
+
+**Opciones como en iOS:** *Preguntar antes de ejecutar* muestra un aviso con el botón «Ejecutar».
+*Avisar al ejecutarse* muestra un aviso discreto cada vez que se ejecuta la rutina.
+
+**Pasos disponibles** (también en los atajos de botones):
+
+- **Abrir:** una app, un enlace o deep link, un acceso directo de otra app u otro de tus atajos.
+- **Ajustes del móvil:** linterna, No molestar, modo de sonido, **volumen** (multimedia, tono,
+  notificaciones o alarma, en %), **brillo** (en % o automático), multimedia y acciones del sistema.
+- **Avisos y preguntas:**
+  - **Mostrar un aviso**; al tocarlo puede abrir, por ejemplo, el panel del Wi-Fi.
+  - **Preguntar Sí / No**; si respondes No, la rutina se detiene.
+  - **Elegir de un menú**, donde cada opción tiene sus propios pasos.
+  - Vibrar.
+- **Lógica:**
+  - **Si…** con *Entonces* y *Si no*. Puede comprobar si estás en un Wi-Fi o un Bluetooth
+    concreto, si el móvil está cargando, si la batería está baja, la franja horaria, los días o
+    No molestar. La condición se puede invertir.
+  - **Repetir** N veces.
+  - **Esperar** y **Detener aquí**.
+
+  Los pasos de lógica se pueden anidar unos dentro de otros.
+
+Las preguntas y los menús se abren en pantalla si estás usando el móvil. Si no, llegan como
+notificación con botones y esperan tu respuesta hasta 10 minutos.
+
+En la pestaña hay **ideas para empezar**: *Llego a casa*, *Salgo de casa*, *En el coche* (con
+menú de destino), *Hora de dormir*, *Cargando de noche* y *Batería baja*.
+
+> **Wi-Fi, Bluetooth y datos móviles:** desde Android 10, ninguna app normal puede activarlos o
+> desactivarlos por su cuenta. Las rutinas muestran un aviso que, al tocarlo, abre el panel del
+> Wi-Fi o del Bluetooth, para cambiarlo con un toque. Hacerlo sin tocar nada requeriría Shizuku
+> (permisos ADB).
 
 ## Lo que Android permite (y lo que no)
 
@@ -113,15 +164,21 @@ app/src/main/java/com/atajosbotones/app/
 ├── datos/
 │   ├── Modelo.kt                Teclas, disparadores, pasos y su codificación JSON
 │   ├── BaseDatos.kt             Room (tabla «mapeos») y repositorio
-│   └── Preferencias.kt          DataStore: pausa, tiempos, Ajustes rápidos y widgets
+│   ├── Preferencias.kt          DataStore: pausa, tiempos, Ajustes rápidos y widgets
+│   └── Rutina.kt                Rutinas automáticas: disparadores y plantillas
 ├── logica/
 │   ├── Detector.kt              Reconoce doble/triple/mantener/a la vez/secuencias
 │   ├── Ejecutor.kt              Ejecuta los pasos de un atajo
-│   └── Permisos.kt              Estado de permisos e intents a Ajustes (incl. Xiaomi)
+│   ├── Permisos.kt              Estado de permisos e intents a Ajustes (incl. Xiaomi)
+│   ├── MotorRutinas.kt          Eventos → rutinas, alarmas (horario) y geovallas (lugar)
+│   ├── Condiciones.kt           Condiciones del paso «Si»
+│   └── Avisos.kt                Notificaciones, preguntas y menús
 ├── servicio/
 │   ├── ServicioAtajos.kt        Servicio de accesibilidad que filtra los botones de volumen
-│   └── TilesAtajo.kt            Tres botones de Ajustes rápidos
+│   ├── TilesAtajo.kt            Tres botones de Ajustes rápidos
+│   └── Receptores.kt            Cargador, Bluetooth, alarmas, geovallas y arranque
 ├── widget/                      Widget y su pantalla de configuración
-└── ui/                          Pantallas Compose: atajos, editor, permisos, ajustes y
-                                 EjecutarActivity (pide el desbloqueo y ejecuta)
+└── ui/                          Pantallas Compose: atajos, rutinas, editor de pasos,
+                                 permisos, ajustes, EjecutarActivity (pide el desbloqueo
+                                 y ejecuta) y PreguntaActivity (menús y Sí/No)
 ```

@@ -3,12 +3,10 @@ package com.atajosbotones.app.logica
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -16,6 +14,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import android.view.KeyEvent
 import android.widget.Toast
 import com.atajosbotones.app.AtajosApp
@@ -23,18 +22,23 @@ import com.atajosbotones.app.datos.Mapeo
 import com.atajosbotones.app.datos.Modo
 import com.atajosbotones.app.datos.ModoSonido
 import com.atajosbotones.app.datos.Paso
+import com.atajosbotones.app.datos.Rutina
 import com.atajosbotones.app.servicio.ServicioAtajos
 import com.atajosbotones.app.ui.EjecutarActivity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Ejecuta los pasos de un atajo. */
+/** Ejecuta los pasos de un atajo o de una rutina. */
 class Ejecutor(private val app: AtajosApp) {
     private val audio = app.getSystemService(AudioManager::class.java)
     private val notificaciones = app.getSystemService(NotificationManager::class.java)
     private val bloqueo = app.getSystemService(KeyguardManager::class.java)
     private val camaras = app.getSystemService(CameraManager::class.java)
+
+    /** Paso «Detener aquí» o respuesta «No» a una pregunta. */
+    private class Detener : Exception()
 
     private val linterna: String? = try {
         camaras.cameraIdList.firstOrNull { id ->
@@ -76,15 +80,34 @@ class Ejecutor(private val app: AtajosApp) {
         }
     }
 
+    fun ejecutar(m: Mapeo): Job = ejecutarPasos(m.pasos, m.vibrar)
+
+    fun ejecutarRutina(r: Rutina): Job = ejecutarPasos(r.pasos, vibrarAlEmpezar = false)
+
     /** Ejecuta los pasos en orden. Los pasos sin espera se ejecutan de inmediato. */
-    fun ejecutar(m: Mapeo): Job = app.alcance.launch {
-        if (m.vibrar) vibrar(35)
-        for (paso in m.pasos) {
+    private fun ejecutarPasos(pasos: List<Paso>, vibrarAlEmpezar: Boolean): Job = app.alcance.launch {
+        if (vibrarAlEmpezar) vibrar(35)
+        try {
+            ejecutarLista(pasos, 0)
+        } catch (_: Detener) {
+        }
+    }
+
+    private suspend fun ejecutarLista(pasos: List<Paso>, nivel: Int) {
+        if (nivel > MAX_NIVEL) {
+            aviso("Hay demasiados pasos unos dentro de otros; se han saltado los más internos.")
+            return
+        }
+        for (paso in pasos) {
             try {
-                ejecutarPaso(paso)
-            } catch (e: SecurityException) {
+                ejecutarPaso(paso, nivel)
+            } catch (e: Detener) {
+                throw e
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SecurityException) {
                 aviso("«${paso.descripcion}»: falta un permiso. Revisa la guía de permisos.")
-            } catch (e: ActivityNotFoundException) {
+            } catch (_: ActivityNotFoundException) {
                 aviso("«${paso.descripcion}»: no hay ninguna app que lo abra.")
             } catch (e: Exception) {
                 aviso("«${paso.descripcion}» ha fallado: ${e.message ?: e.javaClass.simpleName}")
@@ -92,7 +115,7 @@ class Ejecutor(private val app: AtajosApp) {
         }
     }
 
-    private suspend fun ejecutarPaso(paso: Paso) {
+    private suspend fun ejecutarPaso(paso: Paso, nivel: Int) {
         when (paso) {
             is Paso.AbrirApp -> {
                 val intent = app.packageManager.getLaunchIntentForPackage(paso.paquete)
@@ -100,15 +123,7 @@ class Ejecutor(private val app: AtajosApp) {
                 abrir(intent.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
             }
 
-            is Paso.AbrirEnlace -> {
-                val texto = paso.uri.trim()
-                val intent = if (texto.startsWith("intent:") || texto.startsWith("#Intent")) {
-                    Intent.parseUri(texto, Intent.URI_INTENT_SCHEME)
-                } else {
-                    Intent(Intent.ACTION_VIEW, Uri.parse(texto))
-                }
-                abrir(intent)
-            }
+            is Paso.AbrirEnlace -> abrir(Enlaces.intent(paso.uri))
 
             is Paso.AccesoDirecto -> abrir(Intent.parseUri(paso.intentUri, Intent.URI_INTENT_SCHEME))
 
@@ -156,6 +171,36 @@ class Ejecutor(private val app: AtajosApp) {
                 }
             }
 
+            is Paso.Volumen -> {
+                val stream = paso.flujo.stream
+                val maximo = audio.getStreamMaxVolume(stream)
+                val minimo = audio.getStreamMinVolume(stream)
+                val valor = (minimo + (maximo - minimo) * paso.porcentaje.coerceIn(0, 100) / 100f).toInt()
+                audio.setStreamVolume(stream, valor, 0)
+            }
+
+            is Paso.Brillo -> {
+                if (!Settings.System.canWrite(app)) {
+                    return aviso("Para cambiar el brillo, permite «Modificar ajustes del sistema» (guía de permisos).")
+                }
+                val resolver = app.contentResolver
+                if (paso.porcentaje < 0) {
+                    Settings.System.putInt(
+                        resolver,
+                        Settings.System.SCREEN_BRIGHTNESS_MODE,
+                        Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
+                    )
+                } else {
+                    Settings.System.putInt(
+                        resolver,
+                        Settings.System.SCREEN_BRIGHTNESS_MODE,
+                        Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+                    )
+                    val valor = (paso.porcentaje.coerceIn(0, 100) * 255 / 100).coerceIn(1, 255)
+                    Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, valor)
+                }
+            }
+
             is Paso.Multimedia -> {
                 val ahora = SystemClock.uptimeMillis()
                 audio.dispatchMediaKeyEvent(KeyEvent(ahora, ahora, KeyEvent.ACTION_DOWN, paso.accion.keyCode, 0))
@@ -170,9 +215,41 @@ class Ejecutor(private val app: AtajosApp) {
                 }
             }
 
+            is Paso.Notificacion -> {
+                if (!Permisos.notificaciones(app)) return aviso("${paso.titulo}: ${paso.texto}")
+                Avisos.notificar(app, paso.titulo, paso.texto, paso.enlace)
+            }
+
+            is Paso.Confirmar -> {
+                if (!Permisos.notificaciones(app) && ServicioAtajos.instancia == null) {
+                    aviso("No se puede preguntar «${paso.pregunta}»: faltan las notificaciones.")
+                    throw Detener()
+                }
+                if (Avisos.preguntar(app, paso.pregunta, listOf("Sí", "No")) != 0) throw Detener()
+            }
+
+            is Paso.Menu -> {
+                val elegida = Avisos.preguntar(app, paso.pregunta, paso.opciones.map { it.nombre }) ?: throw Detener()
+                ejecutarLista(paso.opciones[elegida].pasos, nivel + 1)
+            }
+
+            is Paso.Si -> {
+                val cumple = Condiciones.evaluar(app, paso.condicion) != paso.negar
+                ejecutarLista(if (cumple) paso.entonces else paso.siNo, nivel + 1)
+            }
+
+            is Paso.Repetir -> repeat(paso.veces.coerceIn(1, MAX_REPETICIONES)) { ejecutarLista(paso.pasos, nivel + 1) }
+
+            is Paso.EjecutarAtajo -> {
+                val m = app.repo.obtener(paso.mapeoId) ?: return aviso("El atajo «${paso.nombre}» ya no existe.")
+                ejecutarLista(m.pasos, nivel + 1)
+            }
+
             is Paso.Esperar -> delay(paso.ms)
 
             is Paso.Vibrar -> vibrar(paso.ms)
+
+            Paso.Detener -> throw Detener()
         }
     }
 
@@ -192,5 +269,10 @@ class Ejecutor(private val app: AtajosApp) {
 
     fun aviso(texto: String) {
         Handler(Looper.getMainLooper()).post { Toast.makeText(app, texto, Toast.LENGTH_LONG).show() }
+    }
+
+    private companion object {
+        const val MAX_NIVEL = 8
+        const val MAX_REPETICIONES = 50
     }
 }

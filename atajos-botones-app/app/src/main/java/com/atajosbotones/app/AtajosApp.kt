@@ -5,6 +5,7 @@ import android.content.Context
 import com.atajosbotones.app.datos.BaseDatos
 import com.atajosbotones.app.datos.Preferencias
 import com.atajosbotones.app.datos.Repositorio
+import com.atajosbotones.app.logica.Avisos
 import com.atajosbotones.app.logica.Ejecutor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,9 +16,14 @@ class AtajosApp : Application() {
     val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val bd by lazy { BaseDatos.crear(this) }
-    val repo by lazy { Repositorio(bd.mapeos()) }
+    val repo by lazy { Repositorio(bd.mapeos(), bd.rutinas()) }
     val preferencias by lazy { Preferencias(this) }
     val ejecutor by lazy { Ejecutor(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        Avisos.crearCanales(this)
+    }
 }
 
 val Context.app: AtajosApp get() = applicationContext as AtajosApp

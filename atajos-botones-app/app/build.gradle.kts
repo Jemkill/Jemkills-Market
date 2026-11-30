@@ -64,6 +64,9 @@ dependencies {
 
     implementation("androidx.datastore:datastore-preferences:1.1.7")
 
+    // Geovallas (rutinas «llegar / salir de un lugar»): las vigila Google Play Services.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
     implementation("androidx.room:room-runtime:2.7.2")
     implementation("androidx.room:room-ktx:2.7.2")
     ksp("androidx.room:room-compiler:2.7.2")

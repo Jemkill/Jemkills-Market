@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.atajosbotones.app.logica.Permisos
+import com.atajosbotones.app.logica.Requisito
 
 @Composable
 fun PantallaPermisos() {
@@ -100,6 +101,21 @@ fun PantallaPermisos() {
             ) {
                 OutlinedButton(onClick = { abrir(Permisos.intentsOptimizacionBateria(contexto)) }) { Text("Permitir") }
             }
+        }
+
+        item {
+            TarjetaRequisitos(
+                requisitos = listOf(
+                    Requisito.NOTIFICACIONES,
+                    Requisito.UBICACION,
+                    Requisito.UBICACION_SIEMPRE,
+                    Requisito.BLUETOOTH,
+                    Requisito.ALARMAS,
+                    Requisito.AJUSTES_SISTEMA,
+                ),
+                titulo = "4. Rutinas automáticas (según las que uses)",
+                mostrarConcedidos = true,
+            )
         }
 
         item {
