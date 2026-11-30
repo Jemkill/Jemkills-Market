@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Ensaladera (primer plano del icono adaptativo; todo dentro de la zona segura central) -->
+  <!-- Hojas de lechuga -->
+  <g>
+    <path d="M300 560c-30-90 10-170 90-180 40-60 130-70 170-20 60-40 150-20 170 50 70 10 110 80 80 150z" fill="#8FD16A"/>
+    <path d="M330 560c-10-70 30-130 95-130 30-50 100-55 130-10 50-25 115-5 130 50 55 10 80 55 65 90z" fill="#5DB346"/>
+    <path d="M392 470c30 20 50 50 60 90M520 430c0 40 10 80 30 130M640 470c-20 30-30 60-30 90" stroke="#3E8E33" stroke-width="10" stroke-linecap="round" fill="none"/>
+  </g>
+  <!-- Tomates cherry -->
+  <circle cx="430" cy="505" r="52" fill="#E5483B"/>
+  <circle cx="414" cy="490" r="14" fill="#FF8A7A"/>
+  <path d="M430 455l-12 14M430 455l14 12M430 455l0 18" stroke="#2F7D32" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="612" cy="515" r="46" fill="#E5483B"/>
+  <circle cx="598" cy="501" r="12" fill="#FF8A7A"/>
+  <!-- Rodajas de pepino -->
+  <circle cx="525" cy="480" r="44" fill="#2F7D32"/>
+  <circle cx="525" cy="480" r="36" fill="#D9F2B4"/>
+  <g fill="#9CCB6B"><circle cx="512" cy="470" r="5"/><circle cx="538" cy="470" r="5"/><circle cx="525" cy="492" r="5"/></g>
+  <!-- Huevo / limón -->
+  <circle cx="680" cy="455" r="34" fill="#F6D25A"/>
+  <circle cx="680" cy="455" r="22" fill="#FBE79A"/>
+  <!-- Cuenco -->
+  <path d="M236 560h552c0 150-124 260-276 260S236 710 236 560z" fill="#FFFFFF"/>
+  <path d="M236 560h552c-6 34-18 66-35 94H271c-17-28-29-60-35-94z" fill="#F2EEE3"/>
+  <rect x="222" y="540" width="580" height="40" rx="20" fill="#FFFFFF"/>
+  <rect x="222" y="568" width="580" height="12" rx="6" fill="#E2DCCB"/>
+</svg>

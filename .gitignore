@@ -1,0 +1,4 @@
+# Solo se versiona Mi dieta; el resto de carpetas de este directorio quedan fuera
+/InvertirVentana/
+/index.html
+/.claude/

@@ -1,0 +1,27 @@
+{
+  "name": "mi-dieta",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mi dieta: seguimiento con el nutricionista, recetario, menú semanal y lista de la compra.",
+  "scripts": {
+    "build": "node scripts/copy-vendor.mjs",
+    "icons": "node scripts/make-icons.mjs && capacitor-assets generate --android",
+    "android:add": "cap add android && node scripts/patch-android.mjs",
+    "sync": "npm run build && cap sync android",
+    "serve": "npx --yes http-server www -p 8080 -c-1"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/camera": "^8.2.7",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3",
+    "@pantrist/capacitor-plugin-ml-kit-text-recognition": "^8.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.3",
+    "sharp": "^0.35.6"
+  }
+}

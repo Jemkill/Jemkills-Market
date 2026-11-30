@@ -1,0 +1,8 @@
+node_modules/
+www/vendor/
+# El proyecto Android se genera en CI con `npx cap add android`
+android/
+# Imágenes derivadas de assets/salad.svg (scripts/make-icons.mjs)
+assets/*.png
+*.keystore
+*.apk

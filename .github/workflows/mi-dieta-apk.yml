@@ -1,0 +1,94 @@
+name: Mi dieta – APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # necesario para crear la Release
+
+concurrency:
+  group: mi-dieta-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mi-dieta-app
+    env:
+      APK_NAME: mi-dieta-${{ github.run_number }}.apk
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Preparar la web (www)
+        run: npm run build
+
+      - name: Crear el proyecto Android
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          node scripts/patch-android.mjs
+
+      - name: Generar icono y pantalla de inicio
+        run: npm run icons
+
+      - name: Sincronizar Capacitor
+        run: npx cap sync android
+
+      - name: Clave de firma de debug
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+            echo "Usando la clave de debug guardada en el secreto ANDROID_DEBUG_KEYSTORE."
+          else
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "::warning::No existe el secreto ANDROID_DEBUG_KEYSTORE: este APK se firma con una clave nueva y NO podrá instalarse encima de versiones anteriores (habrá que desinstalar primero). Mira mi-dieta-app/README.md."
+          fi
+
+      - name: Compilar APK (debug firmado)
+        working-directory: mi-dieta-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/$APK_NAME"
+
+      - name: Subir como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-dieta-apk
+          path: ${{ env.APK_NAME }}
+          if-no-files-found: error
+
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mi-dieta-build-${{ github.run_number }}
+          name: Mi dieta (build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          body: |
+            APK de debug firmado, generado automáticamente desde ${{ github.sha }}.
+            Descarga el archivo `.apk` en el móvil Android y ábrelo para instalarlo
+            (hay que permitir «instalar apps desconocidas» la primera vez).
+          files: ${{ env.APK_NAME }}
+          make_latest: true
