@@ -1,0 +1,23 @@
+package com.atajosbotones.app
+
+import android.app.Application
+import android.content.Context
+import com.atajosbotones.app.datos.BaseDatos
+import com.atajosbotones.app.datos.Preferencias
+import com.atajosbotones.app.datos.Repositorio
+import com.atajosbotones.app.logica.Ejecutor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+class AtajosApp : Application() {
+    /** Corrutinas que deben seguir aunque se cierre una pantalla (rutinas con esperas, widgets…). */
+    val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    val bd by lazy { BaseDatos.crear(this) }
+    val repo by lazy { Repositorio(bd.mapeos()) }
+    val preferencias by lazy { Preferencias(this) }
+    val ejecutor by lazy { Ejecutor(this) }
+}
+
+val Context.app: AtajosApp get() = applicationContext as AtajosApp
