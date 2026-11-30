@@ -21,18 +21,20 @@ jobs:
     env:
       APK_NAME: mi-dieta-${{ github.run_number }}.apk
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # El runner ubuntu-latest ya trae el Android SDK (ANDROID_HOME) con las licencias aceptadas.
+      - name: Comprobar Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && test -d "$ANDROID_HOME"
 
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
