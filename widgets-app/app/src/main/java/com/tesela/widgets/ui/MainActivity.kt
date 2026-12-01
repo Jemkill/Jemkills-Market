@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.tesela.widgets.R
+import com.tesela.widgets.RegistroErrores
 import com.tesela.widgets.app
 import com.tesela.widgets.datos.AlmacenTiempo
 import com.tesela.widgets.datos.ModoUbicacion
@@ -43,9 +44,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         intent?.getStringExtra(EXTRA_SECCION)?.let { seccion = it }
+        val errorPrevio = runCatching { RegistroErrores.leer(this) }.getOrNull()
         setContent {
             TemaTesela {
-                Principal(seccion = seccion, onSeccion = { seccion = it })
+                var error by remember { mutableStateOf(errorPrevio) }
+                val e = error
+                if (e != null) {
+                    PantallaError(e) {
+                        RegistroErrores.borrar(this@MainActivity)
+                        error = null
+                    }
+                } else {
+                    Principal(seccion = seccion, onSeccion = { seccion = it })
+                }
             }
         }
     }
@@ -58,7 +69,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         val contexto = applicationContext
-        Actualizador.ponerAlDia(contexto)
+        runCatching { Actualizador.ponerAlDia(contexto) }
+            .onFailure { android.util.Log.w("Tesela", "ponerAlDia", it) }
         contexto.app.alcance.launch(Dispatchers.IO) {
             // Con la app en primer plano sí se puede leer la ubicación: se aprovecha para refrescar el tiempo.
             val ahora = System.currentTimeMillis()

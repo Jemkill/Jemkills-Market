@@ -43,7 +43,9 @@ fun VistaPreviaWidget(tipo: TipoWidget, paleta: Paleta, modifier: Modifier = Mod
     val contexto = LocalContext.current
     val vistas by produceState<RemoteViews?>(null, tipo, paleta) {
         value = withContext(Dispatchers.IO) {
-            Renderizador.construir(contexto, tipo, paleta, 0, vistaPrevia = true)
+            runCatching { Renderizador.construir(contexto, tipo, paleta, 0, vistaPrevia = true) }
+                .onFailure { Log.w("Tesela", "Vista previa de $tipo", it) }
+                .getOrNull()
         }
     }
 
