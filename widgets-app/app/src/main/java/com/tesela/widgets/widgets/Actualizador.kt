@@ -7,7 +7,11 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
+import android.util.SizeF
+import android.widget.RemoteViews
+import androidx.core.os.BundleCompat
 import com.tesela.widgets.app
 import com.tesela.widgets.datos.Paletas
 import com.tesela.widgets.trabajo.CalendarioWorker
@@ -33,7 +37,30 @@ object Actualizador {
 
     fun actualizar(contexto: Context, widgetId: Int, tipo: TipoWidget) {
         val gestor = AppWidgetManager.getInstance(contexto) ?: return
-        val vistas = Renderizador.construir(contexto, tipo, Paletas.de(contexto, widgetId), widgetId)
+        val paleta = Paletas.de(contexto, widgetId)
+        val opciones = gestor.getAppWidgetOptions(widgetId)
+        fun para(ancho: Float, alto: Float) =
+            Renderizador.construir(contexto, tipo.adaptado(ancho, alto), paleta, widgetId)
+
+        // Android 12+: el launcher indica los tamaños reales y elige el diseño adecuado al redimensionar.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val tamanos = BundleCompat.getParcelableArrayList(
+                opciones, AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java,
+            )
+            if (!tamanos.isNullOrEmpty()) {
+                val porTamano = tamanos.distinct().take(16).associateWith { para(it.width, it.height) }
+                gestor.updateAppWidget(widgetId, RemoteViews(porTamano))
+                return
+            }
+        }
+        // Resto de launchers: ancho mínimo y alto máximo (en vertical), o el diseño elegido si no hay datos.
+        val ancho = opciones.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        val alto = opciones.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        val vistas = if (ancho > 0 && alto > 0) {
+            para(ancho.toFloat(), alto.toFloat())
+        } else {
+            Renderizador.construir(contexto, tipo, paleta, widgetId)
+        }
         gestor.updateAppWidget(widgetId, vistas)
     }
 

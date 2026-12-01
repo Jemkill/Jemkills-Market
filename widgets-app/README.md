@@ -9,7 +9,10 @@ App Android nativa (Kotlin, Jetpack Compose para la app, RemoteViews para los wi
 
 ## Widgets incluidos
 
-Cada estilo es un widget independiente en el selector del launcher y todos se pueden redimensionar.
+Cada estilo es un widget independiente en el selector del launcher y todos se pueden redimensionar una vez
+colocados (mantén pulsado el widget y arrastra los bordes). Si el estilo elegido no cabe en el nuevo tamaño, se
+dibuja otro de la misma familia que sí quepa: por ejemplo, el mes en una sola fila pasa a «Fecha en línea», y la
+hora con el tiempo a 4×1 pasa a «Hora y fecha». Al volver a agrandarlo recupera su estilo.
 
 | Widget | Tamaño inicial | Al tocar |
 |---|---|---|
@@ -20,16 +23,17 @@ Cada estilo es un widget independiente en el selector del launcher y todos se pu
 | Calendario · Agenda (próximos eventos) | 4×2 | Calendario |
 | Reloj · Digital | 2×1 | Reloj (alarmas) |
 | Reloj · Digital con fecha | 4×1 | Hora → Reloj · Fecha → Calendario |
-| Reloj · Hora y tiempo | 2×2 | Hora → Reloj · Fecha → Calendario · Tiempo → app del tiempo |
+| Reloj · Hora y tiempo | 2×2 | Hora → Reloj · Fecha → Calendario · Tiempo → tiempo de Google |
 | Reloj · Hora y tiempo ancho | 4×2 | Igual, con lugar, descripción y mínima/máxima |
 | Reloj · Analógico | 2×2 | Reloj |
-| Reloj · Analógico y tiempo | 2×2 | Reloj · Tiempo → app del tiempo |
+| Reloj · Analógico y tiempo | 2×2 | Reloj · Tiempo → tiempo de Google |
 
 - La hora y las fechas usan `TextClock`/`AnalogClock`, que el sistema actualiza solo, sin gastar batería.
 - El mes y la agenda se redibujan poco después de medianoche, cada 30 minutos y, la agenda, también cuando
   cambia algo en el calendario.
-- La app del tiempo que se abre es la de Xiaomi (`com.miui.weather2`) si está instalada. Si no, se prueban
-  las de otros fabricantes y, como último recurso, una búsqueda de «tiempo».
+- Al tocar el tiempo se abre el tiempo de Google, como en el widget nativo de Android: la app de Google
+  muestra su ficha del tiempo a pantalla completa. Si la app de Google no está, se abre la del fabricante
+  (Xiaomi `com.miui.weather2`, etc.) y, como último recurso, una búsqueda de «tiempo».
 - En Android 12+ las agujas del reloj analógico toman los colores de la paleta. En Android 10–11 se quedan
   blancas (limitación del sistema), aunque la esfera sí cambia de color.
 

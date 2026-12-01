@@ -18,9 +18,11 @@ object Aperturas {
         "com.sec.android.app.clockpackage",
     )
 
+    private const val APP_GOOGLE = "com.google.android.googlequicksearchbox"
+
     private val APPS_TIEMPO = listOf(
+        "com.google.android.apps.weather", // Pixel
         "com.miui.weather2", // Xiaomi / HyperOS
-        "com.google.android.apps.weather",
         "com.sec.android.daemonapp", // Samsung
         "com.huawei.android.totemweather",
         "com.oneplus.weather",
@@ -48,7 +50,15 @@ object Aperturas {
         return lanzador(contexto, APPS_RELOJ) ?: alarmas
     }
 
+    /**
+     * El tiempo de Google, como el widget nativo de Android: la app de Google abre su ficha del tiempo
+     * a pantalla completa. Si no está, la app del tiempo del fabricante, y si no, una búsqueda web.
+     */
     fun tiempo(contexto: Context): Intent {
+        val google = Intent(Intent.ACTION_WEB_SEARCH)
+            .setPackage(APP_GOOGLE)
+            .putExtra(SearchManager.QUERY, "tiempo")
+        if (seResuelve(contexto, google)) return google
         lanzador(contexto, APPS_TIEMPO)?.let { return it }
         val busqueda = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, "tiempo")
         if (seResuelve(contexto, busqueda)) return busqueda

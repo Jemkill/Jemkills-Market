@@ -188,7 +188,7 @@ fun PantallaTiempo(relleno: PaddingValues) {
                     "• Cada 30 minutos (con conexión) se consulta Open-Meteo, gratis y sin cuenta.\n" +
                         "• En modo automático, la ubicación aproximada se toma al abrir Tesela; " +
                         "no se usa el permiso de ubicación en segundo plano.\n" +
-                        "• Al tocar el tiempo en un widget se abre la app del tiempo del móvil.",
+                        "• Al tocar el tiempo en un widget se abre el tiempo de Google.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

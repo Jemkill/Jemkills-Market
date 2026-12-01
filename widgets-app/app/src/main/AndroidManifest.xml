@@ -14,6 +14,7 @@
 
     <!-- Visibilidad de otras apps (Android 11+): calendario, reloj y tiempo a los que saltan los widgets. -->
     <queries>
+        <package android:name="com.google.android.googlequicksearchbox" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

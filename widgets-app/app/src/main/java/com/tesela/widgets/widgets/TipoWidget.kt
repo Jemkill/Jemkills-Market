@@ -53,6 +53,37 @@ enum class TipoWidget(
     val anchoVistaPrevia: Int get() = celdasAncho * 70 + (celdasAncho - 1) * 8
     val altoVistaPrevia: Int get() = celdasAlto * 70 + (celdasAlto - 1) * 8
 
+    /**
+     * Diseño que se dibuja cuando el usuario redimensiona el widget a [ancho]×[alto] dp: si el estilo
+     * elegido no cabe, se usa uno de la misma familia que sí quepa; si cabe, se mantiene.
+     */
+    fun adaptado(ancho: Float, alto: Float): TipoWidget {
+        val bajo = alto < 100f // una fila
+        val estrecho = ancho < 180f // menos de unas 3 columnas
+        return when (this) {
+            CAL_MES, CAL_MES_GRANDE, CAL_AGENDA -> when {
+                bajo -> if (ancho < 150f) CAL_HOJA else CAL_LINEA
+                this == CAL_AGENDA && estrecho -> CAL_MES
+                ancho < 120f -> CAL_HOJA
+                else -> this
+            }
+            CAL_HOJA -> if (bajo && ancho >= 150f) CAL_LINEA else this
+            CAL_LINEA -> if (!bajo && ancho < 150f) CAL_HOJA else this
+            RELOJ_DIGITAL -> if (!estrecho) RELOJ_FECHA else this
+            RELOJ_FECHA -> if (estrecho) RELOJ_DIGITAL else this
+            RELOJ_TIEMPO, RELOJ_TIEMPO_ANCHO -> when {
+                bajo -> if (estrecho) RELOJ_DIGITAL else RELOJ_FECHA
+                ancho >= 230f -> RELOJ_TIEMPO_ANCHO
+                else -> RELOJ_TIEMPO
+            }
+            RELOJ_ANALOGICO -> if (bajo) RELOJ_DIGITAL else this
+            RELOJ_ANALOGICO_TIEMPO -> when {
+                bajo -> if (estrecho) RELOJ_DIGITAL else RELOJ_FECHA
+                else -> this
+            }
+        }
+    }
+
     companion object {
         fun deClase(nombreClase: String): TipoWidget? = entries.firstOrNull { it.clase.name == nombreClase }
 
