@@ -135,8 +135,7 @@ fun PantallaAjustes() {
                     DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(cuando)) +
                     ". Si se repite, copia este texto y envíaselo a quien te ayude con la app.",
             )
-            Text(traza.lineSequence().take(8).joinToString("
-"), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            Text(traza.lineSequence().take(8).joinToString("\n"), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
             TextButton(onClick = {
                 RegistroErrores.borrar(contexto)
                 error = null
