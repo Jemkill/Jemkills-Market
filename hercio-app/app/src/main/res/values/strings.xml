@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hercio</string>
+    <string name="servicio_descripcion">Hercio solo mira qué app tienes abierta (el nombre del paquete) para poner la tasa de refresco que le has asignado. No lee el contenido de la pantalla ni lo que escribes.</string>
+</resources>
