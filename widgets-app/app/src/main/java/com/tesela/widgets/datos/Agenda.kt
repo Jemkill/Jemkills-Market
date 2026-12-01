@@ -73,6 +73,19 @@ object Agenda {
             .take(maximo)
     }
 
+    /** Eventos que quedan hoy: los de todo el día y los que empiezan antes de medianoche y aún no han acabado. */
+    fun deHoy(contexto: Context): List<Evento> {
+        val zona = ZoneId.systemDefault()
+        val hoy = LocalDate.now(zona)
+        val manana = hoy.plusDays(1).atStartOfDay(zona).toInstant().toEpochMilli()
+        return proximos(contexto, maximo = 50, dias = 1).filter {
+            if (it.todoElDia) diaUtc(it.inicio) <= hoy else it.inicio < manana
+        }
+    }
+
+    /** Solo la hora, para la lista de hoy: «10:30», «Todo el día», «Ahora · hasta 12:00». */
+    fun horaDeHoy(contexto: Context, e: Evento): String = cuando(contexto, e).removePrefix("Hoy · ")
+
     /** «Hoy · 10:30», «Mañana · Todo el día», «jue 3 dic · 18:00», «Ahora · hasta 12:00». */
     fun cuando(contexto: Context, e: Evento): String {
         val zona = ZoneId.systemDefault()

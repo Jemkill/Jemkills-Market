@@ -30,6 +30,9 @@ object Renderizador {
     private const val ZONA_FECHA = 2
     private const val ZONA_TIEMPO = 3
 
+    /** Eventos que caben en la mitad derecha de «Mes y hoy» (4×2); el resto se resume en «+N más». */
+    private const val MAX_HOY = 3
+
     fun construir(
         contexto: Context,
         tipo: TipoWidget,
@@ -55,6 +58,10 @@ object Renderizador {
                 p.alTocar(R.id.raiz, ZONA_TODO) { Aperturas.calendario(it) }
             }
             TipoWidget.CAL_AGENDA -> p.agenda()
+            TipoWidget.CAL_MES_HOY -> {
+                p.calendarioMes()
+                p.eventosDeHoy()
+            }
             TipoWidget.RELOJ_DIGITAL -> {
                 p.texto(R.id.hora)
                 p.alTocar(R.id.raiz, ZONA_HORA) { Aperturas.reloj(it) }
@@ -181,17 +188,64 @@ object Renderizador {
                 rv.setTextViewText(R.id.agenda_vacio, "Sin eventos en los próximos 14 días")
             } else {
                 rv.setViewVisibility(R.id.agenda_vacio, View.GONE)
-                eventos.forEach { e ->
-                    val fila = RemoteViews(paquete, R.layout.agenda_evento)
-                    fila.setInt(R.id.evento_barra, "setColorFilter", paleta.acento)
-                    fila.setTextViewText(R.id.evento_titulo, e.titulo)
-                    fila.setTextColor(R.id.evento_titulo, paleta.texto)
-                    fila.setTextViewText(R.id.evento_cuando, Agenda.cuando(contexto, e))
-                    fila.setTextColor(R.id.evento_cuando, paleta.textoSecundario())
-                    rv.addView(R.id.agenda_lista, fila)
-                }
+                eventos.forEach { e -> rv.addView(R.id.agenda_lista, filaEvento(e.titulo, Agenda.cuando(contexto, e))) }
             }
             alTocar(R.id.raiz, ZONA_TODO) { Aperturas.calendario(it) }
+        }
+
+        private fun filaEvento(titulo: String, cuando: String): RemoteViews =
+            RemoteViews(paquete, R.layout.agenda_evento).apply {
+                setInt(R.id.evento_barra, "setColorFilter", paleta.acento)
+                setTextViewText(R.id.evento_titulo, titulo)
+                setTextColor(R.id.evento_titulo, paleta.texto)
+                setTextViewText(R.id.evento_cuando, cuando)
+                setTextColor(R.id.evento_cuando, paleta.textoSecundario())
+            }
+
+        // ---------- Mes y hoy: mitad derecha ----------
+
+        fun eventosDeHoy() {
+            tenir(R.id.hoy_separador, paleta.textoSecundario(0.25f))
+            acento(R.id.hoy_titulo)
+            secundario(R.id.hoy_vacio)
+            secundario(R.id.hoy_mas)
+            rv.removeAllViews(R.id.hoy_lista)
+            rv.setViewVisibility(R.id.hoy_mas, View.GONE)
+
+            val hoy = LocalDate.now()
+            val locale = Locale.getDefault()
+            val semana = hoy.dayOfWeek.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) }
+            rv.setTextViewText(R.id.hoy_titulo, "Hoy · $semana ${hoy.dayOfMonth}")
+
+            if (vistaPrevia) {
+                // En la vista previa de la app no se leen eventos reales: se muestran dos de ejemplo.
+                rv.setViewVisibility(R.id.hoy_vacio, View.GONE)
+                rv.addView(R.id.hoy_lista, filaEvento("Reunión de equipo", "10:00"))
+                rv.addView(R.id.hoy_lista, filaEvento("Gimnasio", "19:30"))
+                return
+            }
+
+            if (!Agenda.tienePermiso(contexto)) {
+                rv.setViewVisibility(R.id.hoy_vacio, View.VISIBLE)
+                rv.setTextViewText(R.id.hoy_vacio, "Toca aquí para permitir que Tesela lea tu calendario")
+                alTocar(R.id.raiz, ZONA_TODO) { Aperturas.app(it, MainActivity.SECCION_AJUSTES) }
+                return
+            }
+
+            val eventos = Agenda.deHoy(contexto)
+            if (eventos.isEmpty()) {
+                rv.setViewVisibility(R.id.hoy_vacio, View.VISIBLE)
+                rv.setTextViewText(R.id.hoy_vacio, "Nada programado para hoy")
+                return
+            }
+            rv.setViewVisibility(R.id.hoy_vacio, View.GONE)
+            val visibles = eventos.take(MAX_HOY)
+            visibles.forEach { e -> rv.addView(R.id.hoy_lista, filaEvento(e.titulo, Agenda.horaDeHoy(contexto, e))) }
+            val resto = eventos.size - visibles.size
+            if (resto > 0) {
+                rv.setViewVisibility(R.id.hoy_mas, View.VISIBLE)
+                rv.setTextViewText(R.id.hoy_mas, if (resto == 1) "+1 evento más" else "+$resto eventos más")
+            }
         }
 
         // ---------- Reloj analógico ----------

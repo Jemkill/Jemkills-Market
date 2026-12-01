@@ -21,6 +21,7 @@ hora con el tiempo a 4×1 pasa a «Hora y fecha». Al volver a agrandarlo recupe
 | Calendario · Hoja (taco) | 2×2 | Calendario |
 | Calendario · Fecha en una fila | 4×1 | Calendario |
 | Calendario · Agenda (próximos eventos) | 4×2 | Calendario |
+| Calendario · Mes y hoy (mes + eventos de hoy) | 4×2 | Calendario |
 | Reloj · Digital | 2×1 | Reloj (alarmas) |
 | Reloj · Digital con fecha | 4×1 | Hora → Reloj · Fecha → Calendario |
 | Reloj · Hora y tiempo | 2×2 | Hora → Reloj · Fecha → Calendario · Tiempo → tiempo de Google |

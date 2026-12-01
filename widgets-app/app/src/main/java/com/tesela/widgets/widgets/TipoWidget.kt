@@ -32,6 +32,8 @@ enum class TipoWidget(
         R.layout.widget_cal_linea, 4, 1, WidgetCalLinea::class.java),
     CAL_AGENDA(R.string.w_cal_agenda_nombre, R.string.w_cal_agenda_descripcion, Familia.CALENDARIO,
         R.layout.widget_cal_agenda, 4, 2, WidgetCalAgenda::class.java, usaAgenda = true),
+    CAL_MES_HOY(R.string.w_cal_mes_hoy_nombre, R.string.w_cal_mes_hoy_descripcion, Familia.CALENDARIO,
+        R.layout.widget_cal_mes_hoy, 4, 2, WidgetCalMesHoy::class.java, usaAgenda = true),
 
     RELOJ_DIGITAL(R.string.w_reloj_digital_nombre, R.string.w_reloj_digital_descripcion, Familia.RELOJ,
         R.layout.widget_reloj_digital, 2, 1, WidgetRelojDigital::class.java),
@@ -61,6 +63,12 @@ enum class TipoWidget(
         val bajo = alto < 100f // una fila
         val estrecho = ancho < 180f // menos de unas 3 columnas
         return when (this) {
+            CAL_MES_HOY -> when {
+                bajo -> if (ancho < 150f) CAL_HOJA else CAL_LINEA
+                ancho < 120f -> CAL_HOJA
+                ancho < 230f -> CAL_MES // sin sitio para las dos mitades: solo el mes
+                else -> this
+            }
             CAL_MES, CAL_MES_GRANDE, CAL_AGENDA -> when {
                 bajo -> if (ancho < 150f) CAL_HOJA else CAL_LINEA
                 this == CAL_AGENDA && estrecho -> CAL_MES

@@ -12,6 +12,8 @@
     <string name="w_cal_linea_descripcion">La fecha de hoy en una sola fila.</string>
     <string name="w_cal_agenda_nombre">Calendario · Agenda</string>
     <string name="w_cal_agenda_descripcion">La fecha de hoy y tus próximos eventos.</string>
+    <string name="w_cal_mes_hoy_nombre">Calendario · Mes y hoy</string>
+    <string name="w_cal_mes_hoy_descripcion">El mes a la izquierda y lo que tienes hoy a la derecha.</string>
 
     <string name="w_reloj_digital_nombre">Reloj · Digital</string>
     <string name="w_reloj_digital_descripcion">Solo la hora, grande y limpia.</string>

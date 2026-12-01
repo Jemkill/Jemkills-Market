@@ -137,6 +137,18 @@
         </receiver>
 
         <receiver
+            android:name=".widgets.WidgetCalMesHoy"
+            android:exported="true"
+            android:label="@string/w_cal_mes_hoy_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_cal_mes_hoy" />
+        </receiver>
+
+        <receiver
             android:name=".widgets.WidgetRelojDigital"
             android:exported="true"
             android:label="@string/w_reloj_digital_nombre">
