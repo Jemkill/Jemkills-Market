@@ -34,7 +34,9 @@ data class Paleta(
             }.getOrNull()
         }
 
-        val PREDETERMINADA = Paleta(c(0xFF1C1B1F), c(0xFFFFFFFF), c(0xFF8AB4F8), 75)
+        // Literales directos (sin c()): así la clase Paleta no depende de la inicialización de
+        // PaletaKt (TEMAS_RAPIDOS), que a su vez usa esta constante. Evita un ciclo de <clinit>.
+        val PREDETERMINADA = Paleta(0xFF1C1B1F.toInt(), 0xFFFFFFFF.toInt(), 0xFF8AB4F8.toInt(), 75)
     }
 }
 
@@ -42,7 +44,7 @@ data class TemaRapido(val nombre: String, val paleta: Paleta)
 
 /** Paletas listas para usar con un toque. */
 val TEMAS_RAPIDOS = listOf(
-    TemaRapido("Noche", Paleta.PREDETERMINADA),
+    TemaRapido("Noche", Paleta(c(0xFF1C1B1F), c(0xFFFFFFFF), c(0xFF8AB4F8), 75)),
     TemaRapido("Día", Paleta(c(0xFFFFFFFF), c(0xFF1C1B1F), c(0xFF1A73E8), 90)),
     TemaRapido("Cristal", Paleta(c(0xFF000000), c(0xFFFFFFFF), c(0xFFFFFFFF), 0)),
     TemaRapido("Ahumado", Paleta(c(0xFF000000), c(0xFFFFFFFF), c(0xFFFFD54F), 35)),
