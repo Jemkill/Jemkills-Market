@@ -7,13 +7,20 @@ import com.atajosbotones.app.datos.Preferencias
 import com.atajosbotones.app.datos.Repositorio
 import com.atajosbotones.app.logica.Avisos
 import com.atajosbotones.app.logica.Ejecutor
+import com.atajosbotones.app.logica.RegistroErrores
+import com.atajosbotones.app.logica.Vigilante
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
 class AtajosApp : Application() {
     /** Corrutinas que deben seguir aunque se cierre una pantalla (rutinas con esperas, widgets…). */
-    val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val alcance = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate +
+            // Un error en una corrutina no debe cerrar la app (y con ella el servicio de accesibilidad).
+            CoroutineExceptionHandler { _, error -> RegistroErrores.guardar(this, error, fatal = false) },
+    )
 
     val bd by lazy { BaseDatos.crear(this) }
     val repo by lazy { Repositorio(bd.mapeos(), bd.rutinas()) }
@@ -22,7 +29,9 @@ class AtajosApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        RegistroErrores.instalar(this)
         Avisos.crearCanales(this)
+        Vigilante.programar(this)
     }
 }
 

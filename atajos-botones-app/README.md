@@ -100,6 +100,27 @@ menú de destino), *Hora de dormir*, *Cargando de noche* y *Batería baja*.
 - **Toque en la parte trasera** de Xiaomi: solo ofrece acciones del sistema, no abre apps de
   terceros, así que no se puede usar como disparador.
 
+## Si el servicio de accesibilidad se para solo (HyperOS)
+
+HyperOS cierra con frecuencia las apps en segundo plano. Si cierra Clic Clac, Android deja su servicio
+de accesibilidad **parado** (sigue saliendo activado en Ajustes, pero no hace nada) o lo **desactiva**.
+No lo vuelve a arrancar hasta que lo desactivas y lo activas a mano. Para evitarlo, la app hace esto:
+
+- **Notificación fija «Clic Clac está activo»** (*Ajustes › Mantener Clic Clac activo*, activado por
+  defecto). Convierte el proceso en servicio en primer plano, que HyperOS respeta mucho más. La
+  notificación se puede ocultar desactivando su canal y sigue funcionando.
+- **Vigilante cada 15 minutos.** Si detecta que el servicio se ha parado, te avisa con una
+  notificación que lleva directo a Accesibilidad. Tiene un botón «No avisar más» por si lo has
+  desactivado tú.
+- **Tarjeta en la pantalla principal** cuando está activado pero parado, con los pasos para arreglarlo.
+- **Errores controlados.** Un fallo interno ya no cierra la app; el último error se guarda en *Ajustes*.
+- **Opcional (avanzado):** si concedes una vez por ADB
+  `adb shell pm grant com.atajosbotones.app android.permission.WRITE_SECURE_SETTINGS`,
+  la app se reactiva sola sin avisarte.
+
+Aun así, revisa los ajustes de Xiaomi de la sección siguiente: inicio automático, batería «Sin
+restricciones» y candado en recientes.
+
 ## Instalación
 
 1. Descarga el APK de la última *Release* del repositorio, o del *artifact* de la ejecución de

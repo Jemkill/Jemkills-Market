@@ -10,6 +10,7 @@ import com.atajosbotones.app.logica.EstadoDispositivo
 import com.atajosbotones.app.logica.Evento
 import com.atajosbotones.app.logica.MotorRutinas
 import com.atajosbotones.app.logica.Programador
+import com.atajosbotones.app.logica.Vigilante
 import com.google.android.gms.location.GeofencingEvent
 import kotlinx.coroutines.launch
 
@@ -68,9 +69,27 @@ class ReceptorGeovalla : BroadcastReceiver() {
     }
 }
 
+/** Comprobación periódica de que el servicio de accesibilidad sigue funcionando. */
+class ReceptorVigilante : BroadcastReceiver() {
+    override fun onReceive(contexto: Context, intent: Intent) {
+        if (intent.action == ACCION_NO_AVISAR) {
+            // Botón «No avisar más» de la notificación: el usuario lo ha desactivado a propósito.
+            Vigilante.marcarDeseado(contexto, false)
+            com.atajosbotones.app.logica.Avisos.quitarServicioDetenido(contexto)
+        } else {
+            Vigilante.comprobar(contexto)
+        }
+    }
+
+    companion object {
+        const val ACCION_NO_AVISAR = "com.atajosbotones.app.NO_AVISAR"
+    }
+}
+
 /** Tras reiniciar o actualizar, las alarmas y geovallas se pierden: se vuelven a crear. */
 class ReceptorArranque : BroadcastReceiver() {
     override fun onReceive(contexto: Context, intent: Intent) {
+        Vigilante.programar(contexto)
         enSegundoPlano(contexto) { MotorRutinas.sincronizar(contexto) }
     }
 }

@@ -34,6 +34,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.atajosbotones.app.app
 import com.atajosbotones.app.datos.Mapeo
 import com.atajosbotones.app.logica.Permisos
+import com.atajosbotones.app.logica.Vigilante
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import com.atajosbotones.app.servicio.ServicioAtajos
 import kotlinx.coroutines.launch
 
@@ -47,6 +52,13 @@ fun PantallaAtajos(alEditar: (Long) -> Unit, alVerPermisos: () -> Unit) {
     val ultimo by ServicioAtajos.ultimoDisparo.collectAsStateWithLifecycle()
     val vuelta = rememberAlVolver()
     val servicioActivo = remember(vuelta) { Permisos.accesibilidad(contexto) }
+    // Activado en Ajustes pero sin funcionar: el sistema lo ha parado (típico de HyperOS).
+    var detenido by remember { mutableStateOf(false) }
+    LaunchedEffect(vuelta) {
+        delay(1_500) // se da tiempo a que Android lo enlace al abrir la app
+        detenido = Vigilante.estado(contexto) == Vigilante.Estado.DETENIDO
+        if (detenido) Vigilante.reactivar(contexto)
+    }
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -55,6 +67,27 @@ fun PantallaAtajos(alEditar: (Long) -> Unit, alVerPermisos: () -> Unit) {
         ) {
             item {
                 Text("Clic Clac", style = MaterialTheme.typography.headlineSmall)
+            }
+
+            if (servicioActivo && detenido) {
+                item {
+                    Tarjeta("El servicio de accesibilidad se ha parado", destacada = true) {
+                        Text(
+                            "Sale activado en Ajustes, pero el sistema lo ha detenido (HyperOS cierra las apps en " +
+                                "segundo plano) y Android no lo vuelve a arrancar solo.",
+                        )
+                        TextoSecundario(
+                            "Para reactivarlo: abre Accesibilidad, desactiva Clic Clac y vuelve a activarlo.
+" +
+                                "Para que no se repita: pestaña Permisos › ajustes de Xiaomi (inicio automático, " +
+                                "batería «Sin restricciones» y candado en recientes) y deja activado «Mantener " +
+                                "Clic Clac activo» en Ajustes.",
+                        )
+                        Button(onClick = { Permisos.abrir(contexto, Permisos.intentsAccesibilidad(contexto)) }) {
+                            Text("Abrir Accesibilidad")
+                        }
+                    }
+                }
             }
 
             if (!servicioActivo) {

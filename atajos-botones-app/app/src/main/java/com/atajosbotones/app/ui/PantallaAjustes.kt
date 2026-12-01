@@ -30,6 +30,11 @@ import com.atajosbotones.app.app
 import com.atajosbotones.app.datos.Ajustes
 import com.atajosbotones.app.datos.Mapeo
 import com.atajosbotones.app.servicio.TileAtajo
+import com.atajosbotones.app.logica.RegistroErrores
+import com.atajosbotones.app.logica.Vigilante
+import androidx.compose.ui.text.font.FontFamily
+import java.text.DateFormat
+import java.util.Date
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -57,6 +62,13 @@ fun PantallaAjustes() {
             "Los botones de volumen vuelven a funcionar como siempre.",
             a.pausado,
         ) { valor -> alcance.launch { app.preferencias.pausar(valor) } }
+
+        FilaInterruptor(
+            "Mantener Clic Clac activo",
+            "Muestra una notificación fija para que HyperOS no cierre la app y no se pare el servicio de " +
+                "accesibilidad. Puedes ocultarla (mantenla pulsada › desactivar «Clic Clac activo») y sigue funcionando.",
+            a.mantenerActivo,
+        ) { valor -> alcance.launch { app.preferencias.mantenerActivo(valor) } }
 
         TituloSeccion("Tiempos")
         DeslizadorMs(
@@ -100,6 +112,36 @@ fun PantallaAjustes() {
             "Mantén pulsado un hueco de la pantalla de inicio › Widgets › «Clic Clac». Al colocarlo, " +
                 "eliges qué atajo ejecuta. Puedes poner varios, uno por atajo.",
         )
+
+        TituloSeccion("Si el servicio se para solo")
+        TextoSecundario(
+            "Clic Clac comprueba cada 15 minutos que el servicio sigue funcionando y, si no, te avisa con una " +
+                "notificación. Opcional y avanzado: si concedes una vez por ADB el permiso de ajustes seguros, se " +
+                "reactiva sola sin avisarte:",
+        )
+        Text(
+            "adb shell pm grant ${contexto.packageName} android.permission.WRITE_SECURE_SETTINGS",
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+        )
+        TextoSecundario(
+            if (Vigilante.puedeReactivarSola(contexto)) "✔ Concedido: se reactiva sola." else "No concedido (no es obligatorio).",
+        )
+        var error by remember { mutableStateOf(RegistroErrores.ultimo(contexto)) }
+        error?.let { (cuando, fatal, traza) ->
+            TituloSeccion("Último error registrado")
+            TextoSecundario(
+                (if (fatal) "Cerró la app el " else "Error controlado el ") +
+                    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(cuando)) +
+                    ". Si se repite, copia este texto y envíaselo a quien te ayude con la app.",
+            )
+            Text(traza.lineSequence().take(8).joinToString("
+"), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            TextButton(onClick = {
+                RegistroErrores.borrar(contexto)
+                error = null
+            }) { Text("Borrar") }
+        }
 
         TituloSeccion("Privacidad")
         TextoSecundario(

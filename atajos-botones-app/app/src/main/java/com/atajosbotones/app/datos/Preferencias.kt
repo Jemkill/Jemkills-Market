@@ -21,6 +21,8 @@ data class Ajustes(
     val largaMs: Int = LARGA_DEFECTO,
     /** Atajo asignado a cada botón de Ajustes rápidos (null = sin asignar). */
     val tiles: List<Long?> = List(NUM_TILES) { null },
+    /** Servicio en primer plano con notificación fija, para que HyperOS no cierre la app. */
+    val mantenerActivo: Boolean = true,
 ) {
     companion object {
         const val VENTANA_DEFECTO = 350
@@ -33,6 +35,7 @@ class Preferencias(private val contexto: Context) {
     private val pausado = booleanPreferencesKey("pausado")
     private val ventana = intPreferencesKey("ventana_ms")
     private val larga = intPreferencesKey("larga_ms")
+    private val mantener = booleanPreferencesKey("mantener_activo")
     private fun tile(i: Int) = longPreferencesKey("tile_$i")
     private fun widget(id: Int) = longPreferencesKey("widget_$id")
 
@@ -42,6 +45,7 @@ class Preferencias(private val contexto: Context) {
             ventanaMs = p[ventana] ?: Ajustes.VENTANA_DEFECTO,
             largaMs = p[larga] ?: Ajustes.LARGA_DEFECTO,
             tiles = List(Ajustes.NUM_TILES) { i -> p[tile(i)] },
+            mantenerActivo = p[mantener] ?: true,
         )
     }
 
@@ -52,6 +56,7 @@ class Preferencias(private val contexto: Context) {
     suspend fun pausar(valor: Boolean) = editar { it[pausado] = valor }
     suspend fun fijarVentana(ms: Int) = editar { it[ventana] = ms }
     suspend fun fijarLarga(ms: Int) = editar { it[larga] = ms }
+    suspend fun mantenerActivo(valor: Boolean) = editar { it[mantener] = valor }
 
     suspend fun asignarTile(indice: Int, mapeoId: Long?) = editar {
         if (mapeoId == null) {

@@ -9,6 +9,14 @@
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Mantener el servicio vivo en HyperOS (notificación fija) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Opcional: si se concede una vez por ADB, la app reactiva sola su servicio de accesibilidad. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Rutinas automáticas -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -83,6 +91,7 @@
         <service
             android:name=".servicio.ServicioAtajos"
             android:exported="true"
+            android:foregroundServiceType="specialUse"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
@@ -91,6 +100,9 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/servicio_accesibilidad" />
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Servicio de accesibilidad que lee los botones de volumen y lanza las rutinas del usuario" />
         </service>
 
         <service
@@ -147,6 +159,10 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".servicio.ReceptorVigilante"
+            android:exported="false" />
 
         <receiver
             android:name=".servicio.ReceptorHorario"

@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.atajosbotones.app.R
 import com.atajosbotones.app.datos.Rutina
+import com.atajosbotones.app.servicio.ReceptorVigilante
 import com.atajosbotones.app.servicio.ServicioAtajos
 import com.atajosbotones.app.ui.EjecutarActivity
 import com.atajosbotones.app.ui.MainActivity
@@ -27,6 +28,7 @@ object Avisos {
     private const val CANAL_PREGUNTAS = "preguntas"
     private const val CANAL_AVISOS = "avisos"
     private const val CANAL_RUTINAS = "rutinas"
+    private const val CANAL_SERVICIO = "servicio"
     private const val ESPERA_RESPUESTA_MS = 10 * 60 * 1000L
 
     private val siguienteId = AtomicInteger(1_000)
@@ -38,6 +40,7 @@ object Avisos {
                 NotificationChannel(CANAL_PREGUNTAS, "Preguntas de las rutinas", NotificationManager.IMPORTANCE_HIGH),
                 NotificationChannel(CANAL_AVISOS, "Avisos de tus rutinas", NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(CANAL_RUTINAS, "Rutinas ejecutadas", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CANAL_SERVICIO, "Clic Clac activo", NotificationManager.IMPORTANCE_MIN),
             ),
         )
     }
@@ -186,6 +189,65 @@ object Avisos {
                 .setContentIntent(abrirApp(contexto, id)),
         )
     }
+
+    // ---------------------------------------------------------------------------------------
+    // Estado del servicio de accesibilidad
+    // ---------------------------------------------------------------------------------------
+
+    const val ID_SERVICIO_ACTIVO = 900_001
+    private const val ID_SERVICIO_DETENIDO = 900_002
+
+    /** Notificación fija mientras el servicio está en primer plano (evita que HyperOS lo cierre). */
+    fun notificacionServicio(contexto: Context): android.app.Notification =
+        NotificationCompat.Builder(contexto, CANAL_SERVICIO)
+            .setSmallIcon(R.drawable.ic_atajo)
+            .setContentTitle("Clic Clac está activo")
+            .setContentText("Vigilando los botones y tus rutinas. Puedes ocultar esta notificación en Ajustes.")
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setOngoing(true)
+            .setShowWhen(false)
+            .setContentIntent(abrirApp(contexto, ID_SERVICIO_ACTIVO))
+            .build()
+
+    /** El sistema ha parado el servicio: un toque lleva a Accesibilidad para volver a activarlo. */
+    fun servicioDetenido(contexto: Context) {
+        val intent = Permisos.intentsAccesibilidad(contexto).first().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        mostrar(
+            contexto,
+            ID_SERVICIO_DETENIDO,
+            base(contexto, CANAL_PREGUNTAS)
+                .setContentTitle("Clic Clac ha dejado de funcionar")
+                .setContentText("El sistema ha parado su servicio de accesibilidad. Toca para volver a activarlo.")
+                .setStyle(
+                    NotificationCompat.BigTextStyle().bigText(
+                        "El sistema ha parado su servicio de accesibilidad. Toca aquí, desactívalo y vuelve a " +
+                            "activarlo. Para que no se repita, revisa en Clic Clac › Permisos los ajustes de Xiaomi.",
+                    ),
+                )
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setOnlyAlertOnce(true)
+                .addAction(
+                    0,
+                    "No avisar más",
+                    PendingIntent.getBroadcast(
+                        contexto,
+                        ID_SERVICIO_DETENIDO + 1,
+                        Intent(contexto, ReceptorVigilante::class.java).setAction(ReceptorVigilante.ACCION_NO_AVISAR),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    ),
+                )
+                .setContentIntent(
+                    PendingIntent.getActivity(
+                        contexto,
+                        ID_SERVICIO_DETENIDO,
+                        intent,
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    ),
+                ),
+        )
+    }
+
+    fun quitarServicioDetenido(contexto: Context) = cancelar(contexto, ID_SERVICIO_DETENIDO)
 
     private fun enUso(contexto: Context): Boolean =
         contexto.getSystemService(PowerManager::class.java).isInteractive &&

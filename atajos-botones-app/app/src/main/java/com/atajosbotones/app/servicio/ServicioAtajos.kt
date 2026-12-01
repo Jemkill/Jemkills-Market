@@ -19,7 +19,13 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
+import android.content.pm.ServiceInfo
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.atajosbotones.app.logica.Avisos
+import com.atajosbotones.app.logica.RegistroErrores
+import com.atajosbotones.app.logica.Vigilante
+import kotlinx.coroutines.CoroutineExceptionHandler
 import com.atajosbotones.app.app
 import com.atajosbotones.app.datos.Disparador
 import com.atajosbotones.app.datos.DisparadorRutina
@@ -48,7 +54,10 @@ import kotlinx.coroutines.launch
  *    batería y qué app está en primer plano (solo el nombre del paquete).
  */
 class ServicioAtajos : AccessibilityService() {
-    private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val alcance = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate +
+            CoroutineExceptionHandler { _, error -> RegistroErrores.guardar(this, error, fatal = false) },
+    )
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var audio: AudioManager
     private lateinit var detector: Detector
@@ -56,12 +65,16 @@ class ServicioAtajos : AccessibilityService() {
     private var porDisparador: Map<Disparador, Mapeo> = emptyMap()
     private var pausado = false
     private var rutinas: List<Rutina> = emptyList()
+    private var enPrimerPlano: Boolean? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         audio = getSystemService(AudioManager::class.java)
         detector = Detector(handler, ::disparar, ::reproducir)
         instancia = this
+        Vigilante.marcarDeseado(this, true)
+        Avisos.quitarServicioDetenido(this)
+        mantenerActivo(true)
 
         alcance.launch {
             combine(app.repo.mapeos, app.preferencias.ajustes) { mapeos, ajustes -> mapeos to ajustes }
@@ -73,6 +86,7 @@ class ServicioAtajos : AccessibilityService() {
                     detector.ventanaMs = ajustes.ventanaMs.toLong()
                     detector.largaMs = ajustes.largaMs.toLong()
                     if (detector.disparadores != porDisparador.keys) detector.disparadores = porDisparador.keys
+                    mantenerActivo(ajustes.mantenerActivo)
                 }
         }
         alcance.launch { app.repo.rutinas.collect { rutinas = it.filter { r -> r.activa } } }
@@ -85,7 +99,15 @@ class ServicioAtajos : AccessibilityService() {
     // Botones de volumen
     // ---------------------------------------------------------------------------------------
 
-    override fun onKeyEvent(event: KeyEvent): Boolean {
+    override fun onKeyEvent(event: KeyEvent): Boolean = try {
+        filtrarTecla(event)
+    } catch (e: Exception) {
+        // Un fallo aquí no debe cerrar el servicio: la tecla sigue su camino normal.
+        RegistroErrores.guardar(this, e, fatal = false)
+        false
+    }
+
+    private fun filtrarTecla(event: KeyEvent): Boolean {
         if (!::detector.isInitialized) return false
         val tecla = Tecla.deKeyCode(event.keyCode) ?: return false
         if (pausado || enLlamada()) {
@@ -142,6 +164,14 @@ class ServicioAtajos : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        try {
+            alCambiarVentana(event)
+        } catch (e: Exception) {
+            RegistroErrores.guardar(this, e, fatal = false)
+        }
+    }
+
+    private fun alCambiarVentana(event: AccessibilityEvent?) {
         val e = event ?: return
         if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val paquete = e.packageName?.toString() ?: return
@@ -200,16 +230,16 @@ class ServicioAtajos : AccessibilityService() {
         val callback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             object : ConnectivityManager.NetworkCallback(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) {
                 override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) =
-                    alCambiarWifi(network, networkCapabilities)
+                    seguro { alCambiarWifi(network, networkCapabilities) }
 
-                override fun onLost(network: Network) = alPerderWifi(network)
+                override fun onLost(network: Network) = seguro { alPerderWifi(network) }
             }
         } else {
             object : ConnectivityManager.NetworkCallback() {
                 override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) =
-                    alCambiarWifi(network, networkCapabilities)
+                    seguro { alCambiarWifi(network, networkCapabilities) }
 
-                override fun onLost(network: Network) = alPerderWifi(network)
+                override fun onLost(network: Network) = seguro { alPerderWifi(network) }
             }
         }
         try {
@@ -223,7 +253,11 @@ class ServicioAtajos : AccessibilityService() {
     // --- Batería ---
     private var nivelAnterior = -1
     private val receptorBateria = object : BroadcastReceiver() {
-        override fun onReceive(contexto: Context, intent: Intent) {
+        override fun onReceive(contexto: Context, intent: Intent) = seguro { alCambiarBateria(intent) }
+    }
+
+    private fun alCambiarBateria(intent: Intent) {
+        run {
             val nivel = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
             val escala = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
             if (nivel < 0 || escala <= 0) return
@@ -232,6 +266,44 @@ class ServicioAtajos : AccessibilityService() {
             nivelAnterior = porcentaje
         }
     }
+
+    private fun seguro(bloque: () -> Unit) {
+        try {
+            bloque()
+        } catch (e: Exception) {
+            RegistroErrores.guardar(this, e, fatal = false)
+        }
+    }
+
+    // --- Primer plano ---
+
+    /**
+     * Con una notificación fija el proceso pasa a «servicio en primer plano» y HyperOS lo cierra
+     * mucho menos. Si Android no lo permite en este momento, se ignora sin fallar.
+     */
+    private fun mantenerActivo(activar: Boolean) {
+        if (enPrimerPlano == activar) return
+        try {
+            if (activar) {
+                ServiceCompat.startForeground(
+                    this,
+                    Avisos.ID_SERVICIO_ACTIVO,
+                    Avisos.notificacionServicio(this),
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                    } else {
+                        0
+                    },
+                )
+            } else {
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            }
+            enPrimerPlano = activar
+        } catch (e: Exception) {
+            RegistroErrores.guardar(this, e, fatal = false)
+        }
+    }
+
 
     private fun vigilarBateria() {
         ContextCompat.registerReceiver(
