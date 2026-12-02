@@ -65,6 +65,8 @@ import com.atajosbotones.app.datos.DisparadorRutina
 import com.atajosbotones.app.datos.Paso
 import com.atajosbotones.app.datos.Plantillas
 import com.atajosbotones.app.datos.Rutina
+import com.atajosbotones.app.datos.PENDIENTE
+import com.atajosbotones.app.datos.queFalta
 import com.atajosbotones.app.logica.Condiciones
 import com.atajosbotones.app.logica.MotorRutinas
 import com.atajosbotones.app.logica.Permisos
@@ -84,6 +86,8 @@ fun PantallaRutinas(alEditar: (id: Long, plantilla: Int) -> Unit) {
     val app = contexto.app
     val alcance = rememberCoroutineScope()
     val rutinas by app.repo.rutinas.collectAsStateWithLifecycle(initialValue = null)
+    var compartiendo by remember { mutableStateOf(false) }
+    if (compartiendo) DialogoCompartir(alCerrar = { compartiendo = false })
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -92,7 +96,10 @@ fun PantallaRutinas(alEditar: (id: Long, plantilla: Int) -> Unit) {
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Rutinas", style = MaterialTheme.typography.headlineSmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Rutinas", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                        BotonCompartir { compartiendo = true }
+                    }
                     TextoSecundario(
                         "Se ejecutan solas cuando pasa algo: llegas a un sitio, conectas el coche, es una hora " +
                             "concreta, enchufas el cargador…",
@@ -162,6 +169,9 @@ private fun TarjetaRutina(rutina: Rutina, alTocar: () -> Unit, alActivar: (Boole
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                (rutina.disparador?.queFalta ?: rutina.pasos.queFalta())?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                }
                 Spacer(Modifier.height(2.dp))
                 TextoSecundario(
                     (if (rutina.preguntar) "Pregunta antes · " else "") +
@@ -226,6 +236,9 @@ fun PantallaEditorRutina(id: Long, plantilla: Int, alCerrar: () -> Unit) {
                 },
                 actions = {
                     if (id != 0L) {
+                        BotonCompartir {
+                            compartirElementos(contexto, emptySet(), setOf(id), borrador?.nombre?.ifBlank { null } ?: "Rutina")
+                        }
                         IconButton(onClick = { confirmarBorrar = true }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Eliminar")
                         }
@@ -264,9 +277,9 @@ fun PantallaEditorRutina(id: Long, plantilla: Int, alCerrar: () -> Unit) {
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(b.disparador?.descripcion ?: "Toca para elegir cuándo se ejecuta", fontWeight = FontWeight.SemiBold)
-                    val d = b.disparador
-                    if (d is DisparadorRutina.Zona && !d.tieneUbicacion) {
-                        Text("Falta elegir dónde está «${d.nombre}».", color = MaterialTheme.colorScheme.error)
+                    val falta = b.disparador?.queFalta
+                    if (falta != null) {
+                        Text(falta, color = MaterialTheme.colorScheme.error)
                     } else {
                         TextoSecundario("Toca para cambiarlo")
                     }
@@ -299,7 +312,8 @@ fun PantallaEditorRutina(id: Long, plantilla: Int, alCerrar: () -> Unit) {
                     val d = b.disparador
                     error = when {
                         d == null -> "Elige cuándo se ejecuta."
-                        d is DisparadorRutina.Zona && !d.tieneUbicacion -> "Elige dónde está «${d.nombre}»."
+                        d.queFalta != null -> d.queFalta
+                        b.pasos.queFalta() != null -> b.pasos.queFalta()
                         d is DisparadorRutina.Horario && d.dias.isEmpty() -> "Elige al menos un día."
                         b.pasos.isEmpty() -> "Añade al menos un paso."
                         else -> null
@@ -400,7 +414,7 @@ private fun DialogoDisparador(actual: DisparadorRutina?, alAceptar: (DisparadorR
             },
         )
     }
-    var ssid by remember { mutableStateOf((actual as? DisparadorRutina.Wifi)?.ssid.orEmpty()) }
+    var ssid by remember { mutableStateOf((actual as? DisparadorRutina.Wifi)?.ssid?.takeUnless { it == PENDIENTE }.orEmpty()) }
     var bt by remember {
         mutableStateOf((actual as? DisparadorRutina.Bluetooth)?.let { it.nombre to it.direccion } ?: ("Cualquier dispositivo" to null))
     }

@@ -54,6 +54,8 @@ fun PantallaAtajos(alEditar: (Long) -> Unit, alVerPermisos: () -> Unit) {
     val servicioActivo = remember(vuelta) { Permisos.accesibilidad(contexto) }
     // Activado en Ajustes pero sin funcionar: el sistema lo ha parado (típico de HyperOS).
     var detenido by remember { mutableStateOf(false) }
+    var compartiendo by remember { mutableStateOf(false) }
+    if (compartiendo) DialogoCompartir(alCerrar = { compartiendo = false })
     LaunchedEffect(vuelta) {
         delay(1_500) // se da tiempo a que Android lo enlace al abrir la app
         detenido = Vigilante.estado(contexto) == Vigilante.Estado.DETENIDO
@@ -66,7 +68,10 @@ fun PantallaAtajos(alEditar: (Long) -> Unit, alVerPermisos: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text("Clic Clac", style = MaterialTheme.typography.headlineSmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Clic Clac", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                    BotonCompartir { compartiendo = true }
+                }
             }
 
             if (servicioActivo && detenido) {

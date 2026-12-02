@@ -245,6 +245,13 @@ class Ejecutor(private val app: AtajosApp) {
                 ejecutarLista(m.pasos, nivel + 1)
             }
 
+            // Se ejecutan sus acciones aunque la rutina esté desactivada o su disparador no se cumpla:
+            // así una rutina sirve también como atajo de botones, de Ajustes rápidos o del widget.
+            is Paso.EjecutarRutina -> {
+                val r = app.repo.obtenerRutina(paso.rutinaId) ?: return aviso("La rutina «${paso.nombre}» ya no existe.")
+                ejecutarLista(r.pasos, nivel + 1)
+            }
+
             is Paso.Esperar -> delay(paso.ms)
 
             is Paso.Vibrar -> vibrar(paso.ms)

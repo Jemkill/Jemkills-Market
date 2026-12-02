@@ -47,6 +47,7 @@ import com.atajosbotones.app.datos.Disparador
 import com.atajosbotones.app.datos.Mapeo
 import com.atajosbotones.app.datos.Paso
 import com.atajosbotones.app.datos.Tecla
+import com.atajosbotones.app.datos.queFalta
 import com.atajosbotones.app.logica.Permisos
 import com.atajosbotones.app.servicio.TileAtajo
 import com.atajosbotones.app.widget.WidgetAtajo
@@ -58,6 +59,9 @@ enum class TipoDisparador(val texto: String) {
     LARGA("Mantener"),
     AMBAS("+ y − a la vez"),
     SECUENCIA("Secuencia"),
+    AGITAR("Agitar el móvil"),
+    TRASERA_DOBLE("Doble toque atrás"),
+    TRASERA_TRIPLE("Triple toque atrás"),
     NINGUNO("Sin botón"),
 }
 
@@ -72,6 +76,8 @@ private class Borrador(m: Mapeo) {
             null -> if (m.id == 0L) TipoDisparador.DOBLE else TipoDisparador.NINGUNO
             is Disparador.Larga -> TipoDisparador.LARGA
             Disparador.Ambas -> TipoDisparador.AMBAS
+            Disparador.Agitar -> TipoDisparador.AGITAR
+            is Disparador.ToqueTrasero -> if (d.veces == 3) TipoDisparador.TRASERA_TRIPLE else TipoDisparador.TRASERA_DOBLE
             is Disparador.Secuencia -> {
                 val iguales = d.pasos.all { it == d.pasos[0] }
                 when {
@@ -102,6 +108,9 @@ private class Borrador(m: Mapeo) {
             TipoDisparador.TRIPLE -> Disparador.Secuencia(listOf(tecla, tecla, tecla))
             TipoDisparador.LARGA -> Disparador.Larga(tecla)
             TipoDisparador.AMBAS -> Disparador.Ambas
+            TipoDisparador.AGITAR -> Disparador.Agitar
+            TipoDisparador.TRASERA_DOBLE -> Disparador.ToqueTrasero(2)
+            TipoDisparador.TRASERA_TRIPLE -> Disparador.ToqueTrasero(3)
             TipoDisparador.SECUENCIA ->
                 if (secuencia.size >= Disparador.MIN_SECUENCIA) Disparador.Secuencia(secuencia.toList()) else null
             TipoDisparador.NINGUNO -> null
@@ -146,6 +155,9 @@ fun PantallaEditor(id: Long, alCerrar: () -> Unit) {
                 },
                 actions = {
                     if (id != 0L) {
+                        BotonCompartir {
+                            compartirElementos(contexto, setOf(id), emptySet(), borrador?.nombre?.ifBlank { null } ?: "Atajo")
+                        }
                         IconButton(onClick = { confirmarBorrar = true }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Eliminar")
                         }
@@ -182,7 +194,7 @@ fun PantallaEditor(id: Long, alCerrar: () -> Unit) {
             )
 
             // ---------- Botones ----------
-            TituloSeccion("Botones")
+            TituloSeccion("Cómo se activa")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TipoDisparador.entries.forEach { t ->
                     FilterChip(selected = b.tipo == t, onClick = { b.tipo = t }, label = { Text(t.texto) })
@@ -233,6 +245,12 @@ fun PantallaEditor(id: Long, alCerrar: () -> Unit) {
                         "con un pequeño retraso (lo que tarda en comprobar si viene otra pulsación).",
                 )
             }
+            if (disparador?.esMovimiento == true) {
+                TextoSecundario(
+                    "Funciona solo con la pantalla encendida (también en la pantalla de bloqueo). Si salta sin " +
+                        "querer o no lo reconoce, cambia la sensibilidad y pruébalo en Ajustes › Agitar y toques atrás.",
+                )
+            }
             if (b.tipo == TipoDisparador.LARGA) {
                 TextoSecundario("Mantener el botón ya no subirá o bajará el volumen de forma continua.")
             }
@@ -269,6 +287,7 @@ fun PantallaEditor(id: Long, alCerrar: () -> Unit) {
                         b.tipo == TipoDisparador.SECUENCIA && b.secuencia.size < Disparador.MIN_SECUENCIA ->
                             "La secuencia necesita al menos ${Disparador.MIN_SECUENCIA} pulsaciones."
                         b.pasos.isEmpty() -> "Añade al menos un paso."
+                        b.pasos.queFalta() != null -> b.pasos.queFalta()
                         conflicto != null -> "Esa combinación ya la usa «${conflicto.nombre}». Cambia una de las dos."
                         else -> null
                     }

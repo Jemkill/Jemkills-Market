@@ -23,8 +23,13 @@ data class Ajustes(
     val tiles: List<Long?> = List(NUM_TILES) { null },
     /** Servicio en primer plano con notificación fija, para que HyperOS no cierre la app. */
     val mantenerActivo: Boolean = true,
+    /** 1 (hay que agitar muy fuerte) … 5 (basta un meneo). */
+    val sensibilidadAgitar: Int = SENSIBILIDAD_DEFECTO,
+    /** 1 (golpes fuertes) … 5 (toques suaves, más falsos positivos). */
+    val sensibilidadToque: Int = SENSIBILIDAD_DEFECTO,
 ) {
     companion object {
+        const val SENSIBILIDAD_DEFECTO = 3
         const val VENTANA_DEFECTO = 350
         const val LARGA_DEFECTO = 600
         const val NUM_TILES = 3
@@ -36,6 +41,8 @@ class Preferencias(private val contexto: Context) {
     private val ventana = intPreferencesKey("ventana_ms")
     private val larga = intPreferencesKey("larga_ms")
     private val mantener = booleanPreferencesKey("mantener_activo")
+    private val sensAgitar = intPreferencesKey("sensibilidad_agitar")
+    private val sensToque = intPreferencesKey("sensibilidad_toque")
     private fun tile(i: Int) = longPreferencesKey("tile_$i")
     private fun widget(id: Int) = longPreferencesKey("widget_$id")
 
@@ -46,6 +53,8 @@ class Preferencias(private val contexto: Context) {
             largaMs = p[larga] ?: Ajustes.LARGA_DEFECTO,
             tiles = List(Ajustes.NUM_TILES) { i -> p[tile(i)] },
             mantenerActivo = p[mantener] ?: true,
+            sensibilidadAgitar = p[sensAgitar] ?: Ajustes.SENSIBILIDAD_DEFECTO,
+            sensibilidadToque = p[sensToque] ?: Ajustes.SENSIBILIDAD_DEFECTO,
         )
     }
 
@@ -57,6 +66,8 @@ class Preferencias(private val contexto: Context) {
     suspend fun fijarVentana(ms: Int) = editar { it[ventana] = ms }
     suspend fun fijarLarga(ms: Int) = editar { it[larga] = ms }
     suspend fun mantenerActivo(valor: Boolean) = editar { it[mantener] = valor }
+    suspend fun fijarSensibilidadAgitar(valor: Int) = editar { it[sensAgitar] = valor.coerceIn(1, 5) }
+    suspend fun fijarSensibilidadToque(valor: Int) = editar { it[sensToque] = valor.coerceIn(1, 5) }
 
     suspend fun asignarTile(indice: Int, mapeoId: Long?) = editar {
         if (mapeoId == null) {

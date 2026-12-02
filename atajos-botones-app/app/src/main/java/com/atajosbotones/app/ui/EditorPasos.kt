@@ -77,6 +77,7 @@ import com.atajosbotones.app.datos.ModoSonido
 import com.atajosbotones.app.datos.OpcionMenu
 import com.atajosbotones.app.datos.Paso
 import com.atajosbotones.app.datos.TODOS_LOS_DIAS
+import com.atajosbotones.app.datos.PENDIENTE
 import com.atajosbotones.app.datos.formatearSegundos
 import com.atajosbotones.app.datos.hhmm
 import com.atajosbotones.app.logica.Condiciones
@@ -96,6 +97,7 @@ enum class TipoPaso(val texto: String, val grupo: GrupoPaso) {
     ENLACE("Abrir un enlace o deep link", GrupoPaso.ABRIR),
     ACCESO("Acceso directo de otra app", GrupoPaso.ABRIR),
     ATAJO("Ejecutar uno de tus atajos", GrupoPaso.ABRIR),
+    RUTINA("Ejecutar una de tus rutinas", GrupoPaso.ABRIR),
     LINTERNA("Linterna", GrupoPaso.MOVIL),
     DND("No molestar", GrupoPaso.MOVIL),
     SONIDO("Modo de sonido (sonido, vibración, silencio)", GrupoPaso.MOVIL),
@@ -233,6 +235,7 @@ fun EditorPasos(pasos: SnapshotStateList<Paso>, modifier: Modifier = Modifier) {
             alCerrar = cerrar,
         )
         TipoPaso.ATAJO -> DialogoAtajos(alElegir = { id, nombre -> anadir(Paso.EjecutarAtajo(id, nombre)) }, alCerrar = cerrar)
+        TipoPaso.RUTINA -> DialogoRutinas(alElegir = { id, nombre -> anadir(Paso.EjecutarRutina(id, nombre)) }, alCerrar = cerrar)
         TipoPaso.LINTERNA -> DialogoOpciones("Linterna", Modo.entries, { it.texto }, { anadir(Paso.Linterna(it)) }, cerrar)
         TipoPaso.DND -> DialogoOpciones("No molestar", Modo.entries, { it.texto }, { anadir(Paso.NoMolestar(it)) }, cerrar)
         TipoPaso.SONIDO -> DialogoOpciones("Modo de sonido", ModoSonido.entries, { it.texto }, { anadir(Paso.Sonido(it)) }, cerrar)
@@ -511,7 +514,7 @@ private fun DialogoCondicion(actual: Condicion, alAceptar: (Condicion) -> Unit, 
             },
         )
     }
-    var ssid by remember { mutableStateOf((actual as? Condicion.Wifi)?.ssid.orEmpty()) }
+    var ssid by remember { mutableStateOf((actual as? Condicion.Wifi)?.ssid?.takeUnless { it == PENDIENTE }.orEmpty()) }
     var bt by remember { mutableStateOf((actual as? Condicion.Bluetooth)?.let { it.direccion?.let { d -> it.nombre to d } }) }
     var nivel by remember { mutableFloatStateOf(((actual as? Condicion.BateriaMenor)?.nivel ?: 20).toFloat()) }
     var desde by remember { mutableIntStateOf((actual as? Condicion.Horas)?.desde ?: (22 * 60)) }
@@ -799,6 +802,22 @@ private fun DialogoAtajos(alElegir: (Long, String) -> Unit, alCerrar: () -> Unit
         )
     } else {
         DialogoOpciones("Ejecutar un atajo", mapeos, { it.nombre }, { alElegir(it.id, it.nombre) }, alCerrar)
+    }
+}
+
+@Composable
+private fun DialogoRutinas(alElegir: (Long, String) -> Unit, alCerrar: () -> Unit) {
+    val app = LocalContext.current.app
+    val rutinas by app.repo.rutinas.collectAsStateWithLifecycle(initialValue = emptyList())
+    if (rutinas.isEmpty()) {
+        AlertDialog(
+            onDismissRequest = alCerrar,
+            title = { Text("Ejecutar una rutina") },
+            text = { Text("Todavía no tienes rutinas. Créalas en la pestaña Rutinas.") },
+            confirmButton = { TextButton(onClick = alCerrar) { Text("Vale") } },
+        )
+    } else {
+        DialogoOpciones("Ejecutar una rutina", rutinas, { it.nombre }, { alElegir(it.id, it.nombre) }, alCerrar)
     }
 }
 

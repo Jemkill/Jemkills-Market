@@ -22,7 +22,11 @@ sealed interface DisparadorRutina {
     data class Wifi(val ssid: String?, val conectar: Boolean) : DisparadorRutina {
         override val descripcion: String
             get() {
-                val red = if (ssid == null) "cualquier Wi-Fi" else "el Wi-Fi «$ssid»"
+                val red = when (ssid) {
+                    null -> "cualquier Wi-Fi"
+                    PENDIENTE -> "tu Wi-Fi (falta elegirlo)"
+                    else -> "el Wi-Fi «$ssid»"
+                }
                 return if (conectar) "Al conectarse a $red" else "Al desconectarse de $red"
             }
     }
@@ -31,7 +35,11 @@ sealed interface DisparadorRutina {
     data class Bluetooth(val direccion: String?, val nombre: String, val conectar: Boolean) : DisparadorRutina {
         override val descripcion: String
             get() {
-                val disp = if (direccion == null) "cualquier Bluetooth" else "«$nombre»"
+                val disp = when (direccion) {
+                    null -> "cualquier Bluetooth"
+                    PENDIENTE -> "tu dispositivo Bluetooth (falta elegirlo)"
+                    else -> "«$nombre»"
+                }
                 return if (conectar) "Al conectar $disp" else "Al desconectar $disp"
             }
     }
@@ -53,6 +61,15 @@ sealed interface DisparadorRutina {
         override val descripcion get() = if (abrir) "Al abrir $etiqueta" else "Al salir de $etiqueta"
     }
 }
+
+/** Qué le falta para poder ejecutarse (p. ej. una rutina importada sin la ubicación de «Casa»). */
+val DisparadorRutina.queFalta: String?
+    get() = when (this) {
+        is DisparadorRutina.Zona -> if (!tieneUbicacion) "Elige dónde está «$nombre»." else null
+        is DisparadorRutina.Wifi -> if (ssid == PENDIENTE) "Elige tu Wi-Fi." else null
+        is DisparadorRutina.Bluetooth -> if (direccion == PENDIENTE) "Elige tu dispositivo Bluetooth." else null
+        else -> null
+    }
 
 data class Rutina(
     val id: Long = 0,

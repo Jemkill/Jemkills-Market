@@ -52,6 +52,23 @@ sealed interface Disparador {
         override val descripcion = "Volumen + y − a la vez"
     }
 
+    /** Agitar el móvil con fuerza (solo con la pantalla encendida). */
+    data object Agitar : Disparador {
+        override val clave = "AGITAR"
+        override val teclas = emptySet<Tecla>()
+        override val descripcion = "Agitar el móvil"
+    }
+
+    /** Dos o tres golpecitos con el dedo en la parte de atrás (solo con la pantalla encendida). */
+    data class ToqueTrasero(val veces: Int) : Disparador {
+        override val clave get() = "TRASERA:$veces"
+        override val teclas get() = emptySet<Tecla>()
+        override val descripcion get() = if (veces == 3) "Triple toque en la trasera" else "Doble toque en la trasera"
+    }
+
+    /** Se detecta con el acelerómetro, no con los botones. */
+    val esMovimiento: Boolean get() = this is Agitar || this is ToqueTrasero
+
     companion object {
         const val MIN_SECUENCIA = 2
         const val MAX_SECUENCIA = 6
@@ -59,6 +76,8 @@ sealed interface Disparador {
         fun desde(clave: String?): Disparador? = when {
             clave == null -> null
             clave == Ambas.clave -> Ambas
+            clave == Agitar.clave -> Agitar
+            clave.startsWith("TRASERA:") -> clave.removePrefix("TRASERA:").toIntOrNull()?.takeIf { it in 2..3 }?.let(::ToqueTrasero)
             clave.startsWith("LARGA:") -> clave.getOrNull(6)?.let(Tecla::deCodigo)?.let(::Larga)
             clave.startsWith("SEC:") -> {
                 val pasos = clave.removePrefix("SEC:").map { Tecla.deCodigo(it) }
@@ -124,15 +143,29 @@ fun textoDias(dias: Set<Int>): String = when {
     else -> dias.sorted().joinToString(", ") { DIAS_LARGOS[it - 1] }
 }
 
+/**
+ * Marca de un dato personal (red Wi-Fi, dispositivo Bluetooth) que se quitó al compartir: quien
+ * importa el atajo o la rutina tiene que elegir el suyo. Mientras tanto nunca se cumple.
+ */
+const val PENDIENTE = "?pendiente"
+
 sealed interface Condicion {
     val descripcion: String
 
     data class Wifi(val ssid: String?) : Condicion {
-        override val descripcion get() = if (ssid == null) "hay un Wi-Fi conectado" else "estás conectado al Wi-Fi «$ssid»"
+        override val descripcion get() = when (ssid) {
+            null -> "hay un Wi-Fi conectado"
+            PENDIENTE -> "estás conectado a tu Wi-Fi (falta elegirlo)"
+            else -> "estás conectado al Wi-Fi «$ssid»"
+        }
     }
 
     data class Bluetooth(val direccion: String?, val nombre: String) : Condicion {
-        override val descripcion get() = if (direccion == null) "hay un Bluetooth conectado" else "«$nombre» está conectado"
+        override val descripcion get() = when (direccion) {
+            null -> "hay un Bluetooth conectado"
+            PENDIENTE -> "tu dispositivo Bluetooth está conectado (falta elegirlo)"
+            else -> "«$nombre» está conectado"
+        }
     }
 
     data object Cargando : Condicion {
@@ -247,6 +280,10 @@ sealed interface Paso {
         override val descripcion get() = "Ejecutar el atajo «$nombre»"
     }
 
+    data class EjecutarRutina(val rutinaId: Long, val nombre: String) : Paso {
+        override val descripcion get() = "Ejecutar la rutina «$nombre»"
+    }
+
     data class Esperar(val ms: Long) : Paso {
         override val descripcion get() = "Esperar ${formatearSegundos(ms)}"
     }
@@ -264,6 +301,23 @@ sealed interface Paso {
 
 /** Todos los pasos, incluidos los que hay dentro de Si / Repetir / Menú. */
 fun List<Paso>.todos(): List<Paso> = flatMap { listOf(it) + it.hijos.todos() }
+
+/** Aplica [f] a este paso y a todos los que lleva dentro (primero a los de dentro). */
+fun Paso.transformar(f: (Paso) -> Paso): Paso = f(
+    when (this) {
+        is Paso.Si -> copy(entonces = entonces.map { it.transformar(f) }, siNo = siNo.map { it.transformar(f) })
+        is Paso.Repetir -> copy(pasos = pasos.map { it.transformar(f) })
+        is Paso.Menu -> copy(opciones = opciones.map { o -> o.copy(pasos = o.pasos.map { it.transformar(f) }) })
+        else -> this
+    },
+)
+
+val Condicion.pendiente: Boolean
+    get() = (this is Condicion.Wifi && ssid == PENDIENTE) || (this is Condicion.Bluetooth && direccion == PENDIENTE)
+
+/** Aviso si algún paso «Si» tiene un Wi-Fi o Bluetooth por elegir (atajo o rutina importados). */
+fun List<Paso>.queFalta(): String? =
+    if (todos().any { it is Paso.Si && it.condicion.pendiente }) "Falta elegir tu Wi-Fi o tu Bluetooth en un paso «Si»." else null
 
 fun formatearSegundos(ms: Long): String {
     val s = ms / 1000.0
@@ -328,6 +382,7 @@ object CodecPasos {
                 .put("entonces", aArray(p.entonces)).put("sino", aArray(p.siNo))
             is Paso.Repetir -> o.put("tipo", "repetir").put("veces", p.veces).put("pasos", aArray(p.pasos))
             is Paso.EjecutarAtajo -> o.put("tipo", "atajo").put("id", p.mapeoId).put("nombre", p.nombre)
+            is Paso.EjecutarRutina -> o.put("tipo", "rutina").put("id", p.rutinaId).put("nombre", p.nombre)
             is Paso.Esperar -> o.put("tipo", "esperar").put("ms", p.ms)
             is Paso.Vibrar -> o.put("tipo", "vibrar").put("ms", p.ms)
             Paso.Detener -> o.put("tipo", "detener")
@@ -376,6 +431,7 @@ object CodecPasos {
                 }
                 "repetir" -> Paso.Repetir(o.getInt("veces"), deArray(o.optJSONArray("pasos")))
                 "atajo" -> Paso.EjecutarAtajo(o.getLong("id"), o.optString("nombre", "Atajo"))
+                "rutina" -> Paso.EjecutarRutina(o.getLong("id"), o.optString("nombre", "Rutina"))
                 "esperar" -> Paso.Esperar(o.getLong("ms"))
                 "vibrar" -> Paso.Vibrar(o.getLong("ms"))
                 "detener" -> Paso.Detener

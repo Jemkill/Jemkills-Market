@@ -10,6 +10,7 @@ import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import com.atajosbotones.app.datos.Condicion
+import com.atajosbotones.app.datos.pendiente
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.concurrent.ConcurrentHashMap
@@ -24,7 +25,7 @@ object EstadoDispositivo {
 }
 
 object Condiciones {
-    fun evaluar(contexto: Context, c: Condicion): Boolean = when (c) {
+    fun evaluar(contexto: Context, c: Condicion): Boolean = if (c.pendiente) false else when (c) {
         is Condicion.Wifi -> {
             val (conectado, ssid) = wifiActual(contexto)
             conectado && (c.ssid == null || c.ssid.equals(ssid, ignoreCase = true))

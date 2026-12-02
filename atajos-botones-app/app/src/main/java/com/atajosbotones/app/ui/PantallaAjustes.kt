@@ -1,5 +1,8 @@
 package com.atajosbotones.app.ui
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +35,8 @@ import com.atajosbotones.app.datos.Mapeo
 import com.atajosbotones.app.servicio.TileAtajo
 import com.atajosbotones.app.logica.RegistroErrores
 import com.atajosbotones.app.logica.Vigilante
+import com.atajosbotones.app.logica.Movimiento
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.text.font.FontFamily
 import java.text.DateFormat
 import java.util.Date
@@ -46,6 +51,10 @@ fun PantallaAjustes() {
     val ajustes by app.preferencias.ajustes.collectAsStateWithLifecycle(initialValue = null)
     val mapeos by app.repo.mapeos.collectAsStateWithLifecycle(initialValue = emptyList())
     var eligiendoTile by remember { mutableStateOf<Int?>(null) }
+    var compartiendo by remember { mutableStateOf(false) }
+    val elegirArchivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) contexto.startActivity(Intent(Intent.ACTION_VIEW, uri, contexto, ImportarActivity::class.java))
+    }
     val a = ajustes ?: return
 
     Column(
@@ -91,6 +100,19 @@ fun PantallaAjustes() {
             }
         }) { Text("Restablecer tiempos") }
 
+        TituloSeccion("Agitar y toques atrás")
+        TextoSecundario(
+            "Para los atajos que se activan agitando el móvil o dando toques en la parte de atrás. Solo funcionan " +
+                "con la pantalla encendida. Más sensibilidad = lo reconoce con menos fuerza, pero salta más sin querer.",
+        )
+        DeslizadorNivel("Sensibilidad al agitar", a.sensibilidadAgitar) { n ->
+            alcance.launch { app.preferencias.fijarSensibilidadAgitar(n) }
+        }
+        DeslizadorNivel("Sensibilidad de los toques atrás", a.sensibilidadToque) { n ->
+            alcance.launch { app.preferencias.fijarSensibilidadToque(n) }
+        }
+        PruebaMovimiento(a.sensibilidadAgitar, a.sensibilidadToque)
+
         TituloSeccion("Ajustes rápidos")
         TextoSecundario(
             "Despliega el panel de Ajustes rápidos, toca el lápiz (editar) y arrastra «Atajo 1», «Atajo 2» o " +
@@ -112,6 +134,17 @@ fun PantallaAjustes() {
             "Mantén pulsado un hueco de la pantalla de inicio › Widgets › «Clic Clac». Al colocarlo, " +
                 "eliges qué atajo ejecuta. Puedes poner varios, uno por atajo.",
         )
+
+        TituloSeccion("Compartir e importar")
+        TextoSecundario(
+            "Envía tus atajos y rutinas como un archivo (por WhatsApp, Telegram, correo…) a alguien que tenga " +
+                "Clic Clac. No se envían tus ubicaciones, tu Wi-Fi ni tus dispositivos Bluetooth. Para importar, " +
+                "basta con tocar el archivo recibido o elegirlo aquí.",
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = { compartiendo = true }) { Text("Compartir…") }
+            OutlinedButton(onClick = { elegirArchivo.launch(arrayOf("*/*")) }) { Text("Importar archivo") }
+        }
 
         TituloSeccion("Si el servicio se para solo")
         TextoSecundario(
@@ -150,6 +183,8 @@ fun PantallaAjustes() {
         TextoSecundario("Versión ${BuildConfig.VERSION_NAME}")
     }
 
+    if (compartiendo) DialogoCompartir(alCerrar = { compartiendo = false })
+
     eligiendoTile?.let { indice ->
         val opciones: List<Mapeo?> = listOf<Mapeo?>(null) + mapeos
         DialogoOpciones(
@@ -179,6 +214,65 @@ private fun DeslizadorMs(titulo: String, detalle: String, valor: Int, rango: Clo
             onValueChange = { local = it },
             onValueChangeFinished = { alFijar((local / 50f).roundToInt() * 50) },
             valueRange = rango,
+        )
+    }
+}
+
+@Composable
+private fun DeslizadorNivel(titulo: String, valor: Int, alFijar: (Int) -> Unit) {
+    var local by remember(valor) { mutableFloatStateOf(valor.toFloat()) }
+    val texto = listOf("muy baja", "baja", "normal", "alta", "muy alta")[local.roundToInt().coerceIn(1, 5) - 1]
+    Column {
+        Text("$titulo: $texto")
+        Slider(
+            value = local,
+            onValueChange = { local = it },
+            onValueChangeFinished = { alFijar(local.roundToInt()) },
+            valueRange = 1f..5f,
+            steps = 3,
+        )
+    }
+}
+
+/** Mientras está activa, enseña los gestos que reconoce sin ejecutar ningún atajo. */
+@Composable
+private fun PruebaMovimiento(sensibilidadAgitar: Int, sensibilidadToque: Int) {
+    val contexto = LocalContext.current
+    var probando by remember { mutableStateOf(false) }
+    var detectados by remember { mutableStateOf(listOf<String>()) }
+    val detector = remember {
+        Movimiento(contexto.applicationContext) { d ->
+            detectados = (listOf(d.descripcion) + detectados).take(5)
+        }
+    }
+    if (!detector.disponible) {
+        TextoSecundario("Este móvil no tiene acelerómetro.")
+        return
+    }
+    DisposableEffect(probando, sensibilidadAgitar, sensibilidadToque) {
+        detector.agitar = true
+        detector.toques = setOf(2, 3)
+        detector.sensibilidadAgitar = sensibilidadAgitar
+        detector.sensibilidadToque = sensibilidadToque
+        Movimiento.enPrueba = probando
+        if (probando) detector.actualizar(true)
+        onDispose {
+            detector.detener()
+            Movimiento.enPrueba = false
+        }
+    }
+    OutlinedButton(onClick = {
+        probando = !probando
+        detectados = emptyList()
+    }) { Text(if (probando) "Terminar la prueba" else "Probar gestos") }
+    if (probando) {
+        TextoSecundario(
+            "Agita el móvil o da dos o tres toques secos con el dedo en la parte de atrás. Mientras pruebas no se " +
+                "ejecuta ningún atajo.",
+        )
+        Text(
+            if (detectados.isEmpty()) "Esperando un gesto…" else detectados.joinToString("\n") { "✔ $it" },
+            style = MaterialTheme.typography.bodyLarge,
         )
     }
 }

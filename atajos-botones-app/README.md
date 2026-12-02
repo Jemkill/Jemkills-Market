@@ -21,6 +21,17 @@ multimedia, bloquear la pantalla, captura…).
 | Mantener pulsado | mantener ▲ → linterna |
 | Volumen + y − a la vez | ▲+▼ → captura de pantalla |
 | Secuencia (2 a 6 pulsaciones) | ▲ ▼ ▲ → rutina «Coche»: No molestar + abrir Maps |
+| Agitar el móvil | agitar → linterna |
+| Doble o triple toque en la trasera | toc toc → abrir la cámara |
+
+**Agitar y toques atrás** usan el acelerómetro y solo funcionan con la pantalla encendida (también
+en la de bloqueo): con la pantalla apagada habría que tener el móvil despierto todo el rato. El sensor
+solo se escucha si algún atajo activo los usa. Los toques se reconocen por un golpe seco que empuja el
+móvil hacia ti, con el móvil quieto justo antes; los toques en la pantalla van al revés y no cuentan.
+No es tan preciso como el de los Pixel: en *Ajustes › Agitar y toques atrás* se ajusta la
+sensibilidad y hay un modo de prueba que enseña lo que reconoce sin ejecutar nada.
+
+El botón de encendido no se puede usar: Android no se lo entrega a ninguna app.
 
 Además, los atajos pueden lanzarse sin botones:
 
@@ -48,7 +59,10 @@ Funcionan como las *Automatizaciones* de Atajos de iOS: **cuándo** + **qué hac
 
 **Pasos disponibles** (también en los atajos de botones):
 
-- **Abrir:** una app, un enlace o deep link, un acceso directo de otra app u otro de tus atajos.
+- **Abrir:** una app, un enlace o deep link, un acceso directo de otra app, otro de tus atajos o una de tus
+  rutinas. Así una rutina también se puede lanzar con los botones, Ajustes rápidos o el widget: crea
+  un atajo con el paso «Ejecutar una de tus rutinas» (se ejecutan sus pasos aunque la rutina esté
+  desactivada).
 - **Ajustes del móvil:** linterna, No molestar, modo de sonido, **volumen** (multimedia, tono,
   notificaciones o alarma, en %), **brillo** (en % o automático), multimedia y acciones del sistema.
 - **Avisos y preguntas:**
@@ -75,6 +89,22 @@ menú de destino), *Hora de dormir*, *Cargando de noche* y *Batería baja*.
 > desactivarlos por su cuenta. Las rutinas muestran un aviso que, al tocarlo, abre el panel del
 > Wi-Fi o del Bluetooth, para cambiarlo con un toque. Hacerlo sin tocar nada requeriría Shizuku
 > (permisos ADB).
+
+## Compartir atajos y rutinas
+
+Con el botón de compartir (en las pestañas *Atajos* y *Rutinas*, en cada editor o en
+*Ajustes › Compartir e importar*) se envían uno o varios atajos y rutinas como un archivo
+`.clicclac` por WhatsApp, Telegram, correo… La app sigue sin Internet: el archivo sale solo por la
+app que elijas.
+
+- Si un atajo o una rutina usa «Ejecutar uno de tus atajos / rutinas», lo llamado se incluye solo.
+- **No se envían datos personales:** la ubicación de las zonas, el nombre de tu Wi-Fi ni tus
+  dispositivos Bluetooth (tampoco los de los pasos «Si»). Quien importa elige los suyos; hasta
+  entonces la rutina avisa «falta elegirlo» y no se puede guardar.
+- **Importar:** al tocar el archivo recibido se abre Clic Clac con una vista previa de lo que trae
+  (y qué apps no tienes instaladas). También desde *Ajustes › Importar archivo*.
+- Las rutinas se importan **desactivadas** para revisarlas antes. Los atajos se importan activos,
+  salvo que su combinación de botones ya la use otro atajo tuyo.
 
 ## Lo que Android permite (y lo que no)
 

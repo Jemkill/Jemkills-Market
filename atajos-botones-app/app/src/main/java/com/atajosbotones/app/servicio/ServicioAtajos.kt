@@ -36,6 +36,8 @@ import com.atajosbotones.app.logica.Condiciones
 import com.atajosbotones.app.logica.Detector
 import com.atajosbotones.app.logica.Evento
 import com.atajosbotones.app.logica.MotorRutinas
+import com.atajosbotones.app.logica.Movimiento
+import android.os.PowerManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,7 +52,9 @@ import kotlinx.coroutines.launch
  *
  * 1. Recibe los botones de volumen antes que el sistema (flagRequestFilterKeyEvents). Solo con la
  *    pantalla encendida: con la pantalla apagada Android no entrega las teclas.
- * 2. Vigila lo que necesitan las rutinas y Android no avisa por su cuenta: Wi-Fi, nivel de
+ * 2. Con la pantalla encendida, reconoce agitar el móvil y los toques en la trasera (acelerómetro),
+ *    solo si algún atajo activo los usa.
+ * 3. Vigila lo que necesitan las rutinas y Android no avisa por su cuenta: Wi-Fi, nivel de
  *    batería y qué app está en primer plano (solo el nombre del paquete).
  */
 class ServicioAtajos : AccessibilityService() {
@@ -61,6 +65,8 @@ class ServicioAtajos : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var audio: AudioManager
     private lateinit var detector: Detector
+    private lateinit var movimiento: Movimiento
+    private var pantallaEncendida = true
 
     private var porDisparador: Map<Disparador, Mapeo> = emptyMap()
     private var pausado = false
@@ -71,6 +77,9 @@ class ServicioAtajos : AccessibilityService() {
         super.onServiceConnected()
         audio = getSystemService(AudioManager::class.java)
         detector = Detector(handler, ::disparar, ::reproducir)
+        movimiento = Movimiento(this, ::alMoverse)
+        pantallaEncendida = getSystemService(PowerManager::class.java)?.isInteractive ?: true
+        vigilarPantalla()
         instancia = this
         Vigilante.marcarDeseado(this, true)
         Avisos.quitarServicioDetenido(this)
@@ -86,6 +95,11 @@ class ServicioAtajos : AccessibilityService() {
                     detector.ventanaMs = ajustes.ventanaMs.toLong()
                     detector.largaMs = ajustes.largaMs.toLong()
                     if (detector.disparadores != porDisparador.keys) detector.disparadores = porDisparador.keys
+                    movimiento.agitar = Disparador.Agitar in porDisparador.keys
+                    movimiento.toques = porDisparador.keys.filterIsInstance<Disparador.ToqueTrasero>().map { it.veces }.toSet()
+                    movimiento.sensibilidadAgitar = ajustes.sensibilidadAgitar
+                    movimiento.sensibilidadToque = ajustes.sensibilidadToque
+                    actualizarMovimiento()
                     mantenerActivo(ajustes.mantenerActivo)
                 }
         }
@@ -131,6 +145,34 @@ class ServicioAtajos : AccessibilityService() {
         val mapeo = porDisparador[d] ?: return
         _ultimo.value = "${d.descripcion} → ${mapeo.nombre}"
         app.ejecutor.lanzar(mapeo)
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Agitar y toques en la trasera
+    // ---------------------------------------------------------------------------------------
+
+    private fun actualizarMovimiento() {
+        movimiento.actualizar(pantallaEncendida && !pausado)
+    }
+
+    private fun alMoverse(d: Disparador) {
+        if (Movimiento.enPrueba || pausado || enLlamada()) return
+        disparar(d)
+    }
+
+    private val receptorPantalla = object : BroadcastReceiver() {
+        override fun onReceive(contexto: Context, intent: Intent) = seguro {
+            pantallaEncendida = intent.action == Intent.ACTION_SCREEN_ON
+            actualizarMovimiento()
+        }
+    }
+
+    private fun vigilarPantalla() {
+        val filtro = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+        }
+        ContextCompat.registerReceiver(this, receptorPantalla, filtro, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     /** Devuelve una pulsación retenida como si fuera el botón normal. */
@@ -319,6 +361,11 @@ class ServicioAtajos : AccessibilityService() {
     override fun onDestroy() {
         if (instancia === this) instancia = null
         if (::detector.isInitialized) detector.reiniciar()
+        if (::movimiento.isInitialized) movimiento.detener()
+        try {
+            unregisterReceiver(receptorPantalla)
+        } catch (_: Exception) {
+        }
         try {
             unregisterReceiver(receptorBateria)
         } catch (_: Exception) {
