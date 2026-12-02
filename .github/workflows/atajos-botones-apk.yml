@@ -44,14 +44,14 @@ jobs:
         env:
           DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
         run: |
-          mkdir -p ~/.android
           if [ -n "$DEBUG_KEYSTORE_B64" ]; then
-            echo "$DEBUG_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+            CLAVE="$RUNNER_TEMP/clicclac-debug.keystore"
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$CLAVE"
+            # app/build.gradle.kts firma con este archivo (Gradle no usa ~/.android en el runner).
+            echo "CLAVE_FIRMA_DEBUG=$CLAVE" >> "$GITHUB_ENV"
+            keytool -list -keystore "$CLAVE" -storepass android -alias androiddebugkey
             echo "Usando la clave de debug guardada en el secreto ANDROID_DEBUG_KEYSTORE."
           else
-            keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android \
-              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
             echo "::warning::No existe el secreto ANDROID_DEBUG_KEYSTORE: este APK se firma con una clave nueva y NO podrá instalarse encima de versiones anteriores (habrá que desinstalar primero). Mira atajos-botones-app/README.md."
           fi
 
