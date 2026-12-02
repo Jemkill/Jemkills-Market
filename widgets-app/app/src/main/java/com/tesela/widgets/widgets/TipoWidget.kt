@@ -43,6 +43,8 @@ enum class TipoWidget(
         R.layout.widget_reloj_tiempo, 2, 2, WidgetRelojTiempo::class.java, usaTiempo = true),
     RELOJ_TIEMPO_ANCHO(R.string.w_reloj_tiempo_ancho_nombre, R.string.w_reloj_tiempo_ancho_descripcion, Familia.RELOJ,
         R.layout.widget_reloj_tiempo_ancho, 4, 2, WidgetRelojTiempoAncho::class.java, usaTiempo = true),
+    RELOJ_HORAS(R.string.w_reloj_horas_nombre, R.string.w_reloj_horas_descripcion, Familia.RELOJ,
+        R.layout.widget_reloj_horas, 5, 2, WidgetRelojHoras::class.java, usaTiempo = true),
     RELOJ_ANALOGICO(R.string.w_reloj_analogico_nombre, R.string.w_reloj_analogico_descripcion, Familia.RELOJ,
         R.layout.widget_reloj_analogico, 2, 2, WidgetRelojAnalogico::class.java),
     RELOJ_ANALOGICO_TIEMPO(R.string.w_reloj_analogico_tiempo_nombre, R.string.w_reloj_analogico_tiempo_descripcion, Familia.RELOJ,
@@ -83,6 +85,11 @@ enum class TipoWidget(
                 bajo -> if (estrecho) RELOJ_DIGITAL else RELOJ_FECHA
                 ancho >= 230f -> RELOJ_TIEMPO_ANCHO
                 else -> RELOJ_TIEMPO
+            }
+            RELOJ_HORAS -> when {
+                bajo -> if (estrecho) RELOJ_DIGITAL else RELOJ_FECHA
+                ancho < 230f -> RELOJ_TIEMPO
+                else -> this
             }
             RELOJ_ANALOGICO -> if (bajo) RELOJ_DIGITAL else this
             RELOJ_ANALOGICO_TIEMPO -> when {

@@ -197,6 +197,18 @@
         </receiver>
 
         <receiver
+            android:name=".widgets.WidgetRelojHoras"
+            android:exported="true"
+            android:label="@string/w_reloj_horas_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_reloj_horas" />
+        </receiver>
+
+        <receiver
             android:name=".widgets.WidgetRelojAnalogico"
             android:exported="true"
             android:label="@string/w_reloj_analogico_nombre">

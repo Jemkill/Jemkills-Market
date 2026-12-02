@@ -26,6 +26,7 @@ hora con el tiempo a 4×1 pasa a «Hora y fecha». Al volver a agrandarlo recupe
 | Reloj · Digital con fecha | 4×1 | Hora → Reloj · Fecha → Calendario |
 | Reloj · Hora y tiempo | 2×2 | Hora → Reloj · Fecha → Calendario · Tiempo → tiempo de Google |
 | Reloj · Hora y tiempo ancho | 4×2 | Igual, con lugar, descripción y mínima/máxima |
+| Reloj · Previsión por horas | 5×2 | Hora → Reloj · Fecha → Calendario · Tiempo y horas → tiempo de Google |
 | Reloj · Analógico | 2×2 | Reloj |
 | Reloj · Analógico y tiempo | 2×2 | Reloj · Tiempo → tiempo de Google |
 
@@ -50,9 +51,13 @@ hora con el tiempo a 4×1 pasa a «Hora y fecha». Al volver a agrandarlo recupe
 
 ## Tiempo meteorológico
 
-- Fuente: [Open-Meteo](https://open-meteo.com). Es gratuita para uso no comercial, **sin clave ni cuenta**,
+- Fuente: [Open-Meteo](https://open-meteo.com). Google no ofrece sus datos del tiempo gratis a otras apps (su
+  Weather API exige proyecto en Google Cloud con facturación), así que los widgets usan Open-Meteo y al tocarlos se
+  abre el tiempo de Google.
+- Open-Meteo Es gratuita para uso no comercial, **sin clave ni cuenta**,
   con licencia CC BY 4.0 (la atribución está en Ajustes → Acerca de).
-- La petición es `api.open-meteo.com/v1/forecast?latitude=…&longitude=…&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min`,
+- La petición es `api.open-meteo.com/v1/forecast?latitude=…&longitude=…&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,is_day,precipitation_probability&daily=temperature_2m_max,temperature_2m_min`
+  (la previsión por horas alimenta el widget 5×2; se guardan las próximas 14 horas),
   con las coordenadas **redondeadas a 2 decimales** (~1 km).
 - **Ubicación** (pestaña Tiempo):
   - *Automática*: ubicación aproximada (`ACCESS_COARSE_LOCATION`) con el `LocationManager` del sistema, sin

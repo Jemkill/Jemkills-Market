@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
             val automatica = AlmacenTiempo.modo(contexto) == ModoUbicacion.AUTOMATICA
             val ubicacionVieja = ahora - AlmacenTiempo.momentoLugar(contexto) > 15 * 60_000L
             val lectura = AlmacenTiempo.lectura(contexto)
-            val lecturaVieja = lectura == null || ahora - lectura.momento > 30 * 60_000L
+            val lecturaVieja = lectura == null || lectura.horas.isEmpty() || ahora - lectura.momento > 30 * 60_000L
             when {
                 automatica && Ubicacion.tienePermiso(contexto) && ubicacionVieja ->
                     ServicioTiempo.actualizar(contexto, buscarUbicacion = true)

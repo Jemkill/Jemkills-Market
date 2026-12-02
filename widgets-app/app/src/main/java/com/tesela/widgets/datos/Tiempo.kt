@@ -5,11 +5,14 @@ import androidx.core.content.edit
 import com.tesela.widgets.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -25,10 +28,26 @@ data class LecturaTiempo(
     val maxima: Double?,
     val minima: Double?,
     val momento: Long,
+    /** Próximas horas (Open-Meteo, hora local del sitio convertida a instante). Vacía en lecturas antiguas. */
+    val horas: List<HoraTiempo> = emptyList(),
 ) {
+    /** Horas que aún no han pasado, para el widget de previsión. */
+    fun horasDesde(ahora: Long): List<HoraTiempo> = horas.filter { it.instante > ahora }
+
     val temperaturaTexto: String get() = "${temperatura.roundToInt()}°"
     val minMaxTexto: String?
         get() = if (maxima != null && minima != null) "↓${minima.roundToInt()}°  ↑${maxima.roundToInt()}°" else null
+}
+
+data class HoraTiempo(
+    val instante: Long,
+    val temperatura: Double,
+    val codigo: Int,
+    val esDeDia: Boolean,
+    /** Probabilidad de precipitación (0–100) o null si no hay dato. */
+    val probLluvia: Int?,
+) {
+    val temperaturaTexto: String get() = "${temperatura.roundToInt()}°"
 }
 
 enum class ModoUbicacion { AUTOMATICA, MANUAL }
@@ -84,6 +103,18 @@ object AlmacenTiempo {
                 maxima = if (o.has("max")) o.getDouble("max") else null,
                 minima = if (o.has("min")) o.getDouble("min") else null,
                 momento = o.getLong("m"),
+                horas = o.optJSONArray("h")?.let { lista ->
+                    (0 until lista.length()).map { i ->
+                        val h = lista.getJSONArray(i)
+                        HoraTiempo(
+                            instante = h.getLong(0),
+                            temperatura = h.getDouble(1),
+                            codigo = h.getInt(2),
+                            esDeDia = h.getBoolean(3),
+                            probLluvia = if (h.isNull(4)) null else h.getInt(4),
+                        )
+                    }
+                } ?: emptyList(),
             )
         }.getOrNull()
     }
@@ -96,6 +127,20 @@ object AlmacenTiempo {
             .put("m", l.momento)
         l.maxima?.let { o.put("max", it) }
         l.minima?.let { o.put("min", it) }
+        if (l.horas.isNotEmpty()) {
+            val lista = JSONArray()
+            l.horas.forEach { h ->
+                lista.put(
+                    JSONArray()
+                        .put(h.instante)
+                        .put(h.temperatura)
+                        .put(h.codigo)
+                        .put(h.esDeDia)
+                        .put(h.probLluvia ?: JSONObject.NULL),
+                )
+            }
+            o.put("h", lista)
+        }
         prefs(contexto).edit { putString("lectura", o.toString()) }
     }
 }
@@ -110,22 +155,48 @@ object OpenMeteo {
             Locale.US,
             "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f" +
                 "&current=temperature_2m,weather_code,is_day" +
-                "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1",
+                "&hourly=temperature_2m,weather_code,is_day,precipitation_probability" +
+                "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2",
             latitud,
             longitud,
         )
         val raiz = JSONObject(descargar(url))
         val actual = raiz.getJSONObject("current")
         val diario = raiz.optJSONObject("daily")
+        val desfase = ZoneOffset.ofTotalSeconds(raiz.optInt("utc_offset_seconds", 0))
+        val ahora = System.currentTimeMillis()
+        val horas = raiz.optJSONObject("hourly")?.let { h ->
+            val tiempos = h.getJSONArray("time")
+            val temps = h.getJSONArray("temperature_2m")
+            val codigos = h.getJSONArray("weather_code")
+            val dias = h.optJSONArray("is_day")
+            val lluvias = h.optJSONArray("precipitation_probability")
+            (0 until tiempos.length()).mapNotNull { i ->
+                runCatching {
+                    val instante = LocalDateTime.parse(tiempos.getString(i)).toInstant(desfase).toEpochMilli()
+                    HoraTiempo(
+                        instante = instante,
+                        temperatura = temps.getDouble(i),
+                        codigo = codigos.getInt(i),
+                        esDeDia = dias?.optInt(i, 1) != 0,
+                        probLluvia = lluvias?.takeUnless { it.isNull(i) }?.optInt(i),
+                    )
+                }.getOrNull()
+            }.filter { it.instante > ahora - 3_600_000L }.take(MAX_HORAS)
+        } ?: emptyList()
         LecturaTiempo(
             temperatura = actual.getDouble("temperature_2m"),
             codigo = actual.getInt("weather_code"),
             esDeDia = actual.optInt("is_day", 1) == 1,
             maxima = diario?.optJSONArray("temperature_2m_max")?.optDouble(0)?.takeUnless { it.isNaN() },
             minima = diario?.optJSONArray("temperature_2m_min")?.optDouble(0)?.takeUnless { it.isNaN() },
-            momento = System.currentTimeMillis(),
+            momento = ahora,
+            horas = horas,
         )
     }
+
+    /** Horas guardadas: de sobra para el widget (6) aunque la lectura tenga horas de antigüedad. */
+    private const val MAX_HORAS = 14
 
     suspend fun buscarLugares(texto: String): List<Lugar> = withContext(Dispatchers.IO) {
         val consulta = URLEncoder.encode(texto.trim(), "UTF-8")

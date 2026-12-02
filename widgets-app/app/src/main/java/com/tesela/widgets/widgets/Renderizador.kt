@@ -13,8 +13,12 @@ import com.tesela.widgets.datos.CodigosTiempo
 import com.tesela.widgets.datos.Paleta
 import com.tesela.widgets.datos.opaco
 import com.tesela.widgets.ui.MainActivity
+import android.text.format.DateFormat
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -32,6 +36,9 @@ object Renderizador {
 
     /** Eventos que caben en la mitad derecha de «Mes y hoy» (4×2); el resto se resume en «+N más». */
     private const val MAX_HOY = 3
+
+    /** Columnas de la previsión por horas (5×2). */
+    private const val COLUMNAS_HORAS = 6
 
     fun construir(
         contexto: Context,
@@ -80,6 +87,15 @@ object Renderizador {
                 p.alTocar(R.id.hora, ZONA_HORA) { Aperturas.reloj(it) }
                 p.alTocar(R.id.fecha, ZONA_FECHA) { Aperturas.calendario(it) }
                 p.tiempo(ZONA_TIEMPO)
+            }
+            TipoWidget.RELOJ_HORAS -> {
+                p.texto(R.id.hora)
+                p.acento(R.id.fecha)
+                p.alTocar(R.id.raiz, ZONA_HORA) { Aperturas.reloj(it) }
+                p.alTocar(R.id.hora, ZONA_HORA) { Aperturas.reloj(it) }
+                p.alTocar(R.id.fecha, ZONA_FECHA) { Aperturas.calendario(it) }
+                p.tiempo(ZONA_TIEMPO)
+                p.previsionPorHoras(ZONA_TIEMPO)
             }
             TipoWidget.RELOJ_ANALOGICO, TipoWidget.RELOJ_ANALOGICO_TIEMPO -> {
                 p.relojAnalogico()
@@ -256,6 +272,53 @@ object Renderizador {
                 // Android 12+: las agujas se pueden teñir. En Android 10–11 quedan blancas.
                 rv.setColorStateList(R.id.reloj_analogico, "setHourHandTintList", ColorStateList.valueOf(paleta.texto))
                 rv.setColorStateList(R.id.reloj_analogico, "setMinuteHandTintList", ColorStateList.valueOf(paleta.acento))
+            }
+        }
+
+        // ---------- Previsión por horas ----------
+
+        fun previsionPorHoras(zona: Int) {
+            rv.removeAllViews(R.id.horas_lista)
+            secundario(R.id.horas_vacio)
+            val lugar = AlmacenTiempo.lugar(contexto)
+            val horas = AlmacenTiempo.lectura(contexto)?.horasDesde(System.currentTimeMillis()).orEmpty().take(COLUMNAS_HORAS)
+
+            if (horas.isEmpty()) {
+                rv.setViewVisibility(R.id.horas_lista, View.GONE)
+                rv.setViewVisibility(R.id.horas_vacio, View.VISIBLE)
+                rv.setTextViewText(
+                    R.id.horas_vacio,
+                    if (lugar == null) "Toca para elegir ubicación" else "La previsión por horas aparecerá al actualizar el tiempo",
+                )
+            } else {
+                rv.setViewVisibility(R.id.horas_vacio, View.GONE)
+                rv.setViewVisibility(R.id.horas_lista, View.VISIBLE)
+                val formato = DateTimeFormatter.ofPattern(
+                    if (DateFormat.is24HourFormat(contexto)) "H:mm" else "h a",
+                    Locale.getDefault(),
+                )
+                val zonaHoraria = ZoneId.systemDefault()
+                horas.forEach { h ->
+                    val columna = RemoteViews(paquete, R.layout.hora_columna)
+                    columna.setTextViewText(
+                        R.id.columna_hora,
+                        Instant.ofEpochMilli(h.instante).atZone(zonaHoraria).format(formato),
+                    )
+                    columna.setTextColor(R.id.columna_hora, paleta.textoSecundario())
+                    columna.setImageViewResource(R.id.columna_icono, CodigosTiempo.icono(h.codigo, h.esDeDia))
+                    columna.setInt(R.id.columna_icono, "setColorFilter", paleta.acento)
+                    columna.setTextViewText(R.id.columna_temp, h.temperaturaTexto)
+                    columna.setTextColor(R.id.columna_temp, paleta.texto)
+                    // Probabilidad de lluvia solo si es apreciable; si no, la fila queda vacía y alineada.
+                    val lluvia = h.probLluvia?.takeIf { it >= 10 }
+                    columna.setTextViewText(R.id.columna_lluvia, lluvia?.let { "$it %" } ?: " ")
+                    columna.setTextColor(R.id.columna_lluvia, paleta.acento)
+                    rv.addView(R.id.horas_lista, columna)
+                }
+            }
+
+            alTocar(R.id.zona_horas, zona) {
+                if (lugar == null) Aperturas.app(it, MainActivity.SECCION_TIEMPO) else Aperturas.tiempo(it)
             }
         }
 
