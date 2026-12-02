@@ -88,6 +88,10 @@ class SearchActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Errores.mostrarSiHay(this)) {
+            finish()
+            return
+        }
         paleta = Paleta.de(this)
         configurarVentana()
         construirUi()
