@@ -54,7 +54,7 @@ hora con el tiempo a 4×1 pasa a «Hora y fecha». Al volver a agrandarlo recupe
 - Fuente: [Open-Meteo](https://open-meteo.com). Google no ofrece sus datos del tiempo gratis a otras apps (su
   Weather API exige proyecto en Google Cloud con facturación), así que los widgets usan Open-Meteo y al tocarlos se
   abre el tiempo de Google.
-- Open-Meteo Es gratuita para uso no comercial, **sin clave ni cuenta**,
+- Open-Meteo es gratuita para uso no comercial, **sin clave ni cuenta**,
   con licencia CC BY 4.0 (la atribución está en Ajustes → Acerca de).
 - La petición es `api.open-meteo.com/v1/forecast?latitude=…&longitude=…&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,is_day,precipitation_probability&daily=temperature_2m_max,temperature_2m_min`
   (la previsión por horas alimenta el widget 5×2; se guardan las próximas 14 horas),
