@@ -84,6 +84,8 @@ class AjustesActivity : Activity() {
 
     @Suppress("DEPRECATION")
     private fun configurarVentana() {
+        // Crea ya la DecorView: sin ella, window.insetsController falla en Android 16 (HyperOS).
+        window.decorView
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= 30) {
