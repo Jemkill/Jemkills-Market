@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ventana transparente sobre el launcher: el fondo (desenfocado) lo pone la actividad. -->
+    <style name="Tema.Spotlight" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowAnimationStyle">@style/Animacion.Spotlight</item>
+        <item name="android:colorAccent">#0A84FF</item>
+    </style>
+
+    <style name="Animacion.Spotlight" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/entrada</item>
+        <item name="android:activityOpenExitAnimation">@anim/nada</item>
+        <item name="android:activityCloseEnterAnimation">@anim/nada</item>
+        <item name="android:activityCloseExitAnimation">@anim/salida</item>
+        <item name="android:taskOpenEnterAnimation">@anim/entrada</item>
+        <item name="android:taskOpenExitAnimation">@anim/nada</item>
+        <item name="android:taskCloseEnterAnimation">@anim/nada</item>
+        <item name="android:taskCloseExitAnimation">@anim/salida</item>
+    </style>
+
+    <style name="Tema.Ajustes" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">#0A84FF</item>
+    </style>
+</resources>
