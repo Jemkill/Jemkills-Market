@@ -44,6 +44,37 @@ class BuscadorApp : Application() {
     }
 }
 
+/** Registro corto del ciclo de vida del buscador, para saber por qué se cierra (se copia desde Ajustes). */
+object Diagnostico {
+    private const val MAX_LINEAS = 80
+    private val formato = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.ROOT)
+
+    fun archivo(c: Context) = File(c.filesDir, "diagnostico.txt")
+
+    @Synchronized
+    fun anotar(c: Context, msg: String) {
+        try {
+            val f = archivo(c)
+            val previas = if (f.exists()) f.readLines().takeLast(MAX_LINEAS - 1) else emptyList()
+            f.writeText((previas + "${formato.format(java.util.Date())} $msg").joinToString("\n"))
+        } catch (_: Throwable) {
+        }
+    }
+
+    fun leer(c: Context): String = try {
+        val f = archivo(c)
+        if (f.exists()) f.readText() else ""
+    } catch (_: Exception) {
+        ""
+    }
+
+    /** Las primeras líneas de la pila que no son de este registro: quién ha llamado. */
+    fun llamador(): String = Throwable().stackTrace
+        .drop(2)
+        .take(6)
+        .joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
+}
+
 object Errores {
     fun archivo(c: Context) = File(c.filesDir, "ultimo_error.txt")
 

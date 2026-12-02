@@ -88,6 +88,7 @@ class SearchActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Diagnostico.anotar(this, "onCreate action=${intent?.action} flags=0x${Integer.toHexString(intent?.flags ?: 0)}")
         if (Errores.mostrarSiHay(this)) {
             finish()
             return
@@ -111,6 +112,7 @@ class SearchActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        Diagnostico.anotar(this, "onResume")
         abierta = true
         mantenerAbierta = false
         entrada.requestFocus()
@@ -122,13 +124,26 @@ class SearchActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        Diagnostico.anotar(this, "onPause")
         abierta = false
         ultimoCierre = System.currentTimeMillis()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Diagnostico.anotar(this, "onStop (mantener=$mantenerAbierta)")
         // Como Spotlight: al salir se cierra (salvo si hemos abierto un permiso o los ajustes).
-        if (!isChangingConfigurations && !mantenerAbierta) finish()
+        // Se hace al dejar de verse y no en onPause: HyperOS pausa la actividad justo al abrirla.
+        if (!isChangingConfigurations && !mantenerAbierta && !isFinishing) finish()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        Diagnostico.anotar(this, "foco=$hasFocus")
     }
 
     override fun onDestroy() {
+        Diagnostico.anotar(this, "onDestroy")
         hilo.shutdownNow()
         super.onDestroy()
     }
@@ -148,6 +163,7 @@ class SearchActivity : Activity() {
     }
 
     override fun finish() {
+        Diagnostico.anotar(this, "finish() desde " + Diagnostico.llamador())
         super.finish()
         overridePendingTransition(0, R.anim.salida)
     }

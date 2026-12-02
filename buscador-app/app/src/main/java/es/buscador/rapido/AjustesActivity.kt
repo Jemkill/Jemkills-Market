@@ -247,6 +247,17 @@ class AjustesActivity : Activity() {
             }
         }
 
+        // ---------- Diagnóstico ----------
+        seccion("Diagnóstico", "Si el buscador se cierra solo, copia el registro y pégaselo a Claude.") {
+            filaAccion("Copiar registro de arranque", null, null, colorTexto = paleta.acento) {
+                val texto = "Buscador · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}\n" +
+                    Diagnostico.leer(this@AjustesActivity)
+                getSystemService(android.content.ClipboardManager::class.java)
+                    ?.setPrimaryClip(android.content.ClipData.newPlainText("Registro Buscador", texto))
+                Toast.makeText(this@AjustesActivity, "Registro copiado", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         val version = try {
             packageManager.getPackageInfo(packageName, 0).versionName
         } catch (_: Exception) {
