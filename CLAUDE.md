@@ -62,6 +62,20 @@ detalle; esto es el resumen.
   elegir solo «Pantalla de bloqueo». HyperOS puede revertir los temas no oficiales al reiniciar.
   Si funciona, idea pendiente: que «Importar en Catapult» (`ui/ImportarActivity`, que ya sale en «Abrir con»
   para cualquier `.mtz` porque acepta `application/octet-stream`) detecte los `.mtz` y lance esa pantalla.
+- **LED trasero de notificaciones del Redmi 17 5G**: si se activa en Ajustes, también se queda encendido al
+  cargar y HyperOS no deja quitar eso. Una app no puede manejar el LED directamente (sin root), pero con
+  `WRITE_SECURE_SETTINGS` Catapult sí puede cambiar el ajuste del sistema que lo enciende. Falta averiguar
+  cómo se llama. Con el móvil por ADB, desde PowerShell:
+  ```
+  adb shell "settings list system; settings list secure; settings list global" > led-apagado.txt   # LED desactivado en Ajustes
+  adb shell "settings list system; settings list secure; settings list global" > led-encendido.txt # tras activarlo
+  Compare-Object (Get-Content led-apagado.txt) (Get-Content led-encendido.txt)
+  adb shell dumpsys lights
+  ```
+  Con el resultado: si existe un ajuste propio para la luz de carga, basta con
+  `adb shell settings put <system|secure|global> <clave> 0` y no hace falta app. Si solo hay un interruptor,
+  plan: sección «LED» en Catapult que lo apague al enchufar y lo reponga al desenchufar (ya hay receptor de
+  `ACTION_POWER_CONNECTED/DISCONNECTED` en el manifiesto) y, si da juego, horario nocturno.
 
 ## Temas de HyperOS (`temas-hyperos/`)
 
