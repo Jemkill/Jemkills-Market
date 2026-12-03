@@ -28,19 +28,27 @@ object Avisos {
     private const val CANAL_PREGUNTAS = "preguntas"
     private const val CANAL_AVISOS = "avisos"
     private const val CANAL_RUTINAS = "rutinas"
-    private const val CANAL_SERVICIO = "servicio"
+    /** Canal de la notificación fija. «servicio» era el antiguo, de importancia mínima (HyperOS lo escondía). */
+    private const val CANAL_SERVICIO = "servicio_fijo"
+    private const val CANAL_SERVICIO_ANTIGUO = "servicio"
     private const val ESPERA_RESPUESTA_MS = 10 * 60 * 1000L
 
     private val siguienteId = AtomicInteger(1_000)
     private val pendientes = ConcurrentHashMap<Int, CompletableDeferred<Int?>>()
 
     fun crearCanales(contexto: Context) {
-        contexto.getSystemService(NotificationManager::class.java).createNotificationChannels(
+        val nm = contexto.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(CANAL_SERVICIO_ANTIGUO) != null) nm.deleteNotificationChannel(CANAL_SERVICIO_ANTIGUO)
+        nm.createNotificationChannels(
             listOf(
                 NotificationChannel(CANAL_PREGUNTAS, "Preguntas de las rutinas", NotificationManager.IMPORTANCE_HIGH),
                 NotificationChannel(CANAL_AVISOS, "Avisos de tus rutinas", NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(CANAL_RUTINAS, "Rutinas ejecutadas", NotificationManager.IMPORTANCE_LOW),
-                NotificationChannel(CANAL_SERVICIO, "Clic Clac activo", NotificationManager.IMPORTANCE_MIN),
+                // Importancia baja: silenciosa y sin sonido, pero visible (la mínima HyperOS la oculta).
+                NotificationChannel(CANAL_SERVICIO, "Clic Clac activo", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Notificación fija que evita que el sistema cierre la app y pare la accesibilidad"
+                    setShowBadge(false)
+                },
             ),
         )
     }
@@ -50,6 +58,15 @@ object Avisos {
         if (!Permisos.notificaciones(contexto)) return
         try {
             NotificationManagerCompat.from(contexto).notify(id, builder.build())
+        } catch (_: SecurityException) {
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun publicar(contexto: Context, id: Int, n: android.app.Notification) {
+        if (!Permisos.notificaciones(contexto)) return
+        try {
+            NotificationManagerCompat.from(contexto).notify(id, n)
         } catch (_: SecurityException) {
         }
     }
@@ -197,17 +214,37 @@ object Avisos {
     const val ID_SERVICIO_ACTIVO = 900_001
     private const val ID_SERVICIO_DETENIDO = 900_002
 
-    /** Notificación fija mientras el servicio está en primer plano (evita que HyperOS lo cierre). */
+    /**
+     * Notificación fija mientras el servicio está en primer plano (evita que HyperOS lo cierre).
+     * Si se quita deslizándola, [ReceptorVigilante] la vuelve a poner al momento; y el vigilante la
+     * repone cada 10 minutos si el sistema la ha retirado.
+     */
     fun notificacionServicio(contexto: Context): android.app.Notification =
         NotificationCompat.Builder(contexto, CANAL_SERVICIO)
             .setSmallIcon(R.drawable.ic_atajo)
             .setContentTitle("Clic Clac está activo")
-            .setContentText("Vigilando los botones y tus rutinas. Puedes ocultar esta notificación en Ajustes.")
-            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setContentText("Vigilando los botones, el Buscador y tus rutinas.")
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
             .setShowWhen(false)
             .setContentIntent(abrirApp(contexto, ID_SERVICIO_ACTIVO))
+            .setDeleteIntent(
+                PendingIntent.getBroadcast(
+                    contexto,
+                    ID_SERVICIO_ACTIVO,
+                    Intent(contexto, ReceptorVigilante::class.java).setAction(ReceptorVigilante.ACCION_NOTIFICACION_BORRADA),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
             .build()
+
+    /** Vuelve a publicar la notificación fija (si sigue puesta, solo se actualiza sin molestar). */
+    fun reponerNotificacionServicio(contexto: Context) =
+        publicar(contexto, ID_SERVICIO_ACTIVO, notificacionServicio(contexto))
 
     /** El sistema ha parado el servicio: un toque lleva a Accesibilidad para volver a activarlo. */
     fun servicioDetenido(contexto: Context) {

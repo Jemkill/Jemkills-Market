@@ -25,7 +25,11 @@ object Vigilante {
 
     private const val PREFS = "vigilante"
     private const val DESEADO = "servicio_deseado"
-    private const val INTERVALO_MS = AlarmManager.INTERVAL_FIFTEEN_MINUTES
+    /**
+     * Cada 10 minutos. Con el móvil en reposo (Doze), Android solo deja despertar a una app con una
+     * alarma «permitida en reposo» cada ~9 minutos, así que no tiene sentido bajar de aquí.
+     */
+    private const val INTERVALO_MS = 10 * 60 * 1000L
 
     private fun prefs(contexto: Context) = contexto.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -68,17 +72,28 @@ object Vigilante {
         }
     }
 
-    /** Comprueba el servicio y, si se ha parado, intenta reactivarlo o avisa con una notificación. */
+    /**
+     * Comprueba el servicio y, si se ha parado, intenta reactivarlo o avisa con una notificación.
+     * Si funciona, vuelve a poner la notificación fija por si el sistema o el usuario la han quitado.
+     */
     fun comprobar(contexto: Context) {
         if (!deseado(contexto)) return
         when (estado(contexto)) {
-            Estado.FUNCIONANDO -> Avisos.quitarServicioDetenido(contexto)
+            Estado.FUNCIONANDO -> {
+                Avisos.quitarServicioDetenido(contexto)
+                ServicioAtajos.instancia?.refrescarPrimerPlano()
+            }
             Estado.DESACTIVADO, Estado.DETENIDO ->
                 if (!reactivar(contexto)) Avisos.servicioDetenido(contexto)
         }
     }
 
-    /** Comprobación periódica (cada ~15 min, sin despertar el móvil a propósito). */
+    /**
+     * Comprobación cada 10 minutos, también con la pantalla apagada: alarma que despierta el móvil y
+     * funciona en reposo. Es de un solo disparo y [ReceptorVigilante] programa la siguiente; así
+     * Android no la agrupa ni la retrasa como hace con las alarmas repetitivas.
+     * Exacta si la app tiene «Alarmas y recordatorios»; si no, casi exacta (unos minutos de margen).
+     */
     fun programar(contexto: Context) {
         val pendiente = PendingIntent.getBroadcast(
             contexto,
@@ -86,12 +101,18 @@ object Vigilante {
             Intent(contexto, ReceptorVigilante::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        contexto.getSystemService(AlarmManager::class.java).setInexactRepeating(
-            AlarmManager.ELAPSED_REALTIME,
-            SystemClock.elapsedRealtime() + INTERVALO_MS,
-            INTERVALO_MS,
-            pendiente,
-        )
+        val alarmas = contexto.getSystemService(AlarmManager::class.java)
+        val cuando = SystemClock.elapsedRealtime() + INTERVALO_MS
+        try {
+            if (Permisos.alarmasExactas(contexto)) {
+                alarmas.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, cuando, pendiente)
+            } else {
+                alarmas.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, cuando, pendiente)
+            }
+        } catch (_: SecurityException) {
+            // El permiso de alarmas exactas se ha retirado justo ahora.
+            alarmas.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, cuando, pendiente)
+        }
     }
 }
 

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
 enum class Pestana(val titulo: String, val icono: ImageVector) {
     ATAJOS("Atajos", Icons.Filled.Home),
     RUTINAS("Rutinas", Icons.Filled.Refresh),
+    MAS("Más", Icons.Filled.Menu),
     PERMISOS("Permisos", Icons.Filled.CheckCircle),
     AJUSTES("Ajustes", Icons.Filled.Settings),
 }
@@ -125,6 +127,7 @@ fun AppRaiz(destino: MutableState<String?>) {
                         editandoRutina = id
                     },
                 )
+                Pestana.MAS -> PantallaMas()
                 Pestana.PERMISOS -> PantallaPermisos()
                 Pestana.AJUSTES -> PantallaAjustes()
             }

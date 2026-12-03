@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Clic Clac</string>
-    <string name="servicio_resumen">Combina los botones de volumen para abrir apps y lanzar rutinas.</string>
-    <string name="servicio_descripcion">Clic Clac lee las pulsaciones de los botones de volumen para reconocer las combinaciones que hayas configurado (doble pulsación, mantener…) y ejecutar tus atajos. Para las rutinas automáticas también mira qué app está abierta (solo su nombre), si hay Wi-Fi y el nivel de batería. No lee el contenido de la pantalla. También usa la accesibilidad para bloquear la pantalla o hacer capturas si lo pides en un atajo, y para poder abrir apps desde segundo plano. No tiene acceso a Internet: nada sale del teléfono.</string>
+    <string name="servicio_resumen">Combina los botones de volumen para abrir apps y lanzar rutinas, y desliza hacia abajo en la pantalla de inicio para abrir el Buscador.</string>
+    <string name="servicio_descripcion">Clic Clac lee las pulsaciones de los botones de volumen para reconocer las combinaciones que hayas configurado (doble pulsación, mantener…) y ejecutar tus atajos. Para las rutinas automáticas también mira qué app está abierta (solo su nombre), si hay Wi-Fi y el nivel de batería. No lee el contenido de la pantalla. También usa la accesibilidad para bloquear la pantalla o hacer capturas si lo pides en un atajo, y para poder abrir apps desde segundo plano. El Buscador usa este mismo servicio para saber si la pantalla de inicio o el cajón de apps están delante: pone ahí una franja invisible que abre el buscador al deslizar hacia abajo y reenvía los demás toques al launcher.</string>
     <string name="tile_1">Atajo 1</string>
     <string name="tile_2">Atajo 2</string>
     <string name="tile_3">Atajo 3</string>

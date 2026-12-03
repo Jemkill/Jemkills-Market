@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Acceso directo al mantener pulsado el icono: abre los ajustes. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_tile"
+        android:shortcutId="ajustes"
+        android:shortcutShortLabel="@string/acceso_ajustes">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.atajosbotones.app.buscador.AjustesActivity"
+            android:targetPackage="com.atajosbotones.app" />
+    </shortcut>
+</shortcuts>

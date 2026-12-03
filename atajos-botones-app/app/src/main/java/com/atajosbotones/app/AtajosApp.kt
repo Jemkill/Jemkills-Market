@@ -9,6 +9,7 @@ import com.atajosbotones.app.logica.Avisos
 import com.atajosbotones.app.logica.Ejecutor
 import com.atajosbotones.app.logica.RegistroErrores
 import com.atajosbotones.app.logica.Vigilante
+import com.atajosbotones.app.buscador.ErroresBuscador
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,7 @@ class AtajosApp : Application() {
     override fun onCreate() {
         super.onCreate()
         RegistroErrores.instalar(this)
+        ErroresBuscador.instalar(this)
         Avisos.crearCanales(this)
         Vigilante.programar(this)
     }

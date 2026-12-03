@@ -1,15 +1,25 @@
-# Clic Clac (atajos de botones)
+# Clic Clac (atajos de botones, Buscador y Escudo)
 
-App Android nativa (Kotlin + Jetpack Compose) para asignar **combinaciones de los botones de
-volumen** a acciones que tú defines: abrir una app (por ejemplo, Google Wallet), abrir un enlace o
-acceso directo, o lanzar una **rutina** de varios pasos (linterna, No molestar, modo de sonido,
-multimedia, bloquear la pantalla, captura…).
+App Android nativa (Kotlin + Jetpack Compose) que junta tres herramientas en una sola app, con
+**un único servicio de accesibilidad**:
+
+1. **Atajos de botones y rutinas**: asigna **combinaciones de los botones de volumen** a acciones que
+   tú defines. Puede abrir una app (por ejemplo, Google Wallet), abrir un enlace o acceso directo, o
+   lanzar una **rutina** de varios pasos (linterna, No molestar, modo de sonido, multimedia, bloquear
+   la pantalla, captura…).
+2. **Buscador** al estilo de Spotlight (pestaña *Más* y su propio icono). Ver [Buscador](#buscador).
+3. **Escudo**, bloqueo de anuncios en todas las apps y en cualquier red (pestaña *Más*). Ver
+   [Escudo](#escudo-bloqueo-de-anuncios).
+
+Antes eran tres apps separadas. Se han unido para que la accesibilidad deje de desactivarse: ahora
+hay un solo servicio que vigilar y la VPN de Escudo mantiene viva la app (ver
+[Si el servicio de accesibilidad se para solo](#si-el-servicio-de-accesibilidad-se-para-solo-hyperos)).
 
 - Android 10 o superior (minSdk 29, targetSdk 36).
 - **Rutinas automáticas** al estilo de Atajos de iOS: al llegar o salir de un lugar, al conectar un
   Wi-Fi o un Bluetooth, a una hora, al enchufar el cargador, con batería baja o al abrir una app.
-- Sin permiso de Internet: los atajos y rutinas se guardan solo en el móvil (Room + DataStore) y no
-  van en copias de seguridad.
+- Los atajos y rutinas se guardan solo en el móvil (Room + DataStore) y no van en copias de
+  seguridad. El permiso de Internet solo lo usa Escudo, para descargar sus listas y reenviar el DNS.
 - Todos los textos están en español.
 
 ## Qué combinaciones reconoce
@@ -94,8 +104,7 @@ menú de destino), *Hora de dormir*, *Cargando de noche* y *Batería baja*.
 
 Con el botón de compartir (en las pestañas *Atajos* y *Rutinas*, en cada editor o en
 *Ajustes › Compartir e importar*) se envían uno o varios atajos y rutinas como un archivo
-`.clicclac` por WhatsApp, Telegram, correo… La app sigue sin Internet: el archivo sale solo por la
-app que elijas.
+`.clicclac` por WhatsApp, Telegram, correo… El archivo sale solo por la app que elijas.
 
 - Si un atajo o una rutina usa «Ejecutar uno de tus atajos / rutinas», lo llamado se incluye solo.
 - **No se envían datos personales:** la ubicación de las zonas, el nombre de tu Wi-Fi ni tus
@@ -136,20 +145,100 @@ HyperOS cierra con frecuencia las apps en segundo plano. Si cierra Clic Clac, An
 de accesibilidad **parado** (sigue saliendo activado en Ajustes, pero no hace nada) o lo **desactiva**.
 No lo vuelve a arrancar hasta que lo desactivas y lo activas a mano. Para evitarlo, la app hace esto:
 
+- **Un solo servicio de accesibilidad** para los botones, las rutinas y el gesto del Buscador. Antes
+  eran dos apps con un servicio cada una, el doble de cosas que se podían caer.
 - **Notificación fija «Clic Clac está activo»** (*Ajustes › Mantener Clic Clac activo*, activado por
-  defecto). Convierte el proceso en servicio en primer plano, que HyperOS respeta mucho más. La
-  notificación se puede ocultar desactivando su canal y sigue funcionando.
-- **Vigilante cada 15 minutos.** Si detecta que el servicio se ha parado, te avisa con una
-  notificación que lleva directo a Accesibilidad. Tiene un botón «No avisar más» por si lo has
-  desactivado tú.
+  defecto). Convierte el proceso en servicio en primer plano, que HyperOS respeta mucho más.
+  - Es de **importancia baja**: silenciosa, pero visible. Con la importancia mínima HyperOS la
+    escondía y parecía que no estaba.
+  - Si la quitas deslizándola (Android 14+ lo permite), **vuelve a aparecer al momento**.
+  - Si el sistema la retira o falla la puesta en primer plano, se **reintenta en cada comprobación**.
+- **Vigilante cada 10 minutos, también con la pantalla apagada.** Usa una alarma exacta que
+  despierta el móvil y funciona en reposo (con «Alarmas y recordatorios» concedido; sin él, casi
+  exacta). Android no deja despertar a una app en reposo más de una vez cada ~9 minutos, así que no
+  se puede bajar de 10. En cada comprobación:
+  - Vuelve a poner la notificación fija si falta.
+  - Reactiva la accesibilidad si se ha parado (con el permiso de ADB).
+  - Si no puede reactivarla, te avisa con una notificación que lleva directo a Accesibilidad. Tiene
+    un botón «No avisar más» por si la has desactivado tú.
+
+  Gasto: despertar el móvil unos segundos cada 10 minutos, menos de un 1 % de batería al día.
+- **Escudo como ancla.** Con Escudo encendido (y mejor con «VPN siempre activa»), el sistema casi
+  nunca cierra la app y, si lo hace, Android vuelve a arrancar la VPN. Mientras la VPN está en
+  marcha, revisa la accesibilidad **cada 30 segundos** y la reactiva al momento.
 - **Tarjeta en la pantalla principal** cuando está activado pero parado, con los pasos para arreglarlo.
 - **Errores controlados.** Un fallo interno ya no cierra la app; el último error se guarda en *Ajustes*.
-- **Opcional (avanzado):** si concedes una vez por ADB
-  `adb shell pm grant com.atajosbotones.app android.permission.WRITE_SECURE_SETTINGS`,
-  la app se reactiva sola sin avisarte.
+- **Muy recomendable:** concede una vez por ADB el permiso para que la app se reactive sola sin
+  avisarte. Se mantiene entre actualizaciones (no si desinstalas):
+
+  ```
+  adb shell pm grant com.atajosbotones.app android.permission.WRITE_SECURE_SETTINGS
+  ```
 
 Aun así, revisa los ajustes de Xiaomi de la sección siguiente: inicio automático, batería «Sin
 restricciones» y candado en recientes.
+
+## Buscador
+
+Buscador para Android al estilo de Spotlight de iOS: apps, contactos, documentos, ajustes del teléfono,
+calculadora y búsqueda web, con fondo desenfocado sobre la pantalla de inicio. Está hecho sin Compose ni
+AndroidX para que se abra al instante. Tiene **su propio icono** («Buscador») en el cajón de apps.
+
+**Cómo se abre**
+
+- **Gesto de deslizar hacia abajo** en la pantalla de inicio o en el cajón de apps. El servicio de
+  accesibilidad pone una franja invisible solo mientras el launcher está delante. Al deslizar hacia
+  abajo sobre ella se abre el buscador; los toques y deslizamientos normales se reenvían al launcher.
+  La posición, el alto y el ancho de la franja se ajustan en *Ajustes del Buscador › Gesto de
+  deslizar*.
+- **Cajón de apps**: si la barra de búsqueda del cajón recibe el foco, o se abre el buscador del
+  sistema de Xiaomi desde el launcher, se abre este en su lugar.
+- **Asistente digital**: elegido como asistente, se abre al mantener pulsado inicio o encendido.
+- **Mosaico** de ajustes rápidos, su icono y la pestaña *Más*.
+
+Sus ajustes (*Más › Ajustes del Buscador*, o mantener pulsado su icono) permiten elegir qué se busca,
+el tema y el desenfoque, y dar los permisos de contactos y archivos.
+
+**Límites**: ninguna app puede leer los gestos del launcher de HyperOS sin ser el launcher, por eso se
+usa la franja invisible. Dentro de ella, mantener pulsado y arrastrar iconos no funciona igual. El
+desenfoque necesita Android 12+ con el desenfoque entre ventanas activado.
+
+## Escudo (bloqueo de anuncios)
+
+Bloquea anuncios y rastreadores en **todas las apps** y en **cualquier red** (WiFi, datos, roaming),
+sin root. Se abre desde *Más › Escudo* y tiene un mosaico de ajustes rápidos.
+
+**Cómo funciona**: crea una **VPN local**, sin ningún servidor externo, que solo captura el DNS.
+
+1. Android manda las consultas DNS a `10.111.222.2`, una dirección que solo existe dentro de la VPN.
+2. Si el dominio (o un dominio padre) está en las listas, Escudo contesta `0.0.0.0` y el anuncio no
+   carga.
+3. Si no, reenvía la consulta al DNS de salida elegido por un socket que sale por la red real.
+
+El resto del tráfico no pasa por la app, así que no frena la conexión. Las listas se guardan como
+hashes de 64 bits ordenados: 8 bytes por dominio.
+
+**Funciones**
+
+- **Listas**: StevenBlack y AdGuard DNS (activas por defecto), HaGeZi Pro, HaGeZi Amenazas, telemetría
+  de Xiaomi y listas propias por URL (hosts, dominios sueltos o `||dominio^`). Se actualizan solas una
+  vez al día.
+- **Registro** de las últimas 500 consultas; al tocar un dominio se puede permitir o bloquear siempre.
+- **Dominios permitidos y bloqueados** a mano.
+- **Bloquear DNS cifrado de las apps** (DoH y DNS públicos fijos), para que nadie se salte el filtro.
+- **DNS de salida**: Cloudflare, Quad9, Google, AdGuard o el de la red.
+- **Apps excluidas** del filtro.
+- **Notificación** con contador y botón de pausa, **mosaico** y compatibilidad con **«VPN siempre
+  activa»** (en Ajustes › VPN aparece como *Clic Clac*).
+
+**Límites**
+
+- Android solo permite **una VPN a la vez**.
+- Los anuncios que vienen del mismo servidor que el contenido (YouTube, Instagram, Twitch) no se
+  pueden quitar por DNS.
+- Con «DNS privado» en un servidor concreto, Android lo usa en lugar del filtro. La app lo detecta y
+  avisa.
+- Google Play no admite apps que bloqueen anuncios de otras apps; esta se instala como APK.
 
 ## Instalación
 
@@ -225,9 +314,12 @@ app/src/main/java/com/atajosbotones/app/
 │   ├── Condiciones.kt           Condiciones del paso «Si»
 │   └── Avisos.kt                Notificaciones, preguntas y menús
 ├── servicio/
-│   ├── ServicioAtajos.kt        Servicio de accesibilidad que filtra los botones de volumen
+│   ├── ServicioAtajos.kt        Servicio de accesibilidad único: botones, rutinas y gesto del Buscador
 │   ├── TilesAtajo.kt            Tres botones de Ajustes rápidos
 │   └── Receptores.kt            Cargador, Bluetooth, alarmas, geovallas y arranque
+├── buscador/                    Buscador (Views sin AndroidX): SearchActivity, ajustes, motor de
+│                                búsqueda y ModuloGesto (la parte del Buscador en la accesibilidad)
+├── escudo/                      Escudo: EscudoVpn (VPN local de DNS), filtro, listas y pantallas
 ├── widget/                      Widget y su pantalla de configuración
 └── ui/                          Pantallas Compose: atajos, rutinas, editor de pasos,
                                  permisos, ajustes, EjecutarActivity (pide el desbloqueo

@@ -78,6 +78,6 @@ jobs:
             APK de debug firmado, generado automáticamente desde ${{ github.sha }}.
             Descarga el archivo `.apk` en el móvil Android y ábrelo para instalarlo
             (hay que permitir «instalar apps desconocidas» la primera vez).
-            Después sigue la configuración inicial de la app (pestaña «Permisos»: accesibilidad y, en Xiaomi, ajustes restringidos).
+            Después sigue la configuración inicial de la app (pestaña «Permisos»: accesibilidad y, en Xiaomi, ajustes restringidos). El Buscador y Escudo están en la pestaña «Más».
           files: ${{ env.APK_NAME }}
           make_latest: true

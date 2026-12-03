@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.Network
@@ -25,6 +26,7 @@ import androidx.core.content.ContextCompat
 import com.atajosbotones.app.logica.Avisos
 import com.atajosbotones.app.logica.RegistroErrores
 import com.atajosbotones.app.logica.Vigilante
+import com.atajosbotones.app.buscador.ModuloGesto
 import kotlinx.coroutines.CoroutineExceptionHandler
 import com.atajosbotones.app.app
 import com.atajosbotones.app.datos.Disparador
@@ -73,6 +75,12 @@ class ServicioAtajos : AccessibilityService() {
     private var rutinas: List<Rutina> = emptyList()
     private var enPrimerPlano: Boolean? = null
 
+    /** Lo que pide el ajuste «Mantener Clic Clac activo». */
+    private var quiereActivo = true
+
+    /** Parte del Buscador (franja de gesto y sustituir la búsqueda del launcher). */
+    private var gesto: ModuloGesto? = null
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         audio = getSystemService(AudioManager::class.java)
@@ -81,6 +89,12 @@ class ServicioAtajos : AccessibilityService() {
         pantallaEncendida = getSystemService(PowerManager::class.java)?.isInteractive ?: true
         vigilarPantalla()
         instancia = this
+        gesto = try {
+            ModuloGesto(this).also { it.conectar() }
+        } catch (e: Exception) {
+            RegistroErrores.guardar(this, e, fatal = false)
+            null
+        }
         Vigilante.marcarDeseado(this, true)
         Avisos.quitarServicioDetenido(this)
         mantenerActivo(true)
@@ -100,6 +114,7 @@ class ServicioAtajos : AccessibilityService() {
                     movimiento.sensibilidadAgitar = ajustes.sensibilidadAgitar
                     movimiento.sensibilidadToque = ajustes.sensibilidadToque
                     actualizarMovimiento()
+                    quiereActivo = ajustes.mantenerActivo
                     mantenerActivo(ajustes.mantenerActivo)
                 }
         }
@@ -211,6 +226,33 @@ class ServicioAtajos : AccessibilityService() {
         } catch (e: Exception) {
             RegistroErrores.guardar(this, e, fatal = false)
         }
+        try {
+            if (event != null) gesto?.alEvento(event)
+        } catch (e: Exception) {
+            RegistroErrores.guardar(this, e, fatal = false)
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        try {
+            gesto?.alCambiarConfiguracion()
+        } catch (e: Exception) {
+            RegistroErrores.guardar(this, e, fatal = false)
+        }
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        quitarGesto()
+        return super.onUnbind(intent)
+    }
+
+    private fun quitarGesto() {
+        try {
+            gesto?.desconectar()
+        } catch (_: Exception) {
+        }
+        gesto = null
     }
 
     private fun alCambiarVentana(event: AccessibilityEvent?) {
@@ -321,7 +363,8 @@ class ServicioAtajos : AccessibilityService() {
 
     /**
      * Con una notificación fija el proceso pasa a «servicio en primer plano» y HyperOS lo cierra
-     * mucho menos. Si Android no lo permite en este momento, se ignora sin fallar.
+     * mucho menos. Si Android no lo permite en este momento, se ignora sin fallar y se reintenta en
+     * la siguiente comprobación del vigilante (cada 10 minutos).
      */
     private fun mantenerActivo(activar: Boolean) {
         if (enPrimerPlano == activar) return
@@ -342,10 +385,25 @@ class ServicioAtajos : AccessibilityService() {
             }
             enPrimerPlano = activar
         } catch (e: Exception) {
+            enPrimerPlano = null
             RegistroErrores.guardar(this, e, fatal = false)
         }
     }
 
+    /**
+     * Lo llama el vigilante cada 10 minutos y al borrar la notificación: vuelve a poner el servicio en
+     * primer plano si se cayó y vuelve a publicar la notificación fija si ha desaparecido.
+     */
+    fun refrescarPrimerPlano() {
+        handler.post {
+            if (!quiereActivo) return@post
+            if (enPrimerPlano != true) {
+                mantenerActivo(true)
+            } else {
+                Avisos.reponerNotificacionServicio(this)
+            }
+        }
+    }
 
     private fun vigilarBateria() {
         ContextCompat.registerReceiver(
@@ -360,6 +418,7 @@ class ServicioAtajos : AccessibilityService() {
 
     override fun onDestroy() {
         if (instancia === this) instancia = null
+        quitarGesto()
         if (::detector.isInitialized) detector.reiniciar()
         if (::movimiento.isInitialized) movimiento.detener()
         try {

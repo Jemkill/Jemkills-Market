@@ -72,17 +72,25 @@ class ReceptorGeovalla : BroadcastReceiver() {
 /** Comprobación periódica de que el servicio de accesibilidad sigue funcionando. */
 class ReceptorVigilante : BroadcastReceiver() {
     override fun onReceive(contexto: Context, intent: Intent) {
-        if (intent.action == ACCION_NO_AVISAR) {
-            // Botón «No avisar más» de la notificación: el usuario lo ha desactivado a propósito.
-            Vigilante.marcarDeseado(contexto, false)
-            com.atajosbotones.app.logica.Avisos.quitarServicioDetenido(contexto)
-        } else {
-            Vigilante.comprobar(contexto)
+        when (intent.action) {
+            ACCION_NO_AVISAR -> {
+                // Botón «No avisar más» de la notificación: el usuario lo ha desactivado a propósito.
+                Vigilante.marcarDeseado(contexto, false)
+                com.atajosbotones.app.logica.Avisos.quitarServicioDetenido(contexto)
+            }
+            // Han quitado la notificación fija deslizándola: se vuelve a poner al momento.
+            ACCION_NOTIFICACION_BORRADA -> ServicioAtajos.instancia?.refrescarPrimerPlano()
+            else -> {
+                // Alarma de cada 10 minutos: primero se programa la siguiente, por si algo falla después.
+                Vigilante.programar(contexto)
+                Vigilante.comprobar(contexto)
+            }
         }
     }
 
     companion object {
         const val ACCION_NO_AVISAR = "com.atajosbotones.app.NO_AVISAR"
+        const val ACCION_NOTIFICACION_BORRADA = "com.atajosbotones.app.NOTIFICACION_BORRADA"
     }
 }
 
