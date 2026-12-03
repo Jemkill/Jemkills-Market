@@ -3,6 +3,7 @@ package com.atajosbotones.app.shh.servicio
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.atajosbotones.app.led.Led
 import com.atajosbotones.app.shh.datos.ContactoSilenciado
 import com.atajosbotones.app.shh.datos.EventoSilenciado
 import com.atajosbotones.app.shh.datos.listaNumeros
@@ -25,6 +26,8 @@ import kotlinx.coroutines.launch
  * Mientras el modo está activo, cancela al instante las notificaciones de WhatsApp,
  * WhatsApp Business, Telegram y la app de SMS por defecto cuyo remitente sea un contacto
  * silenciado, y las guarda en la bandeja interna.
+ *
+ * También avisa al módulo LED ([Led]) de las notificaciones que llegan y se van (las que Shh quita, no).
  */
 class FiltroNotificacionesService : NotificationListenerService() {
     private val ambito = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -42,6 +45,7 @@ class FiltroNotificacionesService : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         conectado = true
+        Led.alConectar(this)
         vigilancia?.cancel()
         val repo = applicationContext.repo
         vigilancia = ambito.launch {
@@ -59,6 +63,7 @@ class FiltroNotificacionesService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         conectado = false
+        Led.alDesconectar(this)
         vigilancia?.cancel()
         super.onListenerDisconnected()
     }
@@ -69,8 +74,13 @@ class FiltroNotificacionesService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        if (sbn == null || !activo) return
-        procesar(sbn)
+        if (sbn == null) return
+        val silenciada = activo && procesar(sbn)
+        if (!silenciada) Led.alPublicar(this, sbn)
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        if (sbn != null) Led.alQuitar(this, sbn)
     }
 
     private fun revisarActivas() {
@@ -83,16 +93,17 @@ class FiltroNotificacionesService : NotificationListenerService() {
         activas.forEach { procesar(it) }
     }
 
-    private fun procesar(sbn: StatusBarNotification) {
+    /** Devuelve true si la ha quitado (era de un contacto silenciado). */
+    private fun procesar(sbn: StatusBarNotification): Boolean {
         // Nunca tocar las notificaciones de esta misma app (la fija del modo, el resumen…).
-        if (sbn.packageName == packageName) return
-        val origen = Apps.origenDe(this, sbn.packageName) ?: return
-        val n = sbn.notification ?: return
-        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
-        if (sbn.isOngoing) return
+        if (sbn.packageName == packageName) return false
+        val origen = Apps.origenDe(this, sbn.packageName) ?: return false
+        val n = sbn.notification ?: return false
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return false
+        if (sbn.isOngoing) return false
 
         val datos = ExtractorRemitente.extraer(sbn)
-        val contacto = Coincidencia.buscar(contactos, datos.nombres, datos.numeros) ?: return
+        val contacto = Coincidencia.buscar(contactos, datos.nombres, datos.numeros) ?: return false
 
         try {
             cancelNotification(sbn.key)
@@ -104,7 +115,7 @@ class FiltroNotificacionesService : NotificationListenerService() {
         val ahora = System.currentTimeMillis()
         synchronized(recientes) {
             val previo = recientes[clave]
-            if (previo != null && ahora - previo < 2 * 60_000) return
+            if (previo != null && ahora - previo < 2 * 60_000) return true
             recientes[clave] = ahora
         }
 
@@ -119,6 +130,7 @@ class FiltroNotificacionesService : NotificationListenerService() {
         )
         val repo = applicationContext.repo
         ambito.launch(Dispatchers.IO) { repo.registrarEvento(evento) }
+        return true
     }
 
     /** Si solo queda la notificación resumen del grupo (p. ej. «3 mensajes de 2 chats»), se quita también. */

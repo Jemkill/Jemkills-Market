@@ -289,6 +289,30 @@ llamadas** para *Catapult* y, si usas horarios, alarmas exactas.
 elegir los contactos en Shh y desinstala la app antigua (`com.modosilencio.app`) para que no
 silencien las dos a la vez. Lo mismo con la app Buscador antigua.
 
+## LED (luz de notificaciones de colores)
+
+Pensado para el LED RGB trasero del Redmi 17 5G. **Sin probar todavía en el móvil.**
+
+- **Colores por contacto o por app**: «Ana en rosa», «Telegram en azul». Si una notificación encaja con un
+  contacto y con una app, manda el contacto. El contacto se reconoce igual que en Shh (nombre o últimas
+  cifras del número), en cualquier app.
+- **Cualquier color**, no solo los del sistema: tono, saturación e intensidad con barras, código `#RRGGBB`
+  y diez colores rápidos. Botón *Probar en el LED* (se ve al apagar la pantalla).
+- **Cómo lo hace**: una app no puede encender el LED directamente (sin root), pero sí elegir el color de la
+  luz de sus notificaciones. Cuando llega una notificación con regla, Catapult publica a su lado una
+  notificación **sin sonido ni vibración** («Luz LED · WhatsApp») en un canal con ese color; Android
+  enciende el LED con la última notificación que pide luz. Al tocarla se abre lo mismo que la original, y
+  desaparece sola cuando la original se va. Hay un canal por color, agrupados en «LED de colores».
+- Usa el **acceso a notificaciones de Shh** (no pide otro). Si Shh silencia un mensaje, no se enciende.
+- **Apagar el LED al cargar**: HyperOS enciende el LED al cargar si la luz está activada y no deja
+  separarlo. Si se conoce el ajuste interno que enciende el LED (tabla, nombre y valores; se averiguan por
+  ADB, ver notas del proyecto), Catapult lo pone a «apagado» al enchufar y lo repone al desenchufar.
+  Necesita `WRITE_SECURE_SETTINGS` y **solo funciona si el ajuste está en `secure` o `global`**: Android no
+  deja a ninguna app cambiar ajustes ocultos de `system`.
+
+Límites: si HyperOS ignora el color que piden las apps y aplica su propia paleta, no hay forma de
+evitarlo sin root. La «luz de notificación» tiene que estar activada en los ajustes del móvil.
+
 ## Instalación
 
 1. Descarga el APK de la última *Release* del repositorio, o del *artifact* de la ejecución de
@@ -371,6 +395,7 @@ app/src/main/java/com/atajosbotones/app/
 ├── escudo/                      Escudo: EscudoVpn (VPN local de DNS), filtro, listas y pantallas
 ├── shh/                         Shh (antes Modo silencio): datos, filtros de notificaciones y
 │                                llamadas, mosaico y pantallas (ShhRaiz)
+├── led/                         LED de colores: reglas, notificaciones «espejo» con luz y PantallaLed
 ├── widget/                      Widget y su pantalla de configuración
 └── ui/                          MainActivity con el menú lateral y pantallas Compose: atajos, rutinas, editor de pasos,
                                  permisos, ajustes, EjecutarActivity (pide el desbloqueo

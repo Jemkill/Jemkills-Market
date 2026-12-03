@@ -1,0 +1,132 @@
+package com.atajosbotones.app.led
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
+
+private val Context.almacenLed by preferencesDataStore(name = "led_ajustes")
+
+enum class TipoRegla { CONTACTO, APP }
+
+/** «Las notificaciones de Ana se ven en rosa», «las de Telegram en azul»… */
+data class ReglaLed(
+    val id: Long,
+    val tipo: TipoRegla,
+    /** Nombre del contacto o de la app, tal y como se muestra. */
+    val nombre: String,
+    /** Solo contactos: números normalizados (solo cifras). */
+    val numeros: List<String> = emptyList(),
+    /** Solo apps: paquete. */
+    val paquete: String? = null,
+    /** Color ARGB (el alfa se ignora). */
+    val color: Int,
+)
+
+/** Tabla de Ajustes de Android donde vive el interruptor del LED. */
+enum class TablaAjuste(val etiqueta: String) { SYSTEM("system"), SECURE("secure"), GLOBAL("global") }
+
+/**
+ * Ajuste del sistema que enciende el LED (su nombre depende del fabricante; se averigua con la detección
+ * de la pantalla LED o por ADB). Para apagarlo al cargar se escribe [valorApagado] y al desenchufar
+ * [valorEncendido]. Hace falta WRITE_SECURE_SETTINGS (se concede por ADB).
+ */
+data class AjusteSistema(
+    val tabla: TablaAjuste,
+    val clave: String,
+    val valorEncendido: String,
+    val valorApagado: String,
+)
+
+data class AjustesLed(
+    val activo: Boolean = false,
+    val reglas: List<ReglaLed> = emptyList(),
+    val apagarAlCargar: Boolean = false,
+    val ajuste: AjusteSistema? = null,
+)
+
+class LedPrefs(contexto: Context) {
+    private val almacen = contexto.applicationContext.almacenLed
+
+    private object Claves {
+        val ACTIVO = booleanPreferencesKey("activo")
+        val REGLAS = stringPreferencesKey("reglas")
+        val CARGA = booleanPreferencesKey("apagar_al_cargar")
+        val AJUSTE = stringPreferencesKey("ajuste_sistema")
+    }
+
+    val datos: Flow<AjustesLed> = almacen.data.map { p ->
+        AjustesLed(
+            activo = p[Claves.ACTIVO] ?: false,
+            reglas = p[Claves.REGLAS]?.let(::leerReglas).orEmpty(),
+            apagarAlCargar = p[Claves.CARGA] ?: false,
+            ajuste = p[Claves.AJUSTE]?.let(::leerAjuste),
+        )
+    }
+
+    suspend fun activar(si: Boolean) = almacen.edit { it[Claves.ACTIVO] = si }
+
+    suspend fun apagarAlCargar(si: Boolean) = almacen.edit { it[Claves.CARGA] = si }
+
+    suspend fun guardarReglas(reglas: List<ReglaLed>) = almacen.edit { it[Claves.REGLAS] = escribirReglas(reglas) }
+
+    suspend fun guardarAjuste(ajuste: AjusteSistema?) = almacen.edit { p ->
+        if (ajuste == null) p.remove(Claves.AJUSTE) else p[Claves.AJUSTE] = escribirAjuste(ajuste)
+    }
+
+    private fun escribirReglas(reglas: List<ReglaLed>): String = JSONArray().apply {
+        reglas.forEach { r ->
+            put(JSONObject().apply {
+                put("id", r.id)
+                put("tipo", r.tipo.name)
+                put("nombre", r.nombre)
+                put("numeros", JSONArray(r.numeros))
+                r.paquete?.let { put("paquete", it) }
+                put("color", r.color)
+            })
+        }
+    }.toString()
+
+    private fun leerReglas(texto: String): List<ReglaLed> = try {
+        val a = JSONArray(texto)
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.getJSONObject(i)
+            val tipo = TipoRegla.entries.firstOrNull { it.name == o.optString("tipo") } ?: return@mapNotNull null
+            val nums = o.optJSONArray("numeros")
+            ReglaLed(
+                id = o.optLong("id"),
+                tipo = tipo,
+                nombre = o.optString("nombre"),
+                numeros = if (nums == null) emptyList() else (0 until nums.length()).map { nums.getString(it) },
+                paquete = o.optString("paquete").takeIf { it.isNotEmpty() },
+                color = o.optInt("color"),
+            )
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    private fun escribirAjuste(a: AjusteSistema) = JSONObject().apply {
+        put("tabla", a.tabla.name)
+        put("clave", a.clave)
+        put("encendido", a.valorEncendido)
+        put("apagado", a.valorApagado)
+    }.toString()
+
+    private fun leerAjuste(texto: String): AjusteSistema? = try {
+        val o = JSONObject(texto)
+        AjusteSistema(
+            tabla = TablaAjuste.valueOf(o.getString("tabla")),
+            clave = o.getString("clave"),
+            valorEncendido = o.getString("encendido"),
+            valorApagado = o.getString("apagado"),
+        )
+    } catch (_: Exception) {
+        null
+    }
+}

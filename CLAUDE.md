@@ -15,8 +15,8 @@ encima sin perder permisos. Workflow: `.github/workflows/atajos-botones-apk.yml`
 detalle; esto es el resumen.
 
 - **Kotlin + Compose**, minSdk 29, target/compile 36. Room (KSP), DataStore.
-- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Shh, Escudo, Buscador, Permisos,
-  Ajustes. Escudo y Buscador son actividades con Views (sin Compose) que se abren a pantalla completa.
+- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Shh, LED, Escudo, Buscador,
+  Permisos, Ajustes. Escudo y Buscador son actividades con Views (sin Compose) que se abren a pantalla completa.
 - **Un único servicio de accesibilidad** (`servicio/ServicioAtajos.kt`): botones de volumen, rutinas y el
   gesto del Buscador (`buscador/ModuloGesto.kt`). Se unificaron las apps para que la accesibilidad no se
   revoque.
@@ -26,6 +26,11 @@ detalle; esto es el resumen.
   revisa la accesibilidad cada 30 s.
 - **Shh** (`shh/`, antes la app Modo silencio): silencia mensajes y llamadas de contactos. DataStore
   `shh_ajustes`, base `modo_silencio.db`, notificaciones con IDs 910_001/910_002.
+- **LED** (`led/`): colores del LED trasero por contacto o app. Publica una notificación «espejo» silenciosa
+  en un canal con la luz del color elegido (uno por color, prefijo `led_`, IDs 920_001/920_002); las
+  notificaciones le llegan del lector de Shh (`FiltroNotificacionesService` llama a `Led.alPublicar/alQuitar`).
+  Opción de apagar el LED al cargar escribiendo un ajuste del sistema (receptor de carga registrado en
+  `Led.iniciar`). DataStore `led_ajustes`. **Sin probar**: falta ver si HyperOS respeta el color de las apps.
 - **Escudo** (`escudo/`): bloqueo de anuncios por VPN local solo de DNS.
 - **Buscador** (`buscador/`): estilo Spotlight, sin sugerencias al abrir; en el mejor resultado de una app,
   «Abrir» y «Abrir en Ajustes»; pulsación larga → «Añadir a la pantalla de inicio» / «Desinstalar».
@@ -74,8 +79,11 @@ detalle; esto es el resumen.
   ```
   Con el resultado: si existe un ajuste propio para la luz de carga, basta con
   `adb shell settings put <system|secure|global> <clave> 0` y no hace falta app. Si solo hay un interruptor,
-  plan: sección «LED» en Catapult que lo apague al enchufar y lo reponga al desenchufar (ya hay receptor de
-  `ACTION_POWER_CONNECTED/DISCONNECTED` en el manifiesto) y, si da juego, horario nocturno.
+  sección «LED» de Catapult › «Apagar el LED al cargar»: poner tabla, nombre y valores. Solo funciona si la
+  tabla es `secure` o `global` (Android no deja a las apps escribir ajustes ocultos de `system`).
+  Ojo: `ReceptorEventos` (cargador y Bluetooth de las rutinas) está solo en el manifiesto, y desde Android 8
+  `ACTION_POWER_CONNECTED/DISCONNECTED` no llegan así; el disparador «Cargador» de las rutinas
+  probablemente no funcione (el LED registra su propio receptor en tiempo de ejecución).
 
 ## Temas de HyperOS (`temas-hyperos/`)
 
