@@ -8,12 +8,19 @@ import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
+import android.content.pm.ApplicationInfo
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.Icon
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Build
@@ -27,6 +34,7 @@ import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -40,6 +48,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -77,6 +86,8 @@ class SearchActivity : Activity() {
     private var generacion = 0
     private var mantenerAbierta = false
     private var mostrarTodas = false
+    /** Al volver de desinstalar una app se recarga la lista de apps. */
+    private var recargarApps = false
     private var mejor: Resultado? = null
     private var oyenteDesenfoque: Consumer<Boolean>? = null
 
@@ -117,6 +128,10 @@ class SearchActivity : Activity() {
         Diagnostico.anotar(this, "onResume")
         abierta = true
         mantenerAbierta = false
+        if (recargarApps) {
+            recargarApps = false
+            Catalogo.cargar(this) { principal.post { if (!isFinishing) refrescar() } }
+        }
         entrada.requestFocus()
         entrada.postDelayed({
             getSystemService(InputMethodManager::class.java)?.showSoftInput(entrada, InputMethodManager.SHOW_IMPLICIT)
@@ -395,7 +410,19 @@ class SearchActivity : Activity() {
         mejor?.let { m ->
             cabecera("Mejor resultado")
             val tarjeta = tarjeta()
-            tarjeta.addView(fila(m, grande = true))
+            val filaMejor = fila(m, grande = true)
+            tarjeta.addView(filaMejor)
+            val cn = m.app
+            if (m.tipo == Tipo.APP && cn != null) {
+                // Como Spotlight: abrir la app o ir a su página en los ajustes del sistema.
+                // Mantener pulsado «Abrir» (o la propia app) saca el menú de desinstalar / pantalla de inicio.
+                tarjeta.addView(separador(16))
+                val abrirFila = filaSimple("Abrir", Glifo(Glifo.Forma.CHEVRON, paleta.secundario)) { abrir(m, filaMejor) }
+                abrirFila.setOnLongClickListener { menuApp(it, cn, m.titulo); true }
+                tarjeta.addView(abrirFila)
+                tarjeta.addView(separador(16))
+                tarjeta.addView(filaSimple("Abrir en Ajustes", Glifo(Glifo.Forma.CHEVRON, paleta.secundario)) { infoApp(cn.packageName) })
+            }
             lista.addView(tarjeta)
         }
 
@@ -454,11 +481,6 @@ class SearchActivity : Activity() {
             cabecera("Cargando apps…")
             return
         }
-        val sugeridas = Motor.sugerencias(this, 8)
-        if (sugeridas.isNotEmpty()) {
-            cabecera("Sugerencias")
-            lista.addView(cuadricula(sugeridas))
-        }
         val todas = Catalogo.apps
         if (todas.isNotEmpty()) {
             cabecera("Todas las apps")
@@ -507,10 +529,10 @@ class SearchActivity : Activity() {
         return t
     }
 
-    private fun separador() = View(this).apply {
+    private fun separador(inicio: Int = 64) = View(this).apply {
         setBackgroundColor(paleta.separador)
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxOf(1, dp(0.5f))).apply {
-            marginStart = dp(64)
+            marginStart = dp(inicio)
         }
     }
 
@@ -598,7 +620,7 @@ class SearchActivity : Activity() {
             })
         }
         f.setOnClickListener { abrir(r, ic) }
-        if (r.tipo == Tipo.APP && r.app != null) f.setOnLongClickListener { infoApp(r.app.packageName); true }
+        if (r.tipo == Tipo.APP && r.app != null) f.setOnLongClickListener { menuApp(f, r.app, r.titulo); true }
         return f
     }
 
@@ -666,7 +688,7 @@ class SearchActivity : Activity() {
                     })
                     val r = Motor.resultadoApp(e)
                     celda.setOnClickListener { abrir(r, ic) }
-                    celda.setOnLongClickListener { infoApp(e.cn.packageName); true }
+                    celda.setOnLongClickListener { menuApp(celda, e.cn, e.etiqueta); true }
                 }
                 filaV.addView(celda, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             }
@@ -729,6 +751,102 @@ class SearchActivity : Activity() {
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$paquete")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             null,
         )
+    }
+
+    /** Menú al mantener pulsada una app: añadirla a la pantalla de inicio o desinstalarla. */
+    private fun menuApp(ancla: View, cn: ComponentName, etiqueta: String) {
+        ancla.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        esconderTeclado()
+        val radio = dp(14f).toFloat()
+        val caja = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = redondeado(paleta.tarjetaAjustes, radio)
+            clipToOutline = true
+        }
+        val ventana = PopupWindow(caja, dp(270), ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+            setBackgroundDrawable(redondeado(paleta.tarjetaAjustes, radio))
+            elevation = dp(16f).toFloat()
+            isOutsideTouchable = true
+        }
+        fun opcion(texto: String, color: Int, accion: () -> Unit) {
+            if (caja.childCount > 0) caja.addView(separador(0))
+            caja.addView(TextView(this).apply {
+                text = texto
+                setTextColor(color)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                pulsable(this)
+                setOnClickListener {
+                    ventana.dismiss()
+                    accion()
+                }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        opcion("Añadir a la pantalla de inicio", paleta.texto) { anadirAInicio(cn, etiqueta) }
+        textoDesinstalar(cn.packageName)?.let { opcion(it, paleta.rojo) { desinstalar(cn.packageName) } }
+        ventana.showAsDropDown(ancla, dp(12), -dp(8))
+    }
+
+    /** «Desinstalar», «Desinstalar actualizaciones» (app del sistema actualizada) o nada (app del sistema). */
+    private fun textoDesinstalar(paquete: String): String? {
+        val info = try {
+            packageManager.getApplicationInfo(paquete, 0)
+        } catch (_: Exception) {
+            return null
+        }
+        return when {
+            info.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0 -> "Desinstalar actualizaciones"
+            info.flags and ApplicationInfo.FLAG_SYSTEM != 0 -> null
+            else -> "Desinstalar"
+        }
+    }
+
+    private fun desinstalar(paquete: String) {
+        mantenerAbierta = true
+        recargarApps = true
+        try {
+            startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$paquete")))
+        } catch (_: Exception) {
+            mantenerAbierta = false
+            recargarApps = false
+            infoApp(paquete) // su página de ajustes también tiene el botón de desinstalar
+        }
+    }
+
+    /** Pide al launcher un acceso directo a la app (el launcher enseña su diálogo de confirmación). */
+    private fun anadirAInicio(cn: ComponentName, etiqueta: String) {
+        val gestor = getSystemService(ShortcutManager::class.java)
+        if (gestor == null || !gestor.isRequestPinShortcutSupported) {
+            Toast.makeText(this, "Tu pantalla de inicio no permite añadir accesos directos", Toast.LENGTH_LONG).show()
+            return
+        }
+        val original = Catalogo.icono(this, cn) ?: packageManager.defaultActivityIcon
+        val dibujo = original.constantState?.newDrawable(resources)?.mutate() ?: original
+        val lado = dp(64)
+        val mapa = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
+        dibujo.setBounds(0, 0, lado, lado)
+        dibujo.draw(Canvas(mapa))
+        val acceso = ShortcutInfo.Builder(this, "app:" + cn.flattenToShortString())
+            .setShortLabel(etiqueta)
+            .setLongLabel(etiqueta)
+            .setIcon(Icon.createWithBitmap(mapa))
+            .setIntent(Motor.intentApp(cn))
+            .build()
+        val pedido = try {
+            gestor.requestPinShortcut(acceso, null)
+        } catch (_: Exception) {
+            false
+        }
+        if (pedido) {
+            mantenerAbierta = true
+            Toast.makeText(
+                this,
+                "Si no aparece, en Xiaomi da a Clic Clac el permiso «Accesos directos en la pantalla de inicio»",
+                Toast.LENGTH_LONG,
+            ).show()
+        } else {
+            Toast.makeText(this, "No se ha podido añadir", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun abrirAjustes() {

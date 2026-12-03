@@ -1,5 +1,6 @@
 package com.atajosbotones.app.ui
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -7,30 +8,55 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.atajosbotones.app.buscador.AjustesActivity
+import com.atajosbotones.app.escudo.EscudoActivity
 import com.atajosbotones.app.logica.MotorRutinas
+import com.atajosbotones.app.shh.ui.LocalAbrirMenu
+import com.atajosbotones.app.shh.ui.ShhDestinos
+import com.atajosbotones.app.shh.ui.ShhRaiz
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val destino = mutableStateOf<String?>(null)
@@ -54,37 +80,70 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Pestana(val titulo: String, val icono: ImageVector) {
+/**
+ * Apartados del menú lateral. Escudo y el Buscador tienen sus propias pantallas (sin Compose), así que
+ * al elegirlos se abren a pantalla completa por encima y al volver atrás se regresa aquí.
+ */
+enum class Seccion(val titulo: String, val icono: ImageVector, val externa: Boolean = false) {
     ATAJOS("Atajos", Icons.Filled.Home),
     RUTINAS("Rutinas", Icons.Filled.Refresh),
-    MAS("Más", Icons.Filled.Menu),
+    SHH("Shh", Icons.Filled.Notifications),
+    ESCUDO("Escudo", Icons.Filled.Lock, externa = true),
+    BUSCADOR("Buscador", Icons.Filled.Search, externa = true),
     PERMISOS("Permisos", Icons.Filled.CheckCircle),
     AJUSTES("Ajustes", Icons.Filled.Settings),
+}
+
+private fun abrirExterna(contexto: Context, s: Seccion) {
+    val clase = when (s) {
+        Seccion.ESCUDO -> EscudoActivity::class.java
+        Seccion.BUSCADOR -> AjustesActivity::class.java
+        else -> return
+    }
+    contexto.startActivity(Intent(contexto, clase))
 }
 
 /** Sin editor abierto. */
 private const val SIN_EDITOR = -1L
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppRaiz(destino: MutableState<String?>) {
-    var pestana by rememberSaveable { mutableStateOf(Pestana.ATAJOS) }
+    var seccion by rememberSaveable { mutableStateOf(Seccion.ATAJOS) }
     // Id del atajo en edición: 0 = nuevo, SIN_EDITOR = ninguno.
     var editando by rememberSaveable { mutableStateOf(SIN_EDITOR) }
     // Rutina en edición (0 = nueva) y plantilla de la que parte (-1 = ninguna).
     var editandoRutina by rememberSaveable { mutableStateOf(SIN_EDITOR) }
     var plantilla by rememberSaveable { mutableStateOf(-1) }
     val contexto = LocalContext.current
+    val menu = rememberDrawerState(DrawerValue.Closed)
+    val alcance = rememberCoroutineScope()
 
     // Al abrir la app se revisan alarmas y geovallas por si el sistema las ha borrado.
     LaunchedEffect(Unit) { MotorRutinas.sincronizar(contexto.applicationContext) }
 
     LaunchedEffect(destino.value) {
-        if (destino.value == MainActivity.DESTINO_AJUSTES) {
-            editando = SIN_EDITOR
-            editandoRutina = SIN_EDITOR
-            pestana = Pestana.AJUSTES
+        when (destino.value) {
+            MainActivity.DESTINO_AJUSTES -> {
+                editando = SIN_EDITOR
+                editandoRutina = SIN_EDITOR
+                seccion = Seccion.AJUSTES
+                destino.value = null
+            }
+            ShhDestinos.INICIO -> {
+                editando = SIN_EDITOR
+                editandoRutina = SIN_EDITOR
+                seccion = Seccion.SHH
+                destino.value = null
+            }
+            // La bandeja la abre la propia pantalla de Shh, que es quien borra el destino.
+            ShhDestinos.BANDEJA -> {
+                editando = SIN_EDITOR
+                editandoRutina = SIN_EDITOR
+                seccion = Seccion.SHH
+            }
+            else -> destino.value = null
         }
-        destino.value = null
     }
 
     if (editando != SIN_EDITOR) {
@@ -99,37 +158,74 @@ fun AppRaiz(destino: MutableState<String?>) {
         return
     }
 
-    BackHandler(enabled = pestana != Pestana.ATAJOS) { pestana = Pestana.ATAJOS }
+    BackHandler(enabled = menu.isOpen) { alcance.launch { menu.close() } }
+    BackHandler(enabled = !menu.isOpen && seccion != Seccion.ATAJOS) { seccion = Seccion.ATAJOS }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                Pestana.entries.forEach { p ->
-                    NavigationBarItem(
-                        selected = p == pestana,
-                        onClick = { pestana = p },
-                        icon = { Icon(p.icono, contentDescription = null) },
-                        label = { Text(p.titulo) },
+    ModalNavigationDrawer(
+        drawerState = menu,
+        drawerContent = {
+            ModalDrawerSheet {
+                Text(
+                    "Clic Clac",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 20.dp),
+                )
+                Seccion.entries.forEach { s ->
+                    if (s == Seccion.PERMISOS) {
+                        HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+                    }
+                    NavigationDrawerItem(
+                        label = { Text(s.titulo) },
+                        icon = { Icon(s.icono, contentDescription = null) },
+                        selected = s == seccion,
+                        onClick = {
+                            alcance.launch { menu.close() }
+                            if (s.externa) abrirExterna(contexto, s) else seccion = s
+                        },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                     )
                 }
+                Spacer(Modifier.height(12.dp))
             }
         },
-    ) { relleno ->
-        Box(Modifier.fillMaxSize().padding(relleno)) {
-            when (pestana) {
-                Pestana.ATAJOS -> PantallaAtajos(
-                    alEditar = { editando = it },
-                    alVerPermisos = { pestana = Pestana.PERMISOS },
-                )
-                Pestana.RUTINAS -> PantallaRutinas(
-                    alEditar = { id, indice ->
-                        plantilla = indice
-                        editandoRutina = id
+    ) {
+        Scaffold(
+            topBar = {
+                // Shh trae sus propias cabeceras (con el botón del menú), así no salen dos barras.
+                if (seccion != Seccion.SHH) TopAppBar(
+                    title = { Text(seccion.titulo) },
+                    navigationIcon = {
+                        IconButton(onClick = { alcance.launch { menu.open() } }) {
+                            Icon(Icons.Filled.Menu, contentDescription = "Menú")
+                        }
                     },
                 )
-                Pestana.MAS -> PantallaMas()
-                Pestana.PERMISOS -> PantallaPermisos()
-                Pestana.AJUSTES -> PantallaAjustes()
+            },
+        ) { relleno ->
+            Box(Modifier.fillMaxSize().padding(relleno).consumeWindowInsets(relleno)) {
+                when (seccion) {
+                    Seccion.ATAJOS -> PantallaAtajos(
+                        alEditar = { editando = it },
+                        alVerPermisos = { seccion = Seccion.PERMISOS },
+                    )
+                    Seccion.RUTINAS -> PantallaRutinas(
+                        alEditar = { id, indice ->
+                            plantilla = indice
+                            editandoRutina = id
+                        },
+                    )
+                    Seccion.SHH -> CompositionLocalProvider(
+                        LocalAbrirMenu provides { alcance.launch { menu.open() } },
+                    ) { ShhRaiz(destino) }
+                    Seccion.PERMISOS -> PantallaPermisos()
+                    Seccion.AJUSTES -> PantallaAjustes()
+                    // Se abren en su propia pantalla; aquí no se quedan nunca seleccionadas.
+                    Seccion.ESCUDO, Seccion.BUSCADOR -> PantallaAtajos(
+                        alEditar = { editando = it },
+                        alVerPermisos = { seccion = Seccion.PERMISOS },
+                    )
+                }
             }
         }
     }

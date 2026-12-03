@@ -78,6 +78,6 @@ jobs:
             APK de debug firmado, generado automáticamente desde ${{ github.sha }}.
             Descarga el archivo `.apk` en el móvil Android y ábrelo para instalarlo
             (hay que permitir «instalar apps desconocidas» la primera vez).
-            Después sigue la configuración inicial de la app (pestaña «Permisos»: accesibilidad y, en Xiaomi, ajustes restringidos). El Buscador y Escudo están en la pestaña «Más».
+            Después sigue la configuración inicial de la app (apartado «Permisos» del menú lateral: accesibilidad y, en Xiaomi, ajustes restringidos). Shh, Escudo y el Buscador están en el menú lateral (botón ☰), y Shh y Escudo tienen su botón para el Centro de control. Si tenías la app Modo silencio, desinstálala: sus datos no se pasan.
           files: ${{ env.APK_NAME }}
           make_latest: true

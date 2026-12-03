@@ -5,4 +5,5 @@
     <string name="ajustes_label">Ajustes del Buscador</string>
     <string name="acceso_ajustes">Ajustes</string>
     <string name="escudo_nombre">Escudo</string>
+    <string name="shh_nombre">Shh</string>
 </resources>

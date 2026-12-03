@@ -68,8 +68,8 @@ fun PantallaAtajos(alEditar: (Long) -> Unit, alVerPermisos: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Clic Clac", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                // El título va en la barra de arriba; aquí solo queda compartir.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     BotonCompartir { compartiendo = true }
                 }
             }

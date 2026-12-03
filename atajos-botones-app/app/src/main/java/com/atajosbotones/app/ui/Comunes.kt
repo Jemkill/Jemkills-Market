@@ -77,8 +77,13 @@ fun Tarjeta(
 }
 
 @Composable
-fun TextoSecundario(texto: String) {
-    Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun TextoSecundario(texto: String, modifier: Modifier = Modifier) {
+    Text(
+        texto,
+        modifier = modifier,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

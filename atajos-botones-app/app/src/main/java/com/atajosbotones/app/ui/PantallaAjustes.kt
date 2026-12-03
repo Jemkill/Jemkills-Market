@@ -64,8 +64,6 @@ fun PantallaAjustes() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Ajustes", style = MaterialTheme.typography.headlineSmall)
-
         FilaInterruptor(
             "Pausar todos los atajos",
             "Los botones de volumen vuelven a funcionar como siempre.",

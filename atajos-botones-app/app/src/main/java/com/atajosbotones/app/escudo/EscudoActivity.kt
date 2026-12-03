@@ -22,6 +22,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.atajosbotones.app.shh.logica.CentroControl
 
 class EscudoActivity : Pantalla() {
 
@@ -171,7 +172,11 @@ class EscudoActivity : Pantalla() {
                 )
             }
         }
-        fila(ta, "Mosaico de ajustes rápidos", "Añade «Escudo» al panel de ajustes rápidos para encenderlo y apagarlo desde ahí", flecha = false)
+        fila(
+            ta, "Añadir al Centro de control",
+            "Un botón en los ajustes rápidos que enciende y apaga todo el bloqueo con un toque",
+            p.acento, flecha = false,
+        ) { anadirMosaico() }
 
         nota(
             "Escudo filtra por DNS: bloquea los dominios de publicidad y rastreo en todas las apps y en cualquier red. " +
@@ -326,6 +331,20 @@ class EscudoActivity : Pantalla() {
             .setPositiveButton("Sí") { _, _ -> si() }
             .setNegativeButton("No", null)
             .show()
+    }
+
+    private fun anadirMosaico() {
+        CentroControl.solicitar(this, Mosaico::class.java, getString(R.string.escudo_nombre), R.drawable.ic_escudo) { r ->
+            when (r) {
+                CentroControl.Resultado.ANADIDO -> Toast.makeText(this, "Añadido al Centro de control", Toast.LENGTH_SHORT).show()
+                CentroControl.Resultado.YA_ESTABA -> Toast.makeText(this, "Ya estaba en el Centro de control", Toast.LENGTH_SHORT).show()
+                else -> AlertDialog.Builder(this)
+                    .setTitle("Añadirlo a mano")
+                    .setMessage(CentroControl.INSTRUCCIONES_HYPEROS.replace("«Shh» (icono de unas tijeras)", "«Escudo» (icono de un escudo)"))
+                    .setPositiveButton("Entendido", null)
+                    .show()
+            }
+        }
     }
 
     /** Abre la primera pantalla de ajustes que exista en este móvil. */

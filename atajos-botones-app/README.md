@@ -1,17 +1,24 @@
-# Clic Clac (atajos de botones, Buscador y Escudo)
+# Clic Clac (atajos de botones, Shh, Escudo y Buscador)
 
-App Android nativa (Kotlin + Jetpack Compose) que junta tres herramientas en una sola app, con
-**un único servicio de accesibilidad**:
+App Android nativa (Kotlin + Jetpack Compose) que junta cuatro herramientas en una sola app, con
+**un único servicio de accesibilidad**. Cada una es un apartado del **menú lateral** (botón ☰ arriba
+a la izquierda): *Atajos*, *Rutinas*, *Shh*, *Escudo*, *Buscador*, *Permisos* y *Ajustes*. Cada
+apartado se abre a pantalla completa.
 
 1. **Atajos de botones y rutinas**: asigna **combinaciones de los botones de volumen** a acciones que
    tú defines. Puede abrir una app (por ejemplo, Google Wallet), abrir un enlace o acceso directo, o
    lanzar una **rutina** de varios pasos (linterna, No molestar, modo de sonido, multimedia, bloquear
    la pantalla, captura…).
-2. **Buscador** al estilo de Spotlight (pestaña *Más* y su propio icono). Ver [Buscador](#buscador).
-3. **Escudo**, bloqueo de anuncios en todas las apps y en cualquier red (pestaña *Más*). Ver
+2. **Shh** (antes la app *Modo silencio*): silencia los mensajes y llamadas de contactos concretos.
+   Ver [Shh](#shh-modo-silencio).
+3. **Escudo**, bloqueo de anuncios en todas las apps y en cualquier red. Ver
    [Escudo](#escudo-bloqueo-de-anuncios).
+4. **Buscador** al estilo de Spotlight (también con su propio icono). Ver [Buscador](#buscador).
 
-Antes eran tres apps separadas. Se han unido para que la accesibilidad deje de desactivarse: ahora
+Shh y Escudo tienen cada uno un **botón en el Centro de control** (ajustes rápidos) que enciende y
+apaga toda la función con un toque, una vez configurados en su apartado.
+
+Antes eran apps separadas. Se han unido para que la accesibilidad deje de desactivarse: ahora
 hay un solo servicio que vigilar y la VPN de Escudo mantiene viva la app (ver
 [Si el servicio de accesibilidad se para solo](#si-el-servicio-de-accesibilidad-se-para-solo-hyperos)).
 
@@ -45,10 +52,10 @@ El botón de encendido no se puede usar: Android no se lo entrega a ninguna app.
 
 Además, los atajos pueden lanzarse sin botones:
 
-- **Ajustes rápidos**: tres botones («Atajo 1/2/3») que se asignan en la pestaña *Ajustes*.
+- **Ajustes rápidos**: tres botones («Atajo 1/2/3») que se asignan en el apartado *Ajustes*.
 - **Widget** de pantalla de inicio: al colocarlo eliges qué atajo ejecuta.
 
-## Rutinas automáticas (pestaña «Rutinas»)
+## Rutinas automáticas (apartado «Rutinas»)
 
 Funcionan como las *Automatizaciones* de Atajos de iOS: **cuándo** + **qué hacer**.
 
@@ -92,7 +99,7 @@ Funcionan como las *Automatizaciones* de Atajos de iOS: **cuándo** + **qué hac
 Las preguntas y los menús se abren en pantalla si estás usando el móvil. Si no, llegan como
 notificación con botones y esperan tu respuesta hasta 10 minutos.
 
-En la pestaña hay **ideas para empezar**: *Llego a casa*, *Salgo de casa*, *En el coche* (con
+En el apartado hay **ideas para empezar**: *Llego a casa*, *Salgo de casa*, *En el coche* (con
 menú de destino), *Hora de dormir*, *Cargando de noche* y *Batería baja*.
 
 > **Wi-Fi, Bluetooth y datos móviles:** desde Android 10, ninguna app normal puede activarlos o
@@ -102,7 +109,7 @@ menú de destino), *Hora de dormir*, *Cargando de noche* y *Batería baja*.
 
 ## Compartir atajos y rutinas
 
-Con el botón de compartir (en las pestañas *Atajos* y *Rutinas*, en cada editor o en
+Con el botón de compartir (en los apartados *Atajos* y *Rutinas*, en cada editor o en
 *Ajustes › Compartir e importar*) se envían uno o varios atajos y rutinas como un archivo
 `.clicclac` por WhatsApp, Telegram, correo… El archivo sale solo por la app que elijas.
 
@@ -194,9 +201,16 @@ AndroidX para que se abra al instante. Tiene **su propio icono** («Buscador») 
 - **Cajón de apps**: si la barra de búsqueda del cajón recibe el foco, o se abre el buscador del
   sistema de Xiaomi desde el launcher, se abre este en su lugar.
 - **Asistente digital**: elegido como asistente, se abre al mantener pulsado inicio o encendido.
-- **Mosaico** de ajustes rápidos, su icono y la pestaña *Más*.
+- **Mosaico** de ajustes rápidos, su icono y el apartado *Buscador* del menú lateral.
 
-Sus ajustes (*Más › Ajustes del Buscador*, o mantener pulsado su icono) permiten elegir qué se busca,
+**Apps**: al abrirlo no salen apps sugeridas, solo la lista completa (plegada). Cuando lo que escribes
+es una app instalada, el *Mejor resultado* trae dos opciones como en Spotlight: **Abrir** y **Abrir en
+Ajustes** (su página en los ajustes del sistema). Al **mantener pulsada** la app o «Abrir» salen
+**Añadir a la pantalla de inicio** y **Desinstalar** (en apps del sistema, *Desinstalar
+actualizaciones* o nada). En Xiaomi, el acceso directo necesita que Clic Clac tenga el permiso
+*Accesos directos en la pantalla de inicio* (Ajustes › Apps › Clic Clac › Otros permisos).
+
+Sus ajustes (menú lateral › *Buscador*, o mantener pulsado su icono) permiten elegir qué se busca,
 el tema y el desenfoque, y dar los permisos de contactos y archivos.
 
 **Límites**: ninguna app puede leer los gestos del launcher de HyperOS sin ser el launcher, por eso se
@@ -206,7 +220,9 @@ desenfoque necesita Android 12+ con el desenfoque entre ventanas activado.
 ## Escudo (bloqueo de anuncios)
 
 Bloquea anuncios y rastreadores en **todas las apps** y en **cualquier red** (WiFi, datos, roaming),
-sin root. Se abre desde *Más › Escudo* y tiene un mosaico de ajustes rápidos.
+sin root. Se abre desde el menú lateral › *Escudo*. Dentro, *Añadir al Centro de control* pone un
+botón en los ajustes rápidos que enciende y apaga todo el bloqueo (VPN, listas y registro) con un
+toque.
 
 **Cómo funciona**: crea una **VPN local**, sin ningún servidor externo, que solo captura el DNS.
 
@@ -240,12 +256,36 @@ hashes de 64 bits ordenados: 8 bytes por dominio.
   avisa.
 - Google Play no admite apps que bloqueen anuncios de otras apps; esta se instala como APK.
 
+## Shh (modo silencio)
+
+Imita los modos de concentración de iOS, pero **para contactos concretos**: mientras Shh está activo,
+los mensajes de WhatsApp, WhatsApp Business, Telegram y SMS de las personas elegidas desaparecen al
+instante y sus llamadas suenan en silencio. Todo queda en una bandeja interna para revisarlo después.
+
+- **Perfiles** (Trabajo, Dormir…) con su lista de contactos, elegidos de la agenda.
+- **Mensajes**: un `NotificationListenerService` cancela la notificación si el remitente coincide (por
+  nombre o por las últimas cifras del número) y la guarda en la bandeja.
+- **Llamadas**: con el rol de filtrado de llamadas, suenan en silencio sin rechazarlas.
+- **Bandeja** agrupada por contacto, con botón para abrir la conversación.
+- **Aviso fijo** «Shh activo» con botón para desactivar, y un **resumen** al terminar.
+- **Horarios** opcionales para activar un perfil a ciertas horas y días.
+- **Centro de control**: icono de las tijeras («Shh»). Botón *Añadir al Centro de control* en sus
+  ajustes (Android 13+); si no funciona, añádelo a mano desde el lápiz del Centro de control.
+
+Permisos que necesita (los pide su configuración inicial): contactos, **Acceso a notificaciones** para
+*Clic Clac* (en Xiaomi antes hay que *Permitir ajustes restringidos*), el rol de **filtrado de
+llamadas** para *Clic Clac* y, si usas horarios, alarmas exactas.
+
+**Si tenías la app Modo silencio**: los perfiles y la bandeja **no se pasan** a Clic Clac; vuelve a
+elegir los contactos en Shh y desinstala la app antigua (`com.modosilencio.app`) para que no
+silencien las dos a la vez. Lo mismo con la app Buscador antigua.
+
 ## Instalación
 
 1. Descarga el APK de la última *Release* del repositorio, o del *artifact* de la ejecución de
    GitHub Actions.
 2. Ábrelo en el móvil y permite «instalar apps desconocidas» la primera vez.
-3. Abre la app y sigue la pestaña **Permisos**.
+3. Abre la app y sigue el apartado **Permisos** del menú lateral.
 
 ### Permisos y ajustes en Xiaomi / HyperOS
 
@@ -265,7 +305,7 @@ hashes de 64 bits ordenados: 8 bytes por dominio.
 6. **Bloquear en recientes**: en las apps recientes, mantén pulsada la tarjeta y toca el candado.
 7. **No molestar** (opcional): solo si un atajo activa No molestar o pone el móvil en silencio.
 
-La pestaña *Permisos* tiene botones que llevan a cada una de estas pantallas y marca cuáles faltan.
+El apartado *Permisos* tiene botones que llevan a cada una de estas pantallas y marca cuáles faltan.
 
 ## Compilar
 
@@ -320,8 +360,10 @@ app/src/main/java/com/atajosbotones/app/
 ├── buscador/                    Buscador (Views sin AndroidX): SearchActivity, ajustes, motor de
 │                                búsqueda y ModuloGesto (la parte del Buscador en la accesibilidad)
 ├── escudo/                      Escudo: EscudoVpn (VPN local de DNS), filtro, listas y pantallas
+├── shh/                         Shh (antes Modo silencio): datos, filtros de notificaciones y
+│                                llamadas, mosaico y pantallas (ShhRaiz)
 ├── widget/                      Widget y su pantalla de configuración
-└── ui/                          Pantallas Compose: atajos, rutinas, editor de pasos,
+└── ui/                          MainActivity con el menú lateral y pantallas Compose: atajos, rutinas, editor de pasos,
                                  permisos, ajustes, EjecutarActivity (pide el desbloqueo
                                  y ejecuta) y PreguntaActivity (menús y Sí/No)
 ```

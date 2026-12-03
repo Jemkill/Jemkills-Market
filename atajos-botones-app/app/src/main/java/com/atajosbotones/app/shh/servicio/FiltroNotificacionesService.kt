@@ -1,0 +1,145 @@
+package com.atajosbotones.app.shh.servicio
+
+import android.app.Notification
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import com.atajosbotones.app.shh.datos.ContactoSilenciado
+import com.atajosbotones.app.shh.datos.EventoSilenciado
+import com.atajosbotones.app.shh.datos.listaNumeros
+import com.atajosbotones.app.shh.logica.Apps
+import com.atajosbotones.app.shh.logica.Coincidencia
+import com.atajosbotones.app.shh.logica.ExtractorRemitente
+import com.atajosbotones.app.shh.repo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/**
+ * Mientras el modo está activo, cancela al instante las notificaciones de WhatsApp,
+ * WhatsApp Business, Telegram y la app de SMS por defecto cuyo remitente sea un contacto
+ * silenciado, y las guarda en la bandeja interna.
+ */
+class FiltroNotificacionesService : NotificationListenerService() {
+    private val ambito = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var vigilancia: Job? = null
+
+    @Volatile private var activo = false
+    @Volatile private var contactos: List<ContactoSilenciado> = emptyList()
+    @Volatile private var conectado = false
+
+    /** Evita apuntar varias veces el mismo mensaje cuando la app reenvía la notificación. */
+    private val recientes = object : LinkedHashMap<String, Long>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?) = size > 200
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        conectado = true
+        vigilancia?.cancel()
+        val repo = applicationContext.repo
+        vigilancia = ambito.launch {
+            combine(
+                repo.estado.map { it.activo }.distinctUntilChanged(),
+                repo.contactosActuales,
+            ) { a, c -> a to c }.collectLatest { (a, c) ->
+                contactos = c
+                activo = a
+                // Al activar el modo (o cambiar la lista) se limpian también las que ya estaban.
+                if (a) revisarActivas()
+            }
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        conectado = false
+        vigilancia?.cancel()
+        super.onListenerDisconnected()
+    }
+
+    override fun onDestroy() {
+        ambito.cancel()
+        super.onDestroy()
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        if (sbn == null || !activo) return
+        procesar(sbn)
+    }
+
+    private fun revisarActivas() {
+        if (!conectado) return
+        val activas = try {
+            activeNotifications
+        } catch (_: Exception) {
+            null
+        } ?: return
+        activas.forEach { procesar(it) }
+    }
+
+    private fun procesar(sbn: StatusBarNotification) {
+        // Nunca tocar las notificaciones de esta misma app (la fija del modo, el resumen…).
+        if (sbn.packageName == packageName) return
+        val origen = Apps.origenDe(this, sbn.packageName) ?: return
+        val n = sbn.notification ?: return
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        if (sbn.isOngoing) return
+
+        val datos = ExtractorRemitente.extraer(sbn)
+        val contacto = Coincidencia.buscar(contactos, datos.nombres, datos.numeros) ?: return
+
+        try {
+            cancelNotification(sbn.key)
+        } catch (_: Exception) {
+        }
+        limpiarResumenHuerfano(sbn)
+
+        val clave = "${sbn.packageName}|${contacto.id}|${datos.texto}"
+        val ahora = System.currentTimeMillis()
+        synchronized(recientes) {
+            val previo = recientes[clave]
+            if (previo != null && ahora - previo < 2 * 60_000) return
+            recientes[clave] = ahora
+        }
+
+        val evento = EventoSilenciado(
+            origen = origen.name,
+            paquete = sbn.packageName,
+            remitente = datos.remitente.ifBlank { contacto.nombre },
+            contacto = contacto.nombre,
+            numero = datos.numeros.firstOrNull() ?: contacto.listaNumeros().firstOrNull(),
+            texto = datos.texto,
+            hora = sbn.postTime.takeIf { it > 0 } ?: ahora,
+        )
+        val repo = applicationContext.repo
+        ambito.launch(Dispatchers.IO) { repo.registrarEvento(evento) }
+    }
+
+    /** Si solo queda la notificación resumen del grupo (p. ej. «3 mensajes de 2 chats»), se quita también. */
+    private fun limpiarResumenHuerfano(sbn: StatusBarNotification) {
+        val grupo = sbn.notification?.group ?: return
+        val activas = try {
+            activeNotifications
+        } catch (_: Exception) {
+            null
+        } ?: return
+        val mismoGrupo = activas.filter {
+            it.packageName == sbn.packageName && it.key != sbn.key && it.notification?.group == grupo
+        }
+        val hijas = mismoGrupo.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
+        if (hijas.isEmpty()) {
+            mismoGrupo.forEach {
+                try {
+                    cancelNotification(it.key)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+}

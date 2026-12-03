@@ -42,9 +42,8 @@ fun PantallaPermisos() {
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Guía de permisos", style = MaterialTheme.typography.headlineSmall)
                 TextoSecundario(
-                    "La app no usa Internet: tus atajos no salen del móvil. Estos permisos son los que necesita " +
+                    "Tus atajos no salen del móvil (Internet solo lo usa Escudo para sus listas). Estos permisos son los que necesita " +
                         "para leer los botones y hacer las acciones.",
                 )
             }

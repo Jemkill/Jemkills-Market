@@ -97,13 +97,13 @@ fun PantallaRutinas(alEditar: (id: Long, plantilla: Int) -> Unit) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Rutinas", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                        TextoSecundario(
+                            "Se ejecutan solas cuando pasa algo: llegas a un sitio, conectas el coche, es una hora " +
+                                "concreta, enchufas el cargador…",
+                            modifier = Modifier.weight(1f),
+                        )
                         BotonCompartir { compartiendo = true }
                     }
-                    TextoSecundario(
-                        "Se ejecutan solas cuando pasa algo: llegas a un sitio, conectas el coche, es una hora " +
-                            "concreta, enchufas el cargador…",
-                    )
                 }
             }
 
