@@ -11,7 +11,7 @@ a Catapult, pero Android solo permite **una VPN activa**, así que no enciendas 
   (listas nuevas, arreglos) llega a las dos apps.
 - El `namespace` es `com.atajosbotones.app` (el mismo que Catapult) porque ese código usa
   `com.atajosbotones.app.R`; el `applicationId` es distinto.
-- Aquí solo viven el manifiesto, el icono (escudo blanco sobre verde `#34C759`) y unos pocos
+- Aquí solo viven el manifiesto, el icono (un pato mosqueado con una pinza de tender en el pico, sobre verde `#34C759`; `ic_escudo.xml` es aquí su silueta) y unos pocos
   recursos: `app_name` y `escudo_nombre` («Calladito»), el tema `Tema.Escudo` y `ic_escudo_aviso` (el icono del aviso
   fijo, que en Catapult es la catapulta).
 - `escudo/Enlaces.kt` es el único punto de unión: Catapult rellena `Enlaces.alRefrescar` para vigilar

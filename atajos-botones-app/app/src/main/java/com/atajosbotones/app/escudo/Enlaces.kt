@@ -56,7 +56,7 @@ object Enlaces {
     fun instruccionesMosaico(c: Context) =
         "1. Desliza hacia abajo desde la esquina superior derecha para abrir el Centro de control.\n" +
             "2. Toca el icono del lápiz (Editar) o desliza un poco más hacia abajo y pulsa «Editar».\n" +
-            "3. Busca «${c.getString(R.string.escudo_nombre)}» (icono de un escudo) en la lista de iconos disponibles.\n" +
+            "3. Busca «${c.getString(R.string.escudo_nombre)}» (${c.getString(R.string.escudo_icono)}) en la lista de iconos disponibles.\n" +
             "4. Mantenlo pulsado y arrástralo a la zona de iconos activos, o toca el «+».\n" +
             "5. Pulsa «Hecho». Desde ahí podrás encender o apagar el bloqueo con un toque."
 }
