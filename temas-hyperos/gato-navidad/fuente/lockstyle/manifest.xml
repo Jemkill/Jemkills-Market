@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pantalla de bloqueo con efecto profundidad: fondo, reloj y sujeto recortado encima -->
+<Lockscreen version="1" frameRate="30" screenWidth="1080" displayDesktop="false">
+    <!-- 1. Fondo -->
+    <Image x="0" y="0" w="#screen_width" h="#screen_height" src="fondo.jpg"/>
+    <!-- 2. Fecha y hora (quedan por detrás del gato) -->
+    <DateTime x="#screen_width/2" y="#screen_height*0.108" align="center" alignV="bottom"
+              size="54" color="#E6FFFFFF" format="EEEE, d 'de' MMMM"/>
+    <!-- Hora con cifras dibujadas (num_0..num_9.png, naranja #95531A, 190x945 px cada una) -->
+    <Group x="0" y="#screen_height*0.125">
+        <Image x="95"  y="0" src="num.png" srcid="int(#hour24/10)"/>
+        <Image x="305" y="0" src="num.png" srcid="#hour24%10"/>
+        <Image x="510" y="0" src="dospuntos.png"/>
+        <Image x="585" y="0" src="num.png" srcid="int(#minute/10)"/>
+        <Image x="795" y="0" src="num.png" srcid="#minute%10"/>
+    </Group>
+    <!-- 3. Sujeto recortado, alineado píxel a píxel con el fondo -->
+    <Image x="0" y="0" w="#screen_width" h="#screen_height" src="sujeto.png"/>
+    <!-- Desbloqueo deslizando hacia arriba -->
+    <Unlocker name="unlocker" bounceInitSpeed="2000" bounceAcceleration="3000">
+        <StartPoint x="0" y="#screen_height*0.6" w="#screen_width" h="#screen_height*0.4"/>
+        <EndPoint x="0" y="0" w="#screen_width" h="#screen_height*0.3">
+            <Path x="0" y="0" tolerance="2000">
+                <Position x="0" y="#screen_height*0.8"/>
+                <Position x="0" y="0"/>
+            </Path>
+        </EndPoint>
+    </Unlocker>
+</Lockscreen>

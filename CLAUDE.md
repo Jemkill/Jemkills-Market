@@ -49,6 +49,28 @@ detalle; esto es el resumen.
   El permiso se mantiene al actualizar el APK; se pierde solo al desinstalar.
 - Sin probar en el móvil todavía: los cambios de las builds 10 a 14 (Shh integrado, menú lateral, acciones
   del Buscador, nombre e iconos nuevos).
+- **Aplicar el tema de pantalla de bloqueo por ADB** (`temas-hyperos/gato-navidad/gato-navidad.mtz`, ver
+  abajo). En el Redmi 17 5G (HyperOS 3.0.3.9) la app Temas no ofrece «Importar» ni aparece en «Abrir con»;
+  falta probar el truco de la región (Ajustes › Ajustes adicionales › Región › India, abrir Temas, buscar
+  «Importar», volver a España) o esto, con el móvil conectado igual que arriba y desde la raíz del repo:
+  ```
+  adb push temas-hyperos/gato-navidad/gato-navidad.mtz /sdcard/Download/gato-navidad.mtz
+  adb shell am start -n com.android.thememanager/.ApplyThemeForScreenshot -e theme_file_path /sdcard/Download/gato-navidad.mtz
+  ```
+  La segunda orden abre una pantalla interna de Temas para diseñadores: funcionaba en MIUI, **sin comprobar
+  en HyperOS 3** (si da «Activity not found» o «Permission denial», no existe o está cerrada). Al aplicar,
+  elegir solo «Pantalla de bloqueo». HyperOS puede revertir los temas no oficiales al reiniciar.
+  Si funciona, idea pendiente: que «Importar en Catapult» (`ui/ImportarActivity`, que ya sale en «Abrir con»
+  para cualquier `.mtz` porque acepta `application/octet-stream`) detecte los `.mtz` y lance esa pantalla.
+
+## Temas de HyperOS (`temas-hyperos/`)
+
+No es una app: son temas `.mtz` hechos a mano para el móvil. `gato-navidad/` es una pantalla de bloqueo con
+«efecto profundidad» al estilo iOS (el Redmi no trae la opción en el sistema): fondo, reloj y encima el gato
+recortado. El reloj son imágenes `num_0..9.png` naranja `#95531A`, finas y altas, copiadas del reloj de
+HyperOS (`capas/reloj-referencia.webp`). Se regenera con Python (`pip install rembg onnxruntime pillow`),
+desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jpg capas/sujeto.png`,
+`scripts/montaje.py capas`, `scripts/cifras.py .` y `scripts/empaquetar.py .`.
 
 ## Otras apps del repositorio
 
