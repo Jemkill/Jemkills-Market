@@ -103,7 +103,7 @@ fun PantallaConfiguracion(inicial: Boolean, alVolver: (() -> Unit)?, alTerminar:
                 TarjetaPaso(
                     "3. Acceso a notificaciones",
                     "Imprescindible: permite ocultar al instante los mensajes de WhatsApp, Telegram y SMS de los contactos " +
-                        "silenciados. Busca «Clic Clac» en la lista y actívalo. Si el interruptor aparece bloqueado, " +
+                        "silenciados. Busca «Catapult» en la lista y actívalo. Si el interruptor aparece bloqueado, " +
                         "mira antes las instrucciones de «Ajustes restringidos».",
                     acceso,
                 ) {
@@ -116,7 +116,7 @@ fun PantallaConfiguracion(inicial: Boolean, alVolver: (() -> Unit)?, alTerminar:
                     "4. Filtrado de llamadas",
                     if (rolDisponible) {
                         "Para que las llamadas de los contactos silenciados suenen en silencio (no se rechazan). " +
-                            "Elige «Clic Clac» como app de identificación de llamadas y spam."
+                            "Elige «Catapult» como app de identificación de llamadas y spam."
                     } else {
                         "Este teléfono no permite apps de filtrado de llamadas; solo se silenciarán los mensajes."
                     },

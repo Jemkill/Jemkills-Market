@@ -71,9 +71,9 @@ fun PantallaAjustes() {
         ) { valor -> alcance.launch { app.preferencias.pausar(valor) } }
 
         FilaInterruptor(
-            "Mantener Clic Clac activo",
+            "Mantener Catapult activo",
             "Muestra una notificación fija para que HyperOS no cierre la app y no se pare el servicio de " +
-                "accesibilidad. Puedes ocultarla (mantenla pulsada › desactivar «Clic Clac activo») y sigue funcionando.",
+                "accesibilidad. Puedes ocultarla (mantenla pulsada › desactivar «Catapult activo») y sigue funcionando.",
             a.mantenerActivo,
         ) { valor -> alcance.launch { app.preferencias.mantenerActivo(valor) } }
 
@@ -129,14 +129,14 @@ fun PantallaAjustes() {
 
         TituloSeccion("Widget")
         TextoSecundario(
-            "Mantén pulsado un hueco de la pantalla de inicio › Widgets › «Clic Clac». Al colocarlo, " +
+            "Mantén pulsado un hueco de la pantalla de inicio › Widgets › «Catapult». Al colocarlo, " +
                 "eliges qué atajo ejecuta. Puedes poner varios, uno por atajo.",
         )
 
         TituloSeccion("Compartir e importar")
         TextoSecundario(
             "Envía tus atajos y rutinas como un archivo (por WhatsApp, Telegram, correo…) a alguien que tenga " +
-                "Clic Clac. No se envían tus ubicaciones, tu Wi-Fi ni tus dispositivos Bluetooth. Para importar, " +
+                "Catapult. No se envían tus ubicaciones, tu Wi-Fi ni tus dispositivos Bluetooth. Para importar, " +
                 "basta con tocar el archivo recibido o elegirlo aquí.",
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -146,7 +146,7 @@ fun PantallaAjustes() {
 
         TituloSeccion("Si el servicio se para solo")
         TextoSecundario(
-            "Clic Clac comprueba cada 15 minutos que el servicio sigue funcionando y, si no, te avisa con una " +
+            "Catapult comprueba cada 15 minutos que el servicio sigue funcionando y, si no, te avisa con una " +
                 "notificación. Opcional y avanzado: si concedes una vez por ADB el permiso de ajustes seguros, se " +
                 "reactiva sola sin avisarte:",
         )

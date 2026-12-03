@@ -182,12 +182,12 @@ fun mensajeCentroControl(resultado: CentroControl.Resultado): String? = when (re
 const val INSTRUCCIONES_HYPEROS =
     "En móviles Xiaomi, Redmi y POCO (HyperOS / MIUI) hace falta además:\n\n" +
         "• Ajustes restringidos: como la app se instala fuera de Play, Android bloquea el «Acceso a notificaciones». " +
-        "Ve a Ajustes › Apps › Administrar apps › Clic Clac, toca el menú ⋮ (arriba a la derecha) y elige " +
+        "Ve a Ajustes › Apps › Administrar apps › Catapult, toca el menú ⋮ (arriba a la derecha) y elige " +
         "«Permitir ajustes restringidos». Si no aparece, intenta primero activar el acceso a notificaciones para que " +
         "el sistema muestre el aviso y vuelve a mirar el menú.\n\n" +
-        "• Inicio automático: en Ajustes › Apps › Administrar apps › Clic Clac activa «Inicio automático» " +
+        "• Inicio automático: en Ajustes › Apps › Administrar apps › Catapult activa «Inicio automático» " +
         "(o en la app Seguridad › Permisos › Inicio automático).\n\n" +
         "• Batería sin restricciones: en la misma pantalla de la app, entra en «Ahorro de batería» y elige " +
         "«Sin restricciones».\n\n" +
-        "• Opcional: en la vista de apps recientes, mantén pulsada la tarjeta de Clic Clac y toca el candado " +
+        "• Opcional: en la vista de apps recientes, mantén pulsada la tarjeta de Catapult y toca el candado " +
         "para que no se cierre al limpiar la memoria."

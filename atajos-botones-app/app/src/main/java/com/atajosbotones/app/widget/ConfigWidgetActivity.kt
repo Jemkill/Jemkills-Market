@@ -46,7 +46,7 @@ class ConfigWidgetActivity : ComponentActivity() {
                         if (mapeos.isEmpty()) {
                             item {
                                 Text(
-                                    "Todavía no tienes atajos. Abre «Clic Clac», crea uno y vuelve a colocar el widget.",
+                                    "Todavía no tienes atajos. Abre «Catapult», crea uno y vuelve a colocar el widget.",
                                     Modifier.padding(16.dp),
                                 )
                             }

@@ -179,7 +179,7 @@ object Permisos {
     fun intentsAhorroBateriaXiaomi(contexto: Context): List<Intent> = listOf(
         Intent("miui.intent.action.HIDDEN_APPS_CONFIG_ACTIVITY")
             .putExtra("package_name", contexto.packageName)
-            .putExtra("package_label", "Clic Clac"),
+            .putExtra("package_label", "Catapult"),
         intentInfoApp(contexto),
     )
 

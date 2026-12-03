@@ -841,7 +841,7 @@ class SearchActivity : Activity() {
             mantenerAbierta = true
             Toast.makeText(
                 this,
-                "Si no aparece, en Xiaomi da a Clic Clac el permiso «Accesos directos en la pantalla de inicio»",
+                "Si no aparece, en Xiaomi da a Catapult el permiso «Accesos directos en la pantalla de inicio»",
                 Toast.LENGTH_LONG,
             ).show()
         } else {

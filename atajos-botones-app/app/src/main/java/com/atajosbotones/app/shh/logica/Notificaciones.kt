@@ -69,7 +69,7 @@ object Notificaciones {
         val perfil = repo.db.perfiles().porId(estado.perfilId)
         val n = repo.db.contactos().contar(estado.perfilId)
         val notificacion = NotificationCompat.Builder(contexto, CANAL_ESTADO)
-            .setSmallIcon(R.drawable.ic_tijeras)
+            .setSmallIcon(R.drawable.ic_catapulta)
             .setContentTitle("Shh activo · ${textoContactos(n)}")
             .setContentText("Perfil: ${perfil?.nombre ?: "—"}")
             .setOngoing(true)
@@ -80,7 +80,7 @@ object Notificaciones {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setContentIntent(abrirApp(contexto, null, 10))
             .setDeleteIntent(accion(contexto, ReceptorModo.ACCION_REPUBLICAR, 11))
-            .addAction(R.drawable.ic_tijeras, "Desactivar", accion(contexto, ReceptorModo.ACCION_DESACTIVAR, 12))
+            .addAction(R.drawable.ic_catapulta, "Desactivar", accion(contexto, ReceptorModo.ACCION_DESACTIVAR, 12))
             .build()
         try {
             NotificationManagerCompat.from(contexto).notify(ID_PERSISTENTE, notificacion)
@@ -126,7 +126,7 @@ object Notificaciones {
             }
         }
         val notificacion = NotificationCompat.Builder(contexto, CANAL_RESUMEN)
-            .setSmallIcon(R.drawable.ic_tijeras)
+            .setSmallIcon(R.drawable.ic_catapulta)
             .setContentTitle("Shh desactivado")
             .setContentText(texto)
             .setStyle(NotificationCompat.BigTextStyle().bigText(if (eventos.isEmpty()) texto else "$texto\n$detalle"))

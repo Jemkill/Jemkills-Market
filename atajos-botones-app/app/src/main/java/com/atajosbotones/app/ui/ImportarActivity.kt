@@ -43,7 +43,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Se abre al tocar un archivo «.clicclac» (WhatsApp, Telegram, Archivos…), al compartirlo con
- * Clic Clac o desde Ajustes › Importar. Enseña lo que trae y pide confirmación antes de guardarlo.
+ * Catapult o desde Ajustes › Importar. Enseña lo que trae y pide confirmación antes de guardarlo.
  */
 class ImportarActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -100,7 +100,7 @@ private fun PantallaImportar(uri: Uri?, alTerminar: () -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Importar en Clic Clac", style = MaterialTheme.typography.headlineSmall)
+        Text("Importar en Catapult", style = MaterialTheme.typography.headlineSmall)
 
         when (val e = estado) {
             Estado.Leyendo, Estado.Guardando -> Box(Modifier.padding(32.dp).align(Alignment.CenterHorizontally)) {
@@ -108,7 +108,7 @@ private fun PantallaImportar(uri: Uri?, alTerminar: () -> Unit) {
             }
 
             Estado.NoValido -> {
-                Text("Este archivo no es de Clic Clac o está dañado.")
+                Text("Este archivo no es de Catapult o está dañado.")
                 Button(onClick = alTerminar) { Text("Cerrar") }
             }
 
@@ -192,7 +192,7 @@ private fun PantallaImportar(uri: Uri?, alTerminar: () -> Unit) {
                         Intent(contexto, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                     )
                     alTerminar()
-                }) { Text("Abrir Clic Clac") }
+                }) { Text("Abrir Catapult") }
             }
         }
     }

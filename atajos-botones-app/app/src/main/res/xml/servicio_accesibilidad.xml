@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Un solo servicio para toda la app:
-     - Clic Clac: recibe las teclas físicas y sabe qué app está delante (solo el nombre del paquete).
+     - Catapult: recibe las teclas físicas y sabe qué app está delante (solo el nombre del paquete).
      - Buscador: mira qué ventanas hay delante para poner la franja de gesto solo sobre el launcher,
        detecta el foco en la barra de búsqueda del cajón y reenvía los toques al launcher.
      No lee ni guarda el contenido de la pantalla. -->

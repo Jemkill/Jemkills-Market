@@ -13,7 +13,7 @@
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:contentDescription="@null"
-        android:src="@drawable/ic_atajo" />
+        android:src="@drawable/ic_catapulta" />
 
     <TextView
         android:id="@+id/widget_nombre"

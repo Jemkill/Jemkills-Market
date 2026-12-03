@@ -8,7 +8,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.almacen by preferencesDataStore(name = "shh_ajustes") // «ajustes» ya lo usa Clic Clac
+private val Context.almacen by preferencesDataStore(name = "shh_ajustes") // «ajustes» ya lo usa Catapult
 
 /** Estado global del modo, guardado con DataStore. */
 data class EstadoModo(

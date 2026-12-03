@@ -1,4 +1,8 @@
-# Clic Clac (atajos de botones, Shh, Escudo y Buscador)
+# Catapult (atajos de botones, Shh, Escudo y Buscador)
+
+> Antes se llamaba *Clic Clac*. Es la misma app (mismo paquete `com.atajosbotones.app`), así que se
+> instala encima sin perder nada. Su icono es una catapulta sobre fondo naranja, y esa misma
+> catapulta es el icono de todas sus notificaciones y mosaicos.
 
 App Android nativa (Kotlin + Jetpack Compose) que junta cuatro herramientas en una sola app, con
 **un único servicio de accesibilidad**. Cada una es un apartado del **menú lateral** (botón ☰ arriba
@@ -117,7 +121,7 @@ Con el botón de compartir (en los apartados *Atajos* y *Rutinas*, en cada edito
 - **No se envían datos personales:** la ubicación de las zonas, el nombre de tu Wi-Fi ni tus
   dispositivos Bluetooth (tampoco los de los pasos «Si»). Quien importa elige los suyos; hasta
   entonces la rutina avisa «falta elegirlo» y no se puede guardar.
-- **Importar:** al tocar el archivo recibido se abre Clic Clac con una vista previa de lo que trae
+- **Importar:** al tocar el archivo recibido se abre Catapult con una vista previa de lo que trae
   (y qué apps no tienes instaladas). También desde *Ajustes › Importar archivo*.
 - Las rutinas se importan **desactivadas** para revisarlas antes. Los atajos se importan activos,
   salvo que su combinación de botones ya la use otro atajo tuyo.
@@ -148,13 +152,13 @@ Con el botón de compartir (en los apartados *Atajos* y *Rutinas*, en cada edito
 
 ## Si el servicio de accesibilidad se para solo (HyperOS)
 
-HyperOS cierra con frecuencia las apps en segundo plano. Si cierra Clic Clac, Android deja su servicio
+HyperOS cierra con frecuencia las apps en segundo plano. Si cierra Catapult, Android deja su servicio
 de accesibilidad **parado** (sigue saliendo activado en Ajustes, pero no hace nada) o lo **desactiva**.
 No lo vuelve a arrancar hasta que lo desactivas y lo activas a mano. Para evitarlo, la app hace esto:
 
 - **Un solo servicio de accesibilidad** para los botones, las rutinas y el gesto del Buscador. Antes
   eran dos apps con un servicio cada una, el doble de cosas que se podían caer.
-- **Notificación fija «Clic Clac está activo»** (*Ajustes › Mantener Clic Clac activo*, activado por
+- **Notificación fija «Catapult está activo»** (*Ajustes › Mantener Catapult activo*, activado por
   defecto). Convierte el proceso en servicio en primer plano, que HyperOS respeta mucho más.
   - Es de **importancia baja**: silenciosa, pero visible. Con la importancia mínima HyperOS la
     escondía y parecía que no estaba.
@@ -207,8 +211,8 @@ AndroidX para que se abra al instante. Tiene **su propio icono** («Buscador») 
 es una app instalada, el *Mejor resultado* trae dos opciones como en Spotlight: **Abrir** y **Abrir en
 Ajustes** (su página en los ajustes del sistema). Al **mantener pulsada** la app o «Abrir» salen
 **Añadir a la pantalla de inicio** y **Desinstalar** (en apps del sistema, *Desinstalar
-actualizaciones* o nada). En Xiaomi, el acceso directo necesita que Clic Clac tenga el permiso
-*Accesos directos en la pantalla de inicio* (Ajustes › Apps › Clic Clac › Otros permisos).
+actualizaciones* o nada). En Xiaomi, el acceso directo necesita que Catapult tenga el permiso
+*Accesos directos en la pantalla de inicio* (Ajustes › Apps › Catapult › Otros permisos).
 
 Sus ajustes (menú lateral › *Buscador*, o mantener pulsado su icono) permiten elegir qué se busca,
 el tema y el desenfoque, y dar los permisos de contactos y archivos.
@@ -245,7 +249,7 @@ hashes de 64 bits ordenados: 8 bytes por dominio.
 - **DNS de salida**: Cloudflare, Quad9, Google, AdGuard o el de la red.
 - **Apps excluidas** del filtro.
 - **Notificación** con contador y botón de pausa, **mosaico** y compatibilidad con **«VPN siempre
-  activa»** (en Ajustes › VPN aparece como *Clic Clac*).
+  activa»** (en Ajustes › VPN aparece como *Catapult*).
 
 **Límites**
 
@@ -273,10 +277,10 @@ instante y sus llamadas suenan en silencio. Todo queda en una bandeja interna pa
   ajustes (Android 13+); si no funciona, añádelo a mano desde el lápiz del Centro de control.
 
 Permisos que necesita (los pide su configuración inicial): contactos, **Acceso a notificaciones** para
-*Clic Clac* (en Xiaomi antes hay que *Permitir ajustes restringidos*), el rol de **filtrado de
-llamadas** para *Clic Clac* y, si usas horarios, alarmas exactas.
+*Catapult* (en Xiaomi antes hay que *Permitir ajustes restringidos*), el rol de **filtrado de
+llamadas** para *Catapult* y, si usas horarios, alarmas exactas.
 
-**Si tenías la app Modo silencio**: los perfiles y la bandeja **no se pasan** a Clic Clac; vuelve a
+**Si tenías la app Modo silencio**: los perfiles y la bandeja **no se pasan** a Catapult; vuelve a
 elegir los contactos en Shh y desinstala la app antigua (`com.modosilencio.app`) para que no
 silencien las dos a la vez. Lo mismo con la app Buscador antigua.
 
@@ -290,14 +294,14 @@ silencien las dos a la vez. Lo mismo con la app Buscador antigua.
 ### Permisos y ajustes en Xiaomi / HyperOS
 
 1. **Servicio de accesibilidad** (imprescindible): *Ajustes › Ajustes adicionales › Accesibilidad
-   › Apps descargadas › Clic Clac* › activar.
+   › Apps descargadas › Catapult* › activar.
 2. **Ajustes restringidos** (Android 13 o superior con APK instalado fuera de Play). Si el
    interruptor sale gris o aparece «Ajuste restringido»:
    1. Intenta activarlo una vez para que salga el aviso.
-   2. Ve a *Ajustes › Apps › Administrar apps › Clic Clac*.
+   2. Ve a *Ajustes › Apps › Administrar apps › Catapult*.
    3. Toca **⋮** (arriba a la derecha) › **Permitir ajustes restringidos** y confirma.
    4. Vuelve a Accesibilidad y actívalo.
-3. **Inicio automático**: *Ajustes › Apps › Administrar apps › Clic Clac › Inicio
+3. **Inicio automático**: *Ajustes › Apps › Administrar apps › Catapult › Inicio
    automático* › activado.
 4. **Ahorro de batería**: en la misma pantalla › *Ahorro de batería* › **Sin restricciones**.
 5. **Otros permisos**: activa *Mostrar ventanas emergentes mientras se ejecuta en segundo plano*

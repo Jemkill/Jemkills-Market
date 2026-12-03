@@ -166,7 +166,7 @@ fun AppRaiz(destino: MutableState<String?>) {
         drawerContent = {
             ModalDrawerSheet {
                 Text(
-                    "Clic Clac",
+                    "Catapult",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 20.dp),

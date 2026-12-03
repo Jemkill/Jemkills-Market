@@ -71,7 +71,7 @@ fun DialogoCompartir(alCerrar: () -> Unit) {
             LazyColumn(Modifier.heightIn(max = 460.dp)) {
                 item {
                     TextoSecundario(
-                        "Se envía un archivo que la otra persona abre con Clic Clac. No se incluyen tus ubicaciones, " +
+                        "Se envía un archivo que la otra persona abre con Catapult. No se incluyen tus ubicaciones, " +
                             "tu Wi-Fi ni tus dispositivos Bluetooth: elegirá los suyos.",
                     )
                 }
@@ -96,9 +96,9 @@ fun DialogoCompartir(alCerrar: () -> Unit) {
             TextButton(enabled = total > 0, onClick = {
                 val titulo = if (total == 1) {
                     mapeos.firstOrNull { it.id in atajosElegidos }?.nombre
-                        ?: rutinas.firstOrNull { it.id in rutinasElegidas }?.nombre ?: "Clic Clac"
+                        ?: rutinas.firstOrNull { it.id in rutinasElegidas }?.nombre ?: "Catapult"
                 } else {
-                    "Clic Clac"
+                    "Catapult"
                 }
                 compartirElementos(contexto, atajosElegidos, rutinasElegidas, titulo)
                 alCerrar()

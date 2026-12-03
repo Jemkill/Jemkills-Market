@@ -349,7 +349,7 @@ class EscudoVpn : VpnService() {
         val bloq = Registro.bloqueadas.get()
         val texto = if (bucle == null) "Arrancando…" else "$bloq bloqueados desde que se activó"
         return Notification.Builder(this, CANAL)
-            .setSmallIcon(R.drawable.ic_escudo)
+            .setSmallIcon(R.drawable.ic_catapulta)
             .setContentTitle("Bloqueando anuncios")
             .setContentText(texto)
             .setContentIntent(abrirApp())

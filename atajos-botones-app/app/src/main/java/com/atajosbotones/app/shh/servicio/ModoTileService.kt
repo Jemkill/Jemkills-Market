@@ -53,7 +53,7 @@ class ModoTileService : TileService() {
             val tile = qsTile ?: return@launch
             tile.state = if (estado.activo) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
             tile.label = "Shh"
-            tile.icon = Icon.createWithResource(this@ModoTileService, R.drawable.ic_tijeras)
+            tile.icon = Icon.createWithResource(this@ModoTileService, R.drawable.ic_catapulta)
             val textoEstado = if (estado.activo) "Activo" else "Inactivo"
             tile.subtitle = perfil?.nombre?.let { "$textoEstado · $it" } ?: textoEstado
             tile.contentDescription = "Shh, $textoEstado"

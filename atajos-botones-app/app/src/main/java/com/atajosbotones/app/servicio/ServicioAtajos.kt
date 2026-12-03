@@ -75,7 +75,7 @@ class ServicioAtajos : AccessibilityService() {
     private var rutinas: List<Rutina> = emptyList()
     private var enPrimerPlano: Boolean? = null
 
-    /** Lo que pide el ajuste «Mantener Clic Clac activo». */
+    /** Lo que pide el ajuste «Mantener Catapult activo». */
     private var quiereActivo = true
 
     /** Parte del Buscador (franja de gesto y sustituir la búsqueda del launcher). */

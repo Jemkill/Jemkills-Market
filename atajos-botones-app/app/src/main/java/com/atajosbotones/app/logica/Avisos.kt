@@ -45,7 +45,7 @@ object Avisos {
                 NotificationChannel(CANAL_AVISOS, "Avisos de tus rutinas", NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(CANAL_RUTINAS, "Rutinas ejecutadas", NotificationManager.IMPORTANCE_LOW),
                 // Importancia baja: silenciosa y sin sonido, pero visible (la mínima HyperOS la oculta).
-                NotificationChannel(CANAL_SERVICIO, "Clic Clac activo", NotificationManager.IMPORTANCE_LOW).apply {
+                NotificationChannel(CANAL_SERVICIO, "Catapult activo", NotificationManager.IMPORTANCE_LOW).apply {
                     description = "Notificación fija que evita que el sistema cierre la app y pare la accesibilidad"
                     setShowBadge(false)
                 },
@@ -75,7 +75,7 @@ object Avisos {
 
     private fun base(contexto: Context, canal: String) =
         NotificationCompat.Builder(contexto, canal)
-            .setSmallIcon(R.drawable.ic_atajo)
+            .setSmallIcon(R.drawable.ic_catapulta)
             .setAutoCancel(true)
 
     private fun abrirApp(contexto: Context, codigo: Int) = PendingIntent.getActivity(
@@ -221,8 +221,8 @@ object Avisos {
      */
     fun notificacionServicio(contexto: Context): android.app.Notification =
         NotificationCompat.Builder(contexto, CANAL_SERVICIO)
-            .setSmallIcon(R.drawable.ic_atajo)
-            .setContentTitle("Clic Clac está activo")
+            .setSmallIcon(R.drawable.ic_catapulta)
+            .setContentTitle("Catapult está activo")
             .setContentText("Vigilando los botones, el Buscador y tus rutinas.")
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -253,12 +253,12 @@ object Avisos {
             contexto,
             ID_SERVICIO_DETENIDO,
             base(contexto, CANAL_PREGUNTAS)
-                .setContentTitle("Clic Clac ha dejado de funcionar")
+                .setContentTitle("Catapult ha dejado de funcionar")
                 .setContentText("El sistema ha parado su servicio de accesibilidad. Toca para volver a activarlo.")
                 .setStyle(
                     NotificationCompat.BigTextStyle().bigText(
                         "El sistema ha parado su servicio de accesibilidad. Toca aquí, desactívalo y vuelve a " +
-                            "activarlo. Para que no se repita, revisa en Clic Clac › Permisos los ajustes de Xiaomi.",
+                            "activarlo. Para que no se repita, revisa en Catapult › Permisos los ajustes de Xiaomi.",
                     ),
                 )
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

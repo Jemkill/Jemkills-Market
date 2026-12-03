@@ -82,10 +82,10 @@ fun PantallaAtajos(alEditar: (Long) -> Unit, alVerPermisos: () -> Unit) {
                                 "segundo plano) y Android no lo vuelve a arrancar solo.",
                         )
                         TextoSecundario(
-                            "Para reactivarlo: abre Accesibilidad, desactiva Clic Clac y vuelve a activarlo.\n" +
+                            "Para reactivarlo: abre Accesibilidad, desactiva Catapult y vuelve a activarlo.\n" +
                                 "Para que no se repita: pestaña Permisos › ajustes de Xiaomi (inicio automático, " +
                                 "batería «Sin restricciones» y candado en recientes) y deja activado «Mantener " +
-                                "Clic Clac activo» en Ajustes.",
+                                "Catapult activo» en Ajustes.",
                         )
                         Button(onClick = { Permisos.abrir(contexto, Permisos.intentsAccesibilidad(contexto)) }) {
                             Text("Abrir Accesibilidad")

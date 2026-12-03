@@ -74,7 +74,7 @@ class EscudoActivity : Pantalla() {
             setOnClickListener { alternar() }
             elevation = dp(6).toFloat()
         }
-        icono = ImageView(this).apply { setImageResource(R.drawable.ic_escudo) }
+        icono = ImageView(this).apply { setImageResource(R.drawable.ic_catapulta) }
         boton.addView(icono, FrameLayout.LayoutParams(dp(84), dp(84), Gravity.CENTER))
         val cajaBoton = FrameLayout(this)
         cajaBoton.addView(boton, FrameLayout.LayoutParams(tam, tam, Gravity.CENTER))
@@ -155,7 +155,7 @@ class EscudoActivity : Pantalla() {
         // ---- Que no se apague
         cabecera("Que no se apague")
         val ta = tarjeta()
-        fila(ta, "VPN siempre activa", "En Ajustes › VPN, toca el engranaje de Clic Clac y activa «VPN siempre activa». Así Android la enciende solo al reiniciar.") {
+        fila(ta, "VPN siempre activa", "En Ajustes › VPN, toca el engranaje de Catapult y activa «VPN siempre activa». Así Android la enciende solo al reiniciar.") {
             abrir(Intent(Settings.ACTION_VPN_SETTINGS))
         }
         fila(ta, "Batería sin restricciones", "Para que el sistema no cierre el escudo para ahorrar batería") {
@@ -334,7 +334,7 @@ class EscudoActivity : Pantalla() {
     }
 
     private fun anadirMosaico() {
-        CentroControl.solicitar(this, Mosaico::class.java, getString(R.string.escudo_nombre), R.drawable.ic_escudo) { r ->
+        CentroControl.solicitar(this, Mosaico::class.java, getString(R.string.escudo_nombre), R.drawable.ic_catapulta) { r ->
             when (r) {
                 CentroControl.Resultado.ANADIDO -> Toast.makeText(this, "Añadido al Centro de control", Toast.LENGTH_SHORT).show()
                 CentroControl.Resultado.YA_ESTABA -> Toast.makeText(this, "Ya estaba en el Centro de control", Toast.LENGTH_SHORT).show()

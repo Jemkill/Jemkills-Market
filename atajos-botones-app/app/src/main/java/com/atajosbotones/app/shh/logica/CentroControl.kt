@@ -20,7 +20,7 @@ object CentroControl {
         contexto: Context,
         servicio: Class<*> = ModoTileService::class.java,
         nombre: String = "Shh",
-        icono: Int = R.drawable.ic_tijeras,
+        icono: Int = R.drawable.ic_catapulta,
         alTerminar: (Resultado) -> Unit,
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {

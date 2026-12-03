@@ -25,7 +25,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Compartir atajos y rutinas con otra persona que tenga Clic Clac, como un archivo «.clicclac»
+ * Compartir atajos y rutinas con otra persona que tenga Catapult, como un archivo «.clicclac»
  * que se envía con cualquier app (WhatsApp, Telegram, correo…). La app no tiene Internet: el
  * archivo sale del móvil solo por la app que elijas.
  *
@@ -98,7 +98,7 @@ object Compartir {
 
     /** Escribe el archivo y abre el menú «Compartir» de Android. */
     fun enviar(contexto: Context, p: Paquete, titulo: String) {
-        val nombre = titulo.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().take(40).ifBlank { "Clic Clac" }
+        val nombre = titulo.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().take(40).ifBlank { "Catapult" }
         val carpeta = File(contexto.cacheDir, "compartir").apply {
             deleteRecursively()
             mkdirs()
@@ -109,7 +109,7 @@ object Compartir {
         val envio = Intent(Intent.ACTION_SEND)
             .setType(TIPO)
             .putExtra(Intent.EXTRA_STREAM, uri)
-            .putExtra(Intent.EXTRA_TEXT, "Ábrelo con Clic Clac para importarlo.")
+            .putExtra(Intent.EXTRA_TEXT, "Ábrelo con Catapult para importarlo.")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         envio.clipData = ClipData.newRawUri(archivo.name, uri)
         val selector = Intent.createChooser(envio, "Compartir «$nombre»")
@@ -168,7 +168,7 @@ object Compartir {
 
     // ----- Recibir -----
 
-    /** null si no es un archivo de Clic Clac, está dañado o es demasiado grande. */
+    /** null si no es un archivo de Catapult, está dañado o es demasiado grande. */
     fun leer(contexto: Context, uri: Uri): Paquete? {
         return try {
             val texto = contexto.contentResolver.openInputStream(uri)?.use { entrada ->

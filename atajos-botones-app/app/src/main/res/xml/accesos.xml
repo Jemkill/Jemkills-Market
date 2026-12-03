@@ -3,7 +3,7 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/ic_tile"
+        android:icon="@drawable/ic_catapulta"
         android:shortcutId="ajustes"
         android:shortcutShortLabel="@string/acceso_ajustes">
         <intent

@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Internet solo para Escudo: descargar las listas de bloqueo y reenviar las consultas DNS.
-         Clic Clac y el Buscador no lo usan. -->
+         Catapult y el Buscador no lo usan. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Buscador: contactos y documentos (en Android 11+ hace falta «acceso a todos los archivos»). -->
@@ -122,7 +122,7 @@
             android:name=".ui.ImportarActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="Importar en Clic Clac"
+            android:label="Importar en Catapult"
             android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -195,7 +195,7 @@
         <service
             android:name=".servicio.TileAtajo1"
             android:exported="true"
-            android:icon="@drawable/ic_atajo"
+            android:icon="@drawable/ic_catapulta"
             android:label="@string/tile_1"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -205,7 +205,7 @@
         <service
             android:name=".servicio.TileAtajo2"
             android:exported="true"
-            android:icon="@drawable/ic_atajo"
+            android:icon="@drawable/ic_catapulta"
             android:label="@string/tile_2"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -215,7 +215,7 @@
         <service
             android:name=".servicio.TileAtajo3"
             android:exported="true"
-            android:icon="@drawable/ic_atajo"
+            android:icon="@drawable/ic_catapulta"
             android:label="@string/tile_3"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -343,7 +343,7 @@
         <service
             android:name=".buscador.SearchTileService"
             android:exported="true"
-            android:icon="@drawable/ic_tile"
+            android:icon="@drawable/ic_catapulta"
             android:label="@string/buscador_nombre"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -392,7 +392,7 @@
         <service
             android:name=".escudo.Mosaico"
             android:exported="true"
-            android:icon="@drawable/ic_escudo"
+            android:icon="@drawable/ic_catapulta"
             android:label="@string/escudo_nombre"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -445,7 +445,7 @@
         <service
             android:name=".shh.servicio.ModoTileService"
             android:exported="true"
-            android:icon="@drawable/ic_tijeras"
+            android:icon="@drawable/ic_catapulta"
             android:label="@string/shh_nombre"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
