@@ -3,6 +3,9 @@ name: Mi dieta – APK Android
 on:
   push:
     branches: [main]
+    # Solo cuando cambia Mi dieta: si no, cada push de otra app publicaba un APK de Mi dieta como «Latest».
+    paths:
+      - 'mi-dieta-app/**'
   workflow_dispatch:
 
 permissions:
