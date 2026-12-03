@@ -74,7 +74,7 @@ class EscudoActivity : Pantalla() {
             setOnClickListener { alternar() }
             elevation = dp(6).toFloat()
         }
-        icono = ImageView(this).apply { setImageResource(R.drawable.ic_catapulta) }
+        icono = ImageView(this).apply { setImageResource(R.drawable.ic_escudo) }
         boton.addView(icono, FrameLayout.LayoutParams(dp(84), dp(84), Gravity.CENTER))
         val cajaBoton = FrameLayout(this)
         cajaBoton.addView(boton, FrameLayout.LayoutParams(tam, tam, Gravity.CENTER))
@@ -334,13 +334,13 @@ class EscudoActivity : Pantalla() {
     }
 
     private fun anadirMosaico() {
-        CentroControl.solicitar(this, Mosaico::class.java, getString(R.string.escudo_nombre), R.drawable.ic_catapulta) { r ->
+        CentroControl.solicitar(this, Mosaico::class.java, getString(R.string.escudo_nombre), R.drawable.ic_escudo) { r ->
             when (r) {
                 CentroControl.Resultado.ANADIDO -> Toast.makeText(this, "Añadido al Centro de control", Toast.LENGTH_SHORT).show()
                 CentroControl.Resultado.YA_ESTABA -> Toast.makeText(this, "Ya estaba en el Centro de control", Toast.LENGTH_SHORT).show()
                 else -> AlertDialog.Builder(this)
                     .setTitle("Añadirlo a mano")
-                    .setMessage(CentroControl.INSTRUCCIONES_HYPEROS.replace("«Shh» (icono de unas tijeras)", "«Escudo» (icono de un escudo)"))
+                    .setMessage(CentroControl.INSTRUCCIONES_HYPEROS.replace("«Shh» (una cara con el dedo en los labios)", "«Escudo» (icono de un escudo)"))
                     .setPositiveButton("Entendido", null)
                     .show()
             }

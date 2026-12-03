@@ -20,7 +20,7 @@ object CentroControl {
         contexto: Context,
         servicio: Class<*> = ModoTileService::class.java,
         nombre: String = "Shh",
-        icono: Int = R.drawable.ic_catapulta,
+        icono: Int = R.drawable.ic_shh,
         alTerminar: (Resultado) -> Unit,
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
@@ -56,7 +56,7 @@ object CentroControl {
     const val INSTRUCCIONES_HYPEROS =
         "1. Desliza hacia abajo desde la esquina superior derecha para abrir el Centro de control.\n" +
             "2. Toca el icono del lápiz (Editar) o desliza un poco más hacia abajo y pulsa «Editar».\n" +
-            "3. Busca «Shh» (icono de unas tijeras) en la lista de iconos disponibles.\n" +
+            "3. Busca «Shh» (una cara con el dedo en los labios) en la lista de iconos disponibles.\n" +
             "4. Mantenlo pulsado y arrástralo a la zona de iconos activos, o toca el «+».\n" +
             "5. Pulsa «Hecho». Desde ahí podrás activar o desactivar el modo con un toque."
 }

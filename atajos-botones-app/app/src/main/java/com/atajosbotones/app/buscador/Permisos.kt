@@ -125,7 +125,7 @@ object Permisos {
             sbm.requestAddTileService(
                 ComponentName(c, SearchTileService::class.java),
                 "Buscador",
-                Icon.createWithResource(c, R.drawable.ic_catapulta),
+                Icon.createWithResource(c, R.drawable.ic_lupa),
                 c.mainExecutor,
             ) { codigo -> alTerminar(codigo == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || codigo == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) }
             true

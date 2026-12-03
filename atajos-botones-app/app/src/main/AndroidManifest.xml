@@ -343,7 +343,7 @@
         <service
             android:name=".buscador.SearchTileService"
             android:exported="true"
-            android:icon="@drawable/ic_catapulta"
+            android:icon="@drawable/ic_lupa"
             android:label="@string/buscador_nombre"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -392,7 +392,7 @@
         <service
             android:name=".escudo.Mosaico"
             android:exported="true"
-            android:icon="@drawable/ic_catapulta"
+            android:icon="@drawable/ic_escudo"
             android:label="@string/escudo_nombre"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -445,7 +445,7 @@
         <service
             android:name=".shh.servicio.ModoTileService"
             android:exported="true"
-            android:icon="@drawable/ic_catapulta"
+            android:icon="@drawable/ic_shh"
             android:label="@string/shh_nombre"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

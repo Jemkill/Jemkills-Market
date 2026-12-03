@@ -58,7 +58,7 @@ fun PantallaAjustes(alConfiguracion: () -> Unit, alHorarios: () -> Unit) {
             item {
                 TarjetaPaso(
                     "Centro de control",
-                    "Añade el icono de las tijeras para activar o desactivar el modo desde la cortina de ajustes rápidos.",
+                    "Añade el icono de Shh (la cara mandando callar) para activar o desactivar el modo desde la cortina de ajustes rápidos.",
                     null,
                 ) {
                     TextButton(onClick = { verCentro = true }) { Text("A mano") }

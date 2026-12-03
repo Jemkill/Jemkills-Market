@@ -175,7 +175,7 @@ fun PantallaConfiguracion(inicial: Boolean, alVolver: (() -> Unit)?, alTerminar:
             item {
                 TarjetaPaso(
                     "Centro de control",
-                    "Añade el icono de las tijeras al Centro de control para activar o desactivar el modo con un toque.",
+                    "Añade el icono de Shh (la cara mandando callar) al Centro de control para activar o desactivar el modo con un toque.",
                     null,
                 ) {
                     TextButton(onClick = { verCentro = true }) { Text("A mano") }

@@ -2,7 +2,8 @@
 
 > Antes se llamaba *Clic Clac*. Es la misma app (mismo paquete `com.atajosbotones.app`), así que se
 > instala encima sin perder nada. Su icono es una catapulta sobre fondo naranja, y esa misma
-> catapulta es el icono de todas sus notificaciones y mosaicos.
+> catapulta es el icono de todas sus notificaciones y de los mosaicos de atajos. Los mosaicos de
+> Escudo, Buscador y Shh llevan su propio icono: un escudo, una lupa y una cara mandando callar.
 
 App Android nativa (Kotlin + Jetpack Compose) que junta cuatro herramientas en una sola app, con
 **un único servicio de accesibilidad**. Cada una es un apartado del **menú lateral** (botón ☰ arriba
