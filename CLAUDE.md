@@ -54,5 +54,9 @@ detalle; esto es el resumen.
 
 - `mi-dieta-app/` (workflow `mi-dieta-apk.yml`): solo se compila cuando cambia su carpeta. Antes se compilaba
   en cada push y su release salía como «Latest» tapando la de Catapult.
+- `escudo-app/` → app **Calladito** (workflow `escudo-apk.yml`, release «Calladito (build N)»,
+  `calladito-N.apk`, paquete `com.catapult.calladito`): Escudo como app independiente. **Compila la carpeta `escudo/` de
+  Catapult sin copiarla**, así que `escudo/` no debe importar nada de fuera (lo que necesita pasa por
+  `escudo/Enlaces.kt`). Los textos visibles con el nombre salen de `R.string.escudo_nombre`.
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.

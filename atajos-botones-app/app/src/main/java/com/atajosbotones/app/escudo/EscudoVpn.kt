@@ -20,7 +20,6 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructPollfd
-import com.atajosbotones.app.logica.Vigilante
 import java.io.FileDescriptor
 import java.io.FileOutputStream
 import java.io.IOException
@@ -336,7 +335,7 @@ class EscudoVpn : VpnService() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CANAL) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CANAL, "Escudo activo", NotificationManager.IMPORTANCE_LOW).apply {
+                NotificationChannel(CANAL, "${getString(R.string.escudo_nombre)} activo", NotificationManager.IMPORTANCE_LOW).apply {
                     description = "Aviso fijo mientras el bloqueo de anuncios está encendido"
                     setShowBadge(false)
                 },
@@ -349,7 +348,7 @@ class EscudoVpn : VpnService() {
         val bloq = Registro.bloqueadas.get()
         val texto = if (bucle == null) "Arrancando…" else "$bloq bloqueados desde que se activó"
         return Notification.Builder(this, CANAL)
-            .setSmallIcon(R.drawable.ic_catapulta)
+            .setSmallIcon(R.drawable.ic_escudo_aviso)
             .setContentTitle("Bloqueando anuncios")
             .setContentText(texto)
             .setContentIntent(abrirApp())
@@ -382,12 +381,12 @@ class EscudoVpn : VpnService() {
 
     /**
      * La VPN casi nunca la cierra el sistema (y con «VPN siempre activa» Android la vuelve a arrancar),
-     * así que se aprovecha para vigilar el servicio de accesibilidad de la app: si se ha parado, se
-     * reactiva al momento en lugar de esperar a la comprobación de cada 10 minutos.
+     * así que Catapult la aprovecha para vigilar su servicio de accesibilidad (ver [Enlaces.alRefrescar]):
+     * si se ha parado, se reactiva al momento en lugar de esperar a la comprobación de cada 10 minutos.
      */
     private fun repararAccesibilidad() {
         try {
-            if (Vigilante.estado(this) != Vigilante.Estado.FUNCIONANDO) Vigilante.comprobar(this)
+            Enlaces.alRefrescar?.invoke(this)
         } catch (_: Exception) {
         }
     }

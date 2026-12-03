@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calladito</string>
+    <!-- Título de la pantalla, del botón del Centro de control y del aviso fijo. -->
+    <string name="escudo_nombre">Calladito</string>
+    <color name="ic_launcher_background">#34C759</color>
+    <!-- Icono del aviso fijo mientras bloquea (en Catapult es la catapulta). -->
+    <drawable name="ic_escudo_aviso">@drawable/ic_escudo</drawable>
+</resources>

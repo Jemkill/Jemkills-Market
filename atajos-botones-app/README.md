@@ -242,8 +242,12 @@ hashes de 64 bits ordenados: 8 bytes por dominio.
 **Funciones**
 
 - **Listas**: StevenBlack y AdGuard DNS (activas por defecto), HaGeZi Pro, HaGeZi Amenazas, telemetría
-  de Xiaomi y listas propias por URL (hosts, dominios sueltos o `||dominio^`). Se actualizan solas una
-  vez al día.
+  de fabricantes y servicios (Xiaomi, Samsung, Huawei/Honor, OPPO/Realme/OnePlus, Vivo, Apple, Amazon,
+  Microsoft y TikTok; listas «native» de HaGeZi) y listas propias por URL (hosts, dominios sueltos o
+  `||dominio^`). Se actualizan solas una vez al día.
+- **App suelta**: la misma carpeta `escudo/` se compila también como app independiente en
+  `../escudo-app/` (ver su README). Por eso `escudo/` no importa nada del resto de Catapult: lo que
+  necesita de fuera pasa por `escudo/Enlaces.kt`.
 - **Registro** de las últimas 500 consultas; al tocar un dominio se puede permitir o bloquear siempre.
 - **Dominios permitidos y bloqueados** a mano.
 - **Bloquear DNS cifrado de las apps** (DoH y DNS públicos fijos), para que nadie se salte el filtro.

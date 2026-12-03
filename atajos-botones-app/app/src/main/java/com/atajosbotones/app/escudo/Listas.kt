@@ -33,6 +33,20 @@ object Listas {
             "xiaomi", "Telemetría Xiaomi", "Rastreo propio de Xiaomi/HyperOS (anuncios del sistema).",
             "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.xiaomi.txt", false,
         ),
+        // Telemetría propia de otros fabricantes y servicios (listas «native» de HaGeZi).
+        nativa("samsung", "Telemetría Samsung", "Rastreo de One UI y de las apps de Samsung."),
+        nativa("huawei", "Telemetría Huawei / Honor", "Rastreo de EMUI, HarmonyOS y los servicios de Huawei."),
+        nativa("oppo-realme", "Telemetría OPPO / Realme / OnePlus", "Rastreo de ColorOS, realme UI y OxygenOS."),
+        nativa("vivo", "Telemetría Vivo", "Rastreo de Funtouch OS / OriginOS."),
+        nativa("apple", "Telemetría Apple", "Métricas y rastreo de Apple (útil si usas apps o servicios de Apple)."),
+        nativa("amazon", "Telemetría Amazon", "Métricas de las apps de Amazon, Alexa y Fire TV."),
+        nativa("winoffice", "Telemetría Microsoft", "Métricas de Windows, Office y las apps de Microsoft."),
+        nativa("tiktok", "Telemetría TikTok", "Rastreo y métricas de TikTok. No quita sus anuncios."),
+    )
+
+    private fun nativa(id: String, nombre: String, descripcion: String) = Fuente(
+        "native_$id", nombre, descripcion,
+        "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.$id.txt", false,
     )
 
     /** Listas activas: las elegidas por el usuario o, si nunca ha tocado nada, las de por defecto. */

@@ -22,7 +22,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import com.atajosbotones.app.shh.logica.CentroControl
 
 class EscudoActivity : Pantalla() {
 
@@ -66,7 +65,8 @@ class EscudoActivity : Pantalla() {
 
     private fun construir() {
         contenido.removeAllViews()
-        titulo(getString(R.string.escudo_nombre), true)
+        // Sin flecha de volver cuando es la pantalla principal (app suelta o abierta desde el aviso).
+        titulo(getString(R.string.escudo_nombre), !isTaskRoot)
 
         // Botón grande de encendido.
         val tam = dp(168)
@@ -155,7 +155,7 @@ class EscudoActivity : Pantalla() {
         // ---- Que no se apague
         cabecera("Que no se apague")
         val ta = tarjeta()
-        fila(ta, "VPN siempre activa", "En Ajustes › VPN, toca el engranaje de Catapult y activa «VPN siempre activa». Así Android la enciende solo al reiniciar.") {
+        fila(ta, "VPN siempre activa", "En Ajustes › VPN, toca el engranaje de ${getString(R.string.app_name)} y activa «VPN siempre activa». Así Android la enciende solo al reiniciar.") {
             abrir(Intent(Settings.ACTION_VPN_SETTINGS))
         }
         fila(ta, "Batería sin restricciones", "Para que el sistema no cierre el escudo para ahorrar batería") {
@@ -179,7 +179,7 @@ class EscudoActivity : Pantalla() {
         ) { anadirMosaico() }
 
         nota(
-            "Escudo filtra por DNS: bloquea los dominios de publicidad y rastreo en todas las apps y en cualquier red. " +
+            "${getString(R.string.escudo_nombre)} filtra por DNS: bloquea los dominios de publicidad y rastreo en todas las apps y en cualquier red. " +
                 "No puede quitar los anuncios que vienen del mismo servidor que el contenido (YouTube, Instagram, Twitch). " +
                 "Android solo permite una VPN a la vez.",
         )
@@ -334,13 +334,13 @@ class EscudoActivity : Pantalla() {
     }
 
     private fun anadirMosaico() {
-        CentroControl.solicitar(this, Mosaico::class.java, getString(R.string.escudo_nombre), R.drawable.ic_escudo) { r ->
+        Enlaces.anadirMosaico(this) { r ->
             when (r) {
-                CentroControl.Resultado.ANADIDO -> Toast.makeText(this, "Añadido al Centro de control", Toast.LENGTH_SHORT).show()
-                CentroControl.Resultado.YA_ESTABA -> Toast.makeText(this, "Ya estaba en el Centro de control", Toast.LENGTH_SHORT).show()
+                Enlaces.Resultado.ANADIDO -> Toast.makeText(this, "Añadido al Centro de control", Toast.LENGTH_SHORT).show()
+                Enlaces.Resultado.YA_ESTABA -> Toast.makeText(this, "Ya estaba en el Centro de control", Toast.LENGTH_SHORT).show()
                 else -> AlertDialog.Builder(this)
                     .setTitle("Añadirlo a mano")
-                    .setMessage(CentroControl.INSTRUCCIONES_HYPEROS.replace("«Shh» (una cara con el dedo en los labios)", "«Escudo» (icono de un escudo)"))
+                    .setMessage(Enlaces.instruccionesMosaico(this))
                     .setPositiveButton("Entendido", null)
                     .show()
             }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Icono del aviso fijo de Escudo: en Catapult todas las notificaciones llevan la catapulta.
+         La app suelta de Escudo (escudo-app/) lo define como el escudo. -->
+    <drawable name="ic_escudo_aviso">@drawable/ic_catapulta</drawable>
+</resources>
