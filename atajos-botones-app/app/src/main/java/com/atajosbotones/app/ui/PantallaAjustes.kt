@@ -146,7 +146,8 @@ fun PantallaAjustes() {
 
         TituloSeccion("Si el servicio se para solo")
         TextoSecundario(
-            "Catapult comprueba cada 15 minutos que el servicio sigue funcionando y, si no, te avisa con una " +
+            "Catapult comprueba cada 10 minutos (también con la pantalla apagada) que el servicio sigue " +
+                "funcionando y, si no, te avisa con una " +
                 "notificación. Opcional y avanzado: si concedes una vez por ADB el permiso de ajustes seguros, se " +
                 "reactiva sola sin avisarte:",
         )
