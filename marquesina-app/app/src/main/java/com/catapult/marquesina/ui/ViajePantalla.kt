@@ -212,7 +212,7 @@ private fun SelectorViaje(viaje: EstadoViaje, red: DatosRed?, nav: Navegador, po
                     Icons.Rounded.TripOrigin, "Desde",
                     viaje.origen?.let { textoLugar(red, it) } ?: if (pos != null) "Mi ubicación" else "Mi ubicación (buscando…)",
                     alPulsar = { nav.abrir(Ruta.ElegirParada(false)) },
-                    accion = if (viaje.origen != null) ({ viaje.fijarOrigen(null); repetir() }) else null,
+                    accion = if (viaje.origen != null) ({ viaje.fijarOrigen(null as Lugar?); repetir() }) else null,
                 )
                 FilaLugar(
                     Icons.Rounded.Flag, "Hasta",
