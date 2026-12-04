@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -170,7 +171,9 @@ private fun App(
                     }
                 },
             ) { relleno ->
-                val m = Modifier.fillMaxSize().padding(bottom = relleno.calculateBottomPadding()).consumeWindowInsets(relleno)
+                val m = Modifier.fillMaxSize().padding(bottom = relleno.calculateBottomPadding())
+                    // Solo se descuenta lo de abajo (barra de pestañas): la barra de estado la gestiona cada pantalla.
+                    .consumeWindowInsets(PaddingValues(bottom = relleno.calculateBottomPadding()))
                 when (pestana) {
                     Pestana.FAVORITOS -> FavoritosPantalla(nav, ajustes, m)
                     Pestana.CERCA -> CercaPantalla(nav, oscuro, m)
