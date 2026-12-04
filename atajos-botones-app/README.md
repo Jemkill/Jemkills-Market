@@ -7,7 +7,7 @@
 
 App Android nativa (Kotlin + Jetpack Compose) que junta cuatro herramientas en una sola app, con
 **un único servicio de accesibilidad**. Cada una es un apartado del **menú lateral** (botón ☰ arriba
-a la izquierda): *Atajos*, *Rutinas*, *Shh*, *Escudo*, *Buscador*, *Permisos* y *Ajustes*. Cada
+a la izquierda): *Atajos*, *Rutinas*, *Shh*, *LED*, *Auriculares*, *Barra*, *Escudo*, *Buscador*, *Permisos* y *Ajustes*. Cada
 apartado se abre a pantalla completa.
 
 1. **Atajos de botones y rutinas**: asigna **combinaciones de los botones de volumen** a acciones que
@@ -337,6 +337,32 @@ Para usar unos AirPods (probado el diseño con AirPods Pro 2) en Android. **Sin 
 No se puede sin root: cambiar cancelación de ruido / modo ambiente, renombrarlos o cambiar gestos (protocolo
 privado AAP sobre L2CAP, que Android no deja abrir).
 
+## Barra de navegación
+
+Apartado **Barra** del menú lateral: una barra propia que se pone **encima de la del sistema**, con los
+botones y pictogramas que quieras. **Sin probar todavía en el móvil.**
+
+- La dibuja el mismo servicio de accesibilidad (`barra/ModuloBarra.kt`) con una ventana
+  `TYPE_ACCESSIBILITY_OVERLAY` pegada abajo y sin márgenes de sistema (`fitInsetsTypes = 0`), así tapa la
+  barra de Android. Los botones usan las acciones globales del servicio: no pide permisos nuevos.
+- **Botones** (hasta 7, en el orden que quieras; por defecto el de Xiaomi: Recientes, Inicio, Atrás, y un
+  botón «Invertir»): Atrás, Inicio, Recientes, Notificaciones, Ajustes rápidos,
+  Captura, Bloquear, Buscador de Catapult o un hueco vacío. Pulsación larga: Inicio abre el Buscador y
+  Recientes, la pantalla dividida.
+- **Juegos de pictogramas** dibujados con código (`barra/Pictogramas.kt`, nítidos a cualquier tamaño):
+  Clásico (triángulo, círculo, cuadrado), Relleno, Líneas finas (estilo iOS), Burbujas, Puntos y Píxel. Se
+  elige uno para la barra y se puede **mezclar**: cada botón puede llevar el pictograma de otro juego.
+- **Fondo transparente**: con la opacidad al 0 % la barra pasa a ser una ventanita por botón, así que los
+  toques entre botones llegan a la app de debajo. Queda mejor con navegación por gestos y el indicador de
+  gestos oculto.
+- **Colores** de fondo y pictogramas, opacidad, alto (o el mismo que el sistema), tamaño de los pictogramas,
+  botones juntos o repartidos y vibración.
+- **Se esconde** en horizontal, en pantalla completa (si desaparece la barra de estado) y, si se quiere,
+  con el teclado. En la pantalla de bloqueo no sale.
+- Conviene poner HyperOS en **navegación con botones** (Ajustes › Pantalla de inicio › Navegación del
+  sistema): con gestos no hay barra que tapar y la nuestra taparía la parte de abajo de las apps.
+- Ajustes en SharedPreferences `barra`.
+
 ## Apariencia
 
 En **Ajustes › Apariencia**: modo claro, oscuro o del sistema; colores del fondo de pantalla (Material You)
@@ -427,6 +453,7 @@ app/src/main/java/com/atajosbotones/app/
 ├── shh/                         Shh (antes Modo silencio): datos, filtros de notificaciones y
 │                                llamadas, mosaico y pantallas (ShhRaiz)
 ├── led/                         LED de colores: reglas, notificaciones «espejo» con luz y PantallaLed
+├── barra/                       Barra de navegación propia: ajustes, pictogramas, ModuloBarra (ventana) y pantalla
 ├── auriculares/                 AirPods: lector del anuncio BLE, escaneo, avisos, ecualizador, widget y pantalla
 ├── tema/                        Tema de la app (TemaApp) y paleta/editor de colores de widgets (de Tesela)
 ├── widget/                      Widget y su pantalla de configuración

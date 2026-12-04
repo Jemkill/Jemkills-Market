@@ -15,10 +15,10 @@ encima sin perder permisos. Workflow: `.github/workflows/atajos-botones-apk.yml`
 detalle; esto es el resumen.
 
 - **Kotlin + Compose**, minSdk 29, target/compile 36. Room (KSP), DataStore.
-- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Shh, LED, Auriculares, Escudo,
+- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Shh, LED, Auriculares, Barra, Escudo,
   Buscador, Permisos, Ajustes. Escudo y Buscador son actividades con Views (sin Compose) que se abren a pantalla completa.
-- **Un único servicio de accesibilidad** (`servicio/ServicioAtajos.kt`): botones de volumen, rutinas y el
-  gesto del Buscador (`buscador/ModuloGesto.kt`). Se unificaron las apps para que la accesibilidad no se
+- **Un único servicio de accesibilidad** (`servicio/ServicioAtajos.kt`): botones de volumen, rutinas, el
+  gesto del Buscador (`buscador/ModuloGesto.kt`) y la barra de navegación (`barra/ModuloBarra.kt`). Se unificaron las apps para que la accesibilidad no se
   revoque.
 - **Vigilante** (`logica/Vigilante.kt`): alarma exacta cada 10 min (también en reposo) que repone la
   notificación fija y, si la accesibilidad se ha parado, la reactiva sola **si la app tiene
@@ -35,6 +35,12 @@ detalle; esto es el resumen.
   con `PendingIntent` → `ReceptorEscaneo`; widget `WidgetAuriculares` dibujado como bitmap (`DibujoAirPods`,
   estilo iOS); avisos (IDs 930_001–930_003); pausa al quitarse uno; ecualizador `DynamicsProcessing`. Opciones
   en SharedPreferences `auriculares`. **Sin probar** en el móvil.
+- **Barra** (`barra/`): barra de navegación propia encima de la del sistema (ventana
+  `TYPE_ACCESSIBILITY_OVERLAY` abajo, `fitInsetsTypes = 0`). Botones configurables (acciones globales),
+  juegos de pictogramas dibujados con código (`Pictogramas`: Clásico, Relleno, Líneas finas, Burbujas, Puntos,
+  Píxel; cada `BotonBarra` puede llevar su propio juego), orden por defecto de Xiaomi (Recientes, Inicio, Atrás),
+  colores, alto; con el fondo al 0 % se usa una ventana por botón para que los toques entre ellos pasen a la app; se esconde en horizontal, pantalla completa (heurística: desaparece la ventana de la
+  barra de estado) y bloqueo. SharedPreferences `barra`. **Sin probar**; pensada para navegación con botones.
 - **Tema** (`tema/`): Ajustes › Apariencia (`TemaApp`: modo, Material You o color propio, negro puro), usado
   por `TemaAtajos`. `Paleta`/`EditorPaleta` vienen de Tesela y los usa el widget de los AirPods.
 - **Escudo** (`escudo/`): bloqueo de anuncios por VPN local solo de DNS.

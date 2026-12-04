@@ -27,6 +27,7 @@ import com.atajosbotones.app.logica.Avisos
 import com.atajosbotones.app.logica.RegistroErrores
 import com.atajosbotones.app.logica.Vigilante
 import com.atajosbotones.app.buscador.ModuloGesto
+import com.atajosbotones.app.barra.ModuloBarra
 import kotlinx.coroutines.CoroutineExceptionHandler
 import com.atajosbotones.app.app
 import com.atajosbotones.app.datos.Disparador
@@ -81,6 +82,9 @@ class ServicioAtajos : AccessibilityService() {
     /** Parte del Buscador (franja de gesto y sustituir la búsqueda del launcher). */
     private var gesto: ModuloGesto? = null
 
+    /** Barra de navegación propia (sección Barra). */
+    private var barra: ModuloBarra? = null
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         audio = getSystemService(AudioManager::class.java)
@@ -91,6 +95,12 @@ class ServicioAtajos : AccessibilityService() {
         instancia = this
         gesto = try {
             ModuloGesto(this).also { it.conectar() }
+        } catch (e: Exception) {
+            RegistroErrores.guardar(this, e, fatal = false)
+            null
+        }
+        barra = try {
+            ModuloBarra(this).also { it.conectar() }
         } catch (e: Exception) {
             RegistroErrores.guardar(this, e, fatal = false)
             null
@@ -231,12 +241,18 @@ class ServicioAtajos : AccessibilityService() {
         } catch (e: Exception) {
             RegistroErrores.guardar(this, e, fatal = false)
         }
+        try {
+            if (event != null) barra?.alEvento(event)
+        } catch (e: Exception) {
+            RegistroErrores.guardar(this, e, fatal = false)
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         try {
             gesto?.alCambiarConfiguracion()
+            barra?.alCambiarConfiguracion()
         } catch (e: Exception) {
             RegistroErrores.guardar(this, e, fatal = false)
         }
@@ -253,6 +269,11 @@ class ServicioAtajos : AccessibilityService() {
         } catch (_: Exception) {
         }
         gesto = null
+        try {
+            barra?.desconectar()
+        } catch (_: Exception) {
+        }
+        barra = null
     }
 
     private fun alCambiarVentana(event: AccessibilityEvent?) {

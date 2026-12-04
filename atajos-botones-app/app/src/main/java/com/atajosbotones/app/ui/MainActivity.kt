@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
@@ -56,6 +57,7 @@ import com.atajosbotones.app.buscador.AjustesActivity
 import com.atajosbotones.app.escudo.EscudoActivity
 import com.atajosbotones.app.auriculares.Auriculares
 import com.atajosbotones.app.auriculares.PantallaAuriculares
+import com.atajosbotones.app.barra.PantallaBarra
 import com.atajosbotones.app.led.PantallaLed
 import com.atajosbotones.app.logica.MotorRutinas
 import com.atajosbotones.app.shh.ui.LocalAbrirMenu
@@ -95,6 +97,7 @@ enum class Seccion(val titulo: String, val icono: ImageVector, val externa: Bool
     SHH("Shh", Icons.Filled.Notifications),
     LED("LED", Icons.Filled.Star),
     AURICULARES("Auriculares", Icons.Filled.Favorite),
+    BARRA("Barra", Icons.AutoMirrored.Filled.ArrowBack),
     ESCUDO("Escudo", Icons.Filled.Lock, externa = true),
     BUSCADOR("Buscador", Icons.Filled.Search, externa = true),
     PERMISOS("Permisos", Icons.Filled.CheckCircle),
@@ -233,6 +236,7 @@ fun AppRaiz(destino: MutableState<String?>) {
                     ) { ShhRaiz(destino) }
                     Seccion.LED -> PantallaLed()
                     Seccion.AURICULARES -> PantallaAuriculares()
+                    Seccion.BARRA -> PantallaBarra()
                     Seccion.PERMISOS -> PantallaPermisos()
                     Seccion.AJUSTES -> PantallaAjustes()
                     // Se abren en su propia pantalla; aquí no se quedan nunca seleccionadas.
