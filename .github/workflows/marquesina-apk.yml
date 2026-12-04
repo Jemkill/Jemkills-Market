@@ -23,6 +23,11 @@ jobs:
         working-directory: marquesina-app
     env:
       APK_NAME: ptus-${{ github.run_number }}.apk
+      # Repositorio público donde se publica el APK para que lo descargue cualquiera (solo releases, sin código).
+      # Necesita el secreto PTUS_PUBLICAR: un token con permiso de escritura de contenido SOLO en ese repositorio.
+      # Si el secreto no existe, este paso se salta y el APK queda solo en este repositorio privado.
+      REPO_PUBLICO: Jemkill/ptus-app
+      TOKEN_PUBLICO: ${{ secrets.PTUS_PUBLICAR }}
     steps:
       - uses: actions/checkout@v5
 
@@ -78,3 +83,28 @@ jobs:
           files: ${{ env.APK_NAME }}
           # La release «Latest» sigue siendo la de Catapult.
           make_latest: false
+
+      - name: Copia con nombre fijo para el repositorio público
+        if: ${{ env.TOKEN_PUBLICO != '' }}
+        run: cp "$GITHUB_WORKSPACE/$APK_NAME" "$GITHUB_WORKSPACE/ptus.apk"
+
+      # Con nombre fijo, este enlace siempre descarga la última versión:
+      # https://github.com/Jemkill/ptus-app/releases/latest/download/ptus.apk
+      - name: Publicar en el repositorio público
+        if: ${{ env.TOKEN_PUBLICO != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.REPO_PUBLICO }}
+          token: ${{ env.TOKEN_PUBLICO }}
+          tag_name: build-${{ github.run_number }}
+          name: P*** TUS (build ${{ github.run_number }})
+          # El repositorio público tiene su propia rama: no se puede apuntar a un commit de este repositorio.
+          target_commitish: main
+          body: |
+            App **no oficial** para los autobuses urbanos de Santander (no tiene relación con el servicio TUS
+            ni con el Ayuntamiento). Datos abiertos de datos.santander.es; mapas © OpenStreetMap.
+
+            **Cómo instalarla:** descarga `ptus.apk` desde el móvil Android y ábrelo. La primera vez Android
+            pide permitir «instalar apps desconocidas» para el navegador o la app de archivos.
+          files: ${{ github.workspace }}/ptus.apk
+          make_latest: true

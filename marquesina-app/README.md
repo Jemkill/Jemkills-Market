@@ -8,6 +8,10 @@ todo sale del portal de **datos abiertos del Ayuntamiento** (`datos.santander.es
 Se compila solo en GitHub Actions (`.github/workflows/marquesina-apk.yml`) → release «P\*\*\* TUS (build N)»,
 archivo `ptus-N.apk`. El nombre visible está en `res/values/strings.xml` (`app_name`).
 
+**Descarga pública**: si existe el secreto `PTUS_PUBLICAR` (token de GitHub con «Contents: read and write» solo en
+el repositorio público `Jemkill/ptus-app`), el workflow publica también allí cada build como `ptus.apk`. Enlace fijo a
+la última versión: https://github.com/Jemkill/ptus-app/releases/latest/download/ptus.apk
+
 ## Qué hace
 
 | Pestaña / pantalla | Qué hay |
