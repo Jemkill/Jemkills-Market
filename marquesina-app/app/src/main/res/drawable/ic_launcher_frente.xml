@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Autobús de frente, blanco, dentro de la zona segura del icono adaptable (108 dp, centro de 66 dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="30" android:translateY="28">
+        <!-- carrocería -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M8,0 L40,0 Q48,0 48,8 L48,42 Q48,46 44,46 L4,46 Q0,46 0,42 L0,8 Q0,0 8,0 Z" />
+        <!-- luna delantera -->
+        <path
+            android:fillColor="#FF00796B"
+            android:pathData="M6,10 L42,10 L42,26 Q42,28 40,28 L8,28 Q6,28 6,26 Z" />
+        <!-- letrero -->
+        <path
+            android:fillColor="#FF00796B"
+            android:pathData="M12,3 L36,3 L36,7 L12,7 Z" />
+        <!-- faros -->
+        <path
+            android:fillColor="#FF00796B"
+            android:pathData="M10,36 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 M38,36 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+        <!-- ruedas -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M4,46 L14,46 L14,52 Q14,54 12,54 L6,54 Q4,54 4,52 Z M34,46 L44,46 L44,52 Q44,54 42,54 L36,54 Q34,54 34,52 Z" />
+    </group>
+</vector>

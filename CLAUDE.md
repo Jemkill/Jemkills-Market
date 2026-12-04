@@ -119,5 +119,12 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   `calladito-N.apk`, paquete `com.catapult.calladito`): Escudo como app independiente. **Compila la carpeta `escudo/` de
   Catapult sin copiarla**, así que `escudo/` no debe importar nada de fuera (lo que necesita pasa por
   `escudo/Enlaces.kt`). Los textos visibles con el nombre salen de `R.string.escudo_nombre`.
+- `marquesina-app/` → app **P\*\*\* TUS** (así la quiere llamar el usuario; nombre en `strings.xml`), paquete
+  `com.catapult.marquesina`, workflow `marquesina-apk.yml`, release «P\*\*\* TUS (build N)», `ptus-N.apk`. App no
+  oficial de los autobuses urbanos de Santander que rehace la oficial (TUS, `es.santander.tusantander`) con datos
+  abiertos de `datos.santander.es`: favoritos y widget Glance con tiempos en directo, cercanas, líneas, buscador,
+  planificador con un transbordo y cuenta atrás de 60 min, saldo de la tarjeta (0,40 € por billete). Sin apartado
+  «Más» (recarga, tarifas, objetos perdidos): el usuario no lo quiere, para eso usa la oficial.
+  Detalles en su README. **Sin probar en el móvil.**
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.

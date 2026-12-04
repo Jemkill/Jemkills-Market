@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">P*** TUS</string>
+    <string name="widget_favoritos">Paradas favoritas</string>
+    <string name="widget_favoritos_descripcion">Tiempos de espera de tus paradas favoritas en directo</string>
+</resources>
