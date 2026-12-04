@@ -20,7 +20,6 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
-import org.osmdroid.views.overlay.TilesOverlay
 
 data class MarcadorMapa(
     val id: String,
@@ -44,7 +43,7 @@ val CENTRO_SANTANDER = 43.4623 to -3.8100
 fun Mapa(
     modifier: Modifier,
     marcadores: List<MarcadorMapa>,
-    oscuro: Boolean,
+    @Suppress("UNUSED_PARAMETER") oscuro: Boolean,
     trazos: List<TrazoMapa> = emptyList(),
     centro: Pair<Double, Double> = CENTRO_SANTANDER,
     zoom: Double = 15.0,
@@ -88,7 +87,8 @@ fun Mapa(
     }
 
     AndroidView(factory = { mapa }, modifier = modifier) { m ->
-        m.overlayManager.tilesOverlay.setColorFilter(if (oscuro) TilesOverlay.INVERT_COLORS else null)
+        // El mapa se ve siempre con sus colores normales, también en modo oscuro (invertido no se leía bien).
+        m.overlayManager.tilesOverlay.setColorFilter(null)
         m.overlays.clear()
         trazos.forEach { t ->
             m.overlays.add(Polyline(m).apply {
