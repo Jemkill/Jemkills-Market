@@ -67,7 +67,8 @@ detalle; esto es el resumen.
   elegir solo «Pantalla de bloqueo». HyperOS puede revertir los temas no oficiales al reiniciar.
   Si funciona, idea pendiente: que «Importar en Catapult» (`ui/ImportarActivity`, que ya sale en «Abrir con»
   para cualquier `.mtz` porque acepta `application/octet-stream`) detecte los `.mtz` y lance esa pantalla.
-- **LED trasero de notificaciones del Redmi 17 5G**: si se activa en Ajustes, también se queda encendido al
+- **LED trasero de notificaciones del Redmi 17 5G** (guía completa paso a paso en `TRASPASO-LED.md`; si el
+  usuario quiere seguir con el LED, empieza por ahí): si se activa en Ajustes, también se queda encendido al
   cargar y HyperOS no deja quitar eso. Una app no puede manejar el LED directamente (sin root), pero con
   `WRITE_SECURE_SETTINGS` Catapult sí puede cambiar el ajuste del sistema que lo enciende. Falta averiguar
   cómo se llama. Con el móvil por ADB, desde PowerShell:
