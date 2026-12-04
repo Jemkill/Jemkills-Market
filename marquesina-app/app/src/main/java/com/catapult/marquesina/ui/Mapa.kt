@@ -13,11 +13,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
@@ -51,10 +53,13 @@ fun Mapa(
     claveEncuadre: Any? = null,
     miPosicion: Pair<Double, Double>? = null,
     alPulsarMarcador: (String) -> Unit = {},
+    /** Toque en el mapa fuera de un marcador (latitud, longitud). null = el mapa no reacciona. */
+    alPulsarMapa: ((Double, Double) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val densidad = context.resources.displayMetrics.density
     val pulsar = rememberUpdatedState(alPulsarMarcador)
+    val pulsarMapa = rememberUpdatedState(alPulsarMapa)
     val estado = remember { object { var clave: Any? = Unit } }
 
     val mapa = remember {
@@ -90,6 +95,16 @@ fun Mapa(
         // El mapa se ve siempre con sus colores normales, también en modo oscuro (invertido no se leía bien).
         m.overlayManager.tilesOverlay.setColorFilter(null)
         m.overlays.clear()
+        // Va el primero: así los marcadores, que se dibujan encima, reciben antes los toques.
+        m.overlays.add(MapEventsOverlay(object : MapEventsReceiver {
+            override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+                val f = pulsarMapa.value ?: return false
+                if (p == null) return false
+                f(p.latitude, p.longitude)
+                return true
+            }
+            override fun longPressHelper(p: GeoPoint?): Boolean = singleTapConfirmedHelper(p)
+        }))
         trazos.forEach { t ->
             m.overlays.add(Polyline(m).apply {
                 setPoints(t.puntos.map { GeoPoint(it.first, it.second) })

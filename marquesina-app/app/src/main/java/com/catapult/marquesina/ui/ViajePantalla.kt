@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.catapult.marquesina.Transbordo
 import com.catapult.marquesina.datos.Ajustes
+import com.catapult.marquesina.datos.DatosRed
 import com.catapult.marquesina.datos.Geo
 import com.catapult.marquesina.datos.Parada
 import com.catapult.marquesina.datos.Planificador
@@ -74,21 +75,52 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Sitio de salida o de llegada: una parada concreta o cualquier punto del mapa. */
+sealed interface Lugar {
+    val lat: Double
+    val lon: Double
+
+    data class EnParada(val parada: Parada) : Lugar {
+        override val lat get() = parada.lat
+        override val lon get() = parada.lon
+    }
+
+    data class EnPunto(override val lat: Double, override val lon: Double) : Lugar
+}
+
+/** Paradas desde (o hasta) las que se puede hacer el viaje para un [Lugar]. */
+private fun paradasDe(red: DatosRed, l: Lugar): List<Planificador.Origen> = when (l) {
+    is Lugar.EnParada -> listOf(Planificador.Origen(l.parada, 0))
+    is Lugar.EnPunto -> Planificador.origenesCerca(red, l.lat, l.lon)
+}
+
+/** «Calle Tal · 123» o «Punto en el mapa · cerca de Calle Tal». */
+private fun textoLugar(red: DatosRed?, l: Lugar): String = when (l) {
+    is Lugar.EnParada -> "${l.parada.nombre} · ${l.parada.numero}"
+    is Lugar.EnPunto -> "Punto en el mapa" + (red?.let { paradaMasCercana(it, l.lat, l.lon) }?.let { " · cerca de ${it.nombre}" } ?: "")
+}
+
+private fun paradaMasCercana(red: DatosRed, lat: Double, lon: Double): Parada? =
+    red.paradas.values.minByOrNull { Geo.metros(lat, lon, it.lat, it.lon) }
+
 /** Origen y destino del planificador; se mantiene al cambiar de pestaña. */
 class EstadoViaje {
     /** null = salir desde donde estoy. */
-    var origen by mutableStateOf<Parada?>(null)
-    var destino by mutableStateOf<Parada?>(null)
+    var origen by mutableStateOf<Lugar?>(null)
+    var destino by mutableStateOf<Lugar?>(null)
     var resultados by mutableStateOf<List<Planificador.Resultado>?>(null)
     var buscando by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
     var pedido by mutableIntStateOf(0)
 
-    fun fijarDestino(p: Parada?) { if (p != null) { destino = p; resultados = null; pedido++ } }
-    fun fijarOrigen(p: Parada?) { origen = p; resultados = null; pedido++ }
-    fun intercambiar() {
+    fun fijarDestino(p: Parada?) { if (p != null) fijarDestino(Lugar.EnParada(p)) }
+    fun fijarOrigen(p: Parada?) { fijarOrigen(p?.let { Lugar.EnParada(it) }) }
+    fun fijarDestino(l: Lugar) { destino = l; resultados = null; pedido++ }
+    fun fijarOrigen(l: Lugar?) { origen = l; resultados = null; pedido++ }
+    /** Cambia salida y destino; si salía de «mi ubicación», ese punto pasa a ser el destino. */
+    fun intercambiar(miPosicion: Pair<Double, Double>?) {
         val d = destino ?: return
-        destino = origen
+        destino = origen ?: miPosicion?.let { Lugar.EnPunto(it.first, it.second) } ?: return
         origen = d
         resultados = null
         pedido++
@@ -105,13 +137,14 @@ fun ViajePantalla(nav: Navegador, viaje: EstadoViaje, ajustes: Ajustes, oscuro: 
     LaunchedEffect(red, viaje.origen, viaje.destino, viaje.pedido, pos != null, ajustes.metrosTransbordo) {
         val datos = red ?: return@LaunchedEffect
         val destino = viaje.destino ?: return@LaunchedEffect
-        val origenes = viaje.origen?.let { listOf(Planificador.Origen(it, 0)) }
+        val origenes = viaje.origen?.let { paradasDe(datos, it) }
             ?: pos?.let { Planificador.origenesCerca(datos, it.first, it.second) }
             ?: run { viaje.error = "Esperando a saber dónde estás… También puedes elegir una parada de salida."; return@LaunchedEffect }
         viaje.buscando = true
         viaje.error = null
+        val destinos = paradasDe(datos, destino)
         val opciones = withContext(Dispatchers.Default) {
-            Planificador.buscar(datos, origenes, destino.numero, ajustes.metrosTransbordo)
+            Planificador.buscar(datos, origenes, destinos, ajustes.metrosTransbordo)
         }
         if (opciones.isEmpty()) {
             viaje.resultados = emptyList()
@@ -130,12 +163,12 @@ fun ViajePantalla(nav: Navegador, viaje: EstadoViaje, ajustes: Ajustes, oscuro: 
         acciones = { IconButton(onClick = { viaje.pedido++ }) { Icon(Icons.Rounded.Refresh, "Actualizar") } },
     ) { m ->
         LazyColumn(m, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { SelectorViaje(viaje, nav, pos, repetir) }
+            item { SelectorViaje(viaje, red, nav, pos, repetir) }
             when {
                 viaje.destino == null -> item {
                     Vacio(
                         Icons.Rounded.Flag, "¿A dónde vas?",
-                        "Elige en el mapa la parada a la que quieres llegar. Te diré qué autobús coger, si hace falta " +
+                        "Elige en el mapa una parada o cualquier punto al que quieras llegar. Te diré qué autobús coger, si hace falta " +
                             "transbordo y si te da tiempo a hacerlo gratis.",
                         boton = "Elegir destino en el mapa", alPulsar = { nav.abrir(Ruta.ElegirParada(true)) },
                     )
@@ -147,8 +180,8 @@ fun ViajePantalla(nav: Navegador, viaje: EstadoViaje, ajustes: Ajustes, oscuro: 
                 viaje.resultados!!.isEmpty() -> item {
                     Vacio(
                         Icons.Rounded.Warning, "Sin combinación",
-                        "No hay ninguna línea, ni con un transbordo, que una esas paradas. Prueba con otra parada " +
-                            "cercana o sube la distancia a pie para transbordar en Ajustes.",
+                        "No hay ninguna línea, ni con un transbordo, que una esos sitios. Prueba con otro punto " +
+                            "cercano o sube la distancia a pie para transbordar en Ajustes.",
                     )
                 }
                 else -> {
@@ -171,23 +204,23 @@ fun ViajePantalla(nav: Navegador, viaje: EstadoViaje, ajustes: Ajustes, oscuro: 
 }
 
 @Composable
-private fun SelectorViaje(viaje: EstadoViaje, nav: Navegador, pos: Pair<Double, Double>?, repetir: () -> Unit) {
+private fun SelectorViaje(viaje: EstadoViaje, red: DatosRed?, nav: Navegador, pos: Pair<Double, Double>?, repetir: () -> Unit) {
     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 FilaLugar(
                     Icons.Rounded.TripOrigin, "Desde",
-                    viaje.origen?.let { "${it.nombre} · ${it.numero}" } ?: if (pos != null) "Mi ubicación" else "Mi ubicación (buscando…)",
+                    viaje.origen?.let { textoLugar(red, it) } ?: if (pos != null) "Mi ubicación" else "Mi ubicación (buscando…)",
                     alPulsar = { nav.abrir(Ruta.ElegirParada(false)) },
                     accion = if (viaje.origen != null) ({ viaje.fijarOrigen(null); repetir() }) else null,
                 )
                 FilaLugar(
                     Icons.Rounded.Flag, "Hasta",
-                    viaje.destino?.let { "${it.nombre} · ${it.numero}" } ?: "Elige la parada en el mapa",
+                    viaje.destino?.let { textoLugar(red, it) } ?: "Elige el destino en el mapa",
                     alPulsar = { nav.abrir(Ruta.ElegirParada(true)) },
                 )
             }
-            IconButton(onClick = { viaje.intercambiar() }, enabled = viaje.destino != null) {
+            IconButton(onClick = { viaje.intercambiar(pos) }, enabled = viaje.destino != null) {
                 Icon(Icons.Rounded.SwapVert, "Intercambiar")
             }
         }
@@ -273,7 +306,7 @@ private fun TarjetaResultado(r: Planificador.Resultado, ahora: Long, ajustes: Aj
                             " · dirección ${capitalizar(o.tramo1.recorrido.destino)}",
                         alPulsar = { nav.abrir(Ruta.Parada(o.tramo1.subida.numero)) },
                     )
-                    Paso(
+                    if (o.tramo2 != null) Paso(
                         Icons.Rounded.TripOrigin,
                         "Bájate en ${o.tramo1.bajada.nombre}",
                         "${o.tramo1.paradas} paradas · ≈ ${o.tramo1.viajeMs / 60_000 + 1} min",
@@ -293,8 +326,17 @@ private fun TarjetaResultado(r: Planificador.Resultado, ahora: Long, ajustes: Aj
                             alPulsar = { nav.abrir(Ruta.Parada(t2.subida.numero)) },
                         )
                         Paso(Icons.Rounded.Flag, "Bájate en ${t2.bajada.nombre}",
-                            "${t2.paradas} paradas · ≈ ${t2.viajeMs / 60_000 + 1} min" + (r.llegada?.let { " · llegada ≈ ${hora(it)}" } ?: ""))
-                    } ?: Paso(Icons.Rounded.Flag, "Has llegado", r.llegada?.let { "Llegada ≈ ${hora(it)}" } ?: "")
+                            "${t2.paradas} paradas · ≈ ${t2.viajeMs / 60_000 + 1} min" + (r.llegada?.takeIf { o.caminarFinal == 0 }?.let { " · llegada ≈ ${hora(it)}" } ?: ""))
+                    } ?: Paso(
+                        if (o.caminarFinal > 0) Icons.Rounded.TripOrigin else Icons.Rounded.Flag,
+                        if (o.caminarFinal > 0) "Bájate en ${o.tramo1.bajada.nombre}" else "Has llegado",
+                        if (o.caminarFinal > 0) "${o.tramo1.paradas} paradas · ≈ ${o.tramo1.viajeMs / 60_000 + 1} min"
+                        else r.llegada?.let { "Llegada ≈ ${hora(it)}" } ?: "",
+                    )
+                    if (o.caminarFinal > 0) {
+                        Paso(Icons.Rounded.Flag, "Camina ${Geo.textoDistancia(o.caminarFinal.toDouble())} hasta tu destino",
+                            r.llegada?.let { "Llegada ≈ ${hora(it)}" } ?: "")
+                    }
 
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -386,37 +428,41 @@ fun AvisoTransbordo() {
     }
 }
 
-/** Mapa a pantalla completa para elegir la parada de origen o de destino. */
+/** Mapa a pantalla completa para elegir la salida o el destino: una parada o cualquier punto. */
 @Composable
 fun ElegirParadaPantalla(paraDestino: Boolean, nav: Navegador, viaje: EstadoViaje, oscuro: Boolean) {
     val red by Repositorio.datos.collectAsStateWithLifecycle()
     val (pos, _, _) = rememberPosicion()
-    var elegida by remember { mutableStateOf<Parada?>(null) }
+    var elegido by remember { mutableStateOf<Lugar?>(null) }
     var texto by remember { mutableStateOf("") }
     val datos = red
     val acento = MaterialTheme.colorScheme.primary
     val resaltado = MaterialTheme.colorScheme.tertiary
+    val chincheta = MaterialTheme.colorScheme.error
 
     Pantalla(if (paraDestino) "Elige el destino" else "Elige la salida", nav = nav, grande = false,
-        subtitulo = "Toca una parada en el mapa") { m ->
+        subtitulo = "Toca una parada o cualquier punto del mapa") { m ->
         if (datos == null) { Cargando(m); return@Pantalla }
         val filtradas = remember(datos, texto) {
             if (texto.isBlank()) datos.paradas.values.toList() else buscarParadas(datos.paradas.values, texto, 500)
         }
+        val paradaElegida = (elegido as? Lugar.EnParada)?.parada
+        val punto = elegido as? Lugar.EnPunto
         Box(m) {
             Mapa(
                 Modifier.fillMaxSize(),
                 marcadores = filtradas.map {
-                    val sel = it.numero == elegida?.numero
+                    val sel = it.numero == paradaElegida?.numero
                     MarcadorMapa("${it.numero}", it.lat, it.lon, it.nombre, if (sel) resaltado else acento, if (sel) 22 else 13)
-                },
+                } + listOfNotNull(punto?.let { MarcadorMapa("punto", it.lat, it.lon, "Punto elegido", chincheta, 22) }),
                 oscuro = oscuro,
                 centro = (if (paraDestino) viaje.destino else viaje.origen)?.let { it.lat to it.lon } ?: pos ?: CENTRO_SANTANDER,
                 zoom = 16.0,
                 encuadre = if (texto.isNotBlank() && filtradas.size in 1..60) filtradas.map { it.lat to it.lon } else emptyList(),
                 claveEncuadre = if (texto.isNotBlank() && filtradas.size in 1..60) texto else (pos != null),
                 miPosicion = pos,
-                alPulsarMarcador = { id -> elegida = datos.paradas[id.toInt()] },
+                alPulsarMarcador = { id -> id.toIntOrNull()?.let { datos.paradas[it] }?.let { elegido = Lugar.EnParada(it) } },
+                alPulsarMapa = { lat, lon -> elegido = Lugar.EnPunto(lat, lon) },
             )
             // Buscador sobre el mapa.
             Surface(
@@ -439,7 +485,7 @@ fun ElegirParadaPantalla(paraDestino: Boolean, nav: Navegador, viaje: EstadoViaj
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            elegida?.let { p ->
+            elegido?.let { l ->
                 Surface(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
                     shape = RoundedCornerShape(28.dp),
@@ -447,21 +493,42 @@ fun ElegirParadaPantalla(paraDestino: Boolean, nav: Navegador, viaje: EstadoViaj
                     shadowElevation = 6.dp,
                 ) {
                     Column(Modifier.padding(18.dp)) {
-                        Text(p.nombre, style = MaterialTheme.typography.titleLarge)
-                        Text("Parada ${p.numero}" + (p.sentido.takeIf { it.isNotBlank() }?.let { " · hacia $it" } ?: "") +
-                            (pos?.let { " · a ${Geo.textoDistancia(Geo.metros(it.first, it.second, p.lat, p.lon))}" } ?: ""),
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        val lineas = datos.lineasPorParada[p.numero].orEmpty()
-                        if (lineas.isNotEmpty()) {
-                            Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { lineas.take(8).forEach { InsigniaLinea(it) } }
+                        val distancia = pos?.let { " · a ${Geo.textoDistancia(Geo.metros(it.first, it.second, l.lat, l.lon))} de ti" } ?: ""
+                        when (l) {
+                            is Lugar.EnParada -> {
+                                val p = l.parada
+                                Text(p.nombre, style = MaterialTheme.typography.titleLarge)
+                                Text("Parada ${p.numero}" + (p.sentido.takeIf { it.isNotBlank() }?.let { " · hacia $it" } ?: "") + distancia,
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val lineas = datos.lineasPorParada[p.numero].orEmpty()
+                                if (lineas.isNotEmpty()) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { lineas.take(8).forEach { InsigniaLinea(it) } }
+                                }
+                            }
+                            is Lugar.EnPunto -> {
+                                val cerca = paradaMasCercana(datos, l.lat, l.lon)
+                                Text("Punto en el mapa", style = MaterialTheme.typography.titleLarge)
+                                Text(
+                                    (cerca?.let { "Parada más cercana: ${it.nombre}, a ${Geo.textoDistancia(Geo.metros(l.lat, l.lon, it.lat, it.lon))}" }
+                                        ?: "") + distancia,
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    if (paraDestino) "Se tienen en cuenta las paradas de alrededor y el último tramo a pie."
+                                    else "Se tienen en cuenta las paradas de alrededor y lo que tienes que andar hasta ellas.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
                         }
                         Spacer(Modifier.height(12.dp))
                         Button(onClick = {
-                            if (paraDestino) viaje.fijarDestino(p) else viaje.fijarOrigen(p)
+                            if (paraDestino) viaje.fijarDestino(l) else viaje.fijarOrigen(l)
                             nav.volver()
                         }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (paraDestino) "Ir hasta esta parada" else "Salir desde esta parada")
+                            val que = if (l is Lugar.EnParada) "esta parada" else "este punto"
+                            Text(if (paraDestino) "Ir hasta $que" else "Salir desde $que")
                         }
                     }
                 }

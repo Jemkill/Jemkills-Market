@@ -37,12 +37,16 @@ object Planificador {
         /** Metros a pie entre las dos paradas del transbordo (0 si es la misma). */
         val caminarTransbordo: Int = 0,
         val tramo2: Tramo? = null,
+        /** Metros a pie desde la última parada hasta el destino (0 si el destino es una parada). */
+        val caminarFinal: Int = 0,
     ) {
         val directa get() = tramo2 == null
         val estimadoMs: Long
             get() = (caminarInicio / VELOCIDAD_PIE * 1000).toLong() + tramo1.viajeMs +
-                (tramo2?.let { (caminarTransbordo / VELOCIDAD_PIE * 1000).toLong() + it.viajeMs + 5 * MINUTO } ?: 0L)
-        val clave get() = "${tramo1.linea}>${tramo1.subida.numero}>${tramo2?.linea}>${tramo2?.subida?.numero}"
+                (tramo2?.let { (caminarTransbordo / VELOCIDAD_PIE * 1000).toLong() + it.viajeMs + 5 * MINUTO } ?: 0L) +
+                pieMs(caminarFinal)
+        val bajadaFinal get() = (tramo2 ?: tramo1).bajada
+        val clave get() = "${tramo1.linea}>${tramo1.subida.numero}>${tramo2?.linea}>${tramo2?.subida?.numero}>${bajadaFinal.numero}"
     }
 
     /** Opción con tiempos reales. Las horas son milisegundos absolutos; null = no hay estimación todavía. */
@@ -58,9 +62,12 @@ object Planificador {
         val orden: Long get() = llegada ?: (System.currentTimeMillis() + opcion.estimadoMs + 60 * MINUTO)
     }
 
+    /** Parada de salida o de llegada, con lo que hay que andar desde/hasta el punto real. */
     data class Origen(val parada: Parada, val metrosAPie: Int)
 
-    /** Paradas de salida: la elegida, o las que haya a menos de [radio] metros de la posición. */
+    private fun pieMs(metros: Int): Long = (metros / VELOCIDAD_PIE * 1000).toLong()
+
+    /** Paradas a menos de [radio] metros de un punto (para salir o para llegar); si no hay, la más cercana. */
     fun origenesCerca(red: DatosRed, lat: Double, lon: Double, radio: Int = 450, maximo: Int = 6): List<Origen> =
         red.paradas.values
             .map { Origen(it, Geo.metros(lat, lon, it.lat, it.lon).toInt()) }
@@ -74,13 +81,20 @@ object Planificador {
             }
 
     /** Rutas posibles sin mirar los tiempos reales, de la más rápida a la más lenta (máximo [maximo]). */
-    fun buscar(red: DatosRed, origenes: List<Origen>, destino: Int, metrosTransbordo: Int, maximo: Int = 8): List<Opcion> {
+    fun buscar(red: DatosRed, origenes: List<Origen>, destinos: List<Origen>, metrosTransbordo: Int, maximo: Int = 8): List<Opcion> {
         // Dónde aparece cada parada en cada recorrido.
         val apariciones = HashMap<Int, MutableList<Pair<Recorrido, Int>>>()
         red.recorridos.forEach { r -> r.paradas.forEachIndexed { i, p -> apariciones.getOrPut(p.numero) { mutableListOf() }.add(r to i) } }
 
+        // Metros a pie desde cada parada de llegada hasta el destino real.
+        val aPieFinal = destinos.associate { it.parada.numero to it.metrosAPie }
+
+        /** La parada de llegada de [r] después de [desde] que deja antes en el destino (autobús + andar), o -1. */
         fun indiceDestino(r: Recorrido, desde: Int): Int =
-            (desde + 1 until r.paradas.size).firstOrNull { r.paradas[it].numero == destino } ?: -1
+            (desde + 1 until r.paradas.size)
+                .filter { r.paradas[it].numero in aPieFinal }
+                .minByOrNull { (r.paradas[it].metros - r.paradas[desde].metros) / VELOCIDAD_BUS + aPieFinal.getValue(r.paradas[it].numero) / VELOCIDAD_PIE }
+                ?: -1
 
         // Paradas cercanas a cada parada, para cambiar andando (se calculan solo las que se piden).
         val cercanas = HashMap<Int, List<Pair<Int, Int>>>()
@@ -110,7 +124,8 @@ object Planificador {
                 val jd = indiceDestino(r1, i)
                 if (jd > 0) {
                     lineasDirectas += r1.linea
-                    proponer(Opcion(origen.metrosAPie, Tramo(r1, subida, r1.paradas[jd], jd - i)))
+                    proponer(Opcion(origen.metrosAPie, Tramo(r1, subida, r1.paradas[jd], jd - i),
+                        caminarFinal = aPieFinal.getValue(r1.paradas[jd].numero)))
                     continue
                 }
                 for (k in i + 1 until r1.paradas.size) {
@@ -126,6 +141,7 @@ object Planificador {
                                     tramo1 = Tramo(r1, subida, bajada, k - i),
                                     caminarTransbordo = metros,
                                     tramo2 = Tramo(r2, r2.paradas[j], r2.paradas[d], d - j),
+                                    caminarFinal = aPieFinal.getValue(r2.paradas[d].numero),
                                 )
                             )
                         }
@@ -158,7 +174,7 @@ object Planificador {
             val salida1 = siguiente(o.tramo1.subida.numero, o.tramo1.linea, enParada)
             val t2 = o.tramo2
             if (t2 == null) {
-                Resultado(o, salida1, null, null, salida1?.plus(o.tramo1.viajeMs), null)
+                Resultado(o, salida1, null, null, salida1?.plus(o.tramo1.viajeMs + pieMs(o.caminarFinal)), null)
             } else {
                 val enCambio = salida1?.plus(o.tramo1.viajeMs)?.plus((o.caminarTransbordo / VELOCIDAD_PIE * 1000).toLong())
                 val salida2 = enCambio?.let { siguiente(t2.subida.numero, t2.linea, it) }
@@ -167,7 +183,7 @@ object Planificador {
                     salida1 = salida1,
                     llegadaTransbordo = enCambio,
                     salida2 = salida2,
-                    llegada = salida2?.plus(t2.viajeMs),
+                    llegada = salida2?.plus(t2.viajeMs + pieMs(o.caminarFinal)),
                     transbordoGratis = if (salida1 != null && salida2 != null) salida2 - salida1 <= minutosGratis * MINUTO else null,
                 )
             }
