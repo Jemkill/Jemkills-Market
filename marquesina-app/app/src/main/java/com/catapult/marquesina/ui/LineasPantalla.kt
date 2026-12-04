@@ -82,6 +82,7 @@ fun LineasPantalla(nav: Navegador, modifier: Modifier) {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun LineaPantalla(etiqueta: String, nav: Navegador, oscuro: Boolean) {
     val red by Repositorio.datos.collectAsStateWithLifecycle()

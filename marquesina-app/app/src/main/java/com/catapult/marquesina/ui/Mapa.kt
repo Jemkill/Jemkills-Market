@@ -88,7 +88,7 @@ fun Mapa(
     }
 
     AndroidView(factory = { mapa }, modifier = modifier) { m ->
-        m.overlayManager.tilesOverlay.setColorFilter(if (oscuro) TilesOverlay.INVERTED_COLORS else null)
+        m.overlayManager.tilesOverlay.setColorFilter(if (oscuro) TilesOverlay.INVERT_COLORS else null)
         m.overlays.clear()
         trazos.forEach { t ->
             m.overlays.add(Polyline(m).apply {
