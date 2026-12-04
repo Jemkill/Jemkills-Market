@@ -8,4 +8,6 @@
     <string name="tile_3">Atajo 3</string>
     <string name="widget_nombre">Atajo</string>
     <string name="widget_descripcion">Un botón que ejecuta uno de tus atajos</string>
+    <string name="widget_auriculares_nombre">Batería AirPods</string>
+    <string name="widget_auriculares_descripcion">Batería de cada AirPod y del estuche, como en el iPhone</string>
 </resources>

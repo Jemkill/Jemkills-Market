@@ -313,6 +313,37 @@ Pensado para el LED RGB trasero del Redmi 17 5G. **Sin probar todavía en el mó
 Límites: si HyperOS ignora el color que piden las apps y aplica su propia paleta, no hay forma de
 evitarlo sin root. La «luz de notificación» tiene que estar activada en los ajustes del móvil.
 
+## Auriculares (AirPods)
+
+Para usar unos AirPods (probado el diseño con AirPods Pro 2) en Android. **Sin probar todavía en el móvil.**
+
+- **Batería** de cada auricular y del estuche, en pasos del 10 %, con carga (⚡) y si están puestos. Sale del
+  anuncio Bluetooth LE que los AirPods emiten siempre (tipo «proximity pairing» de Apple, fabricante
+  `0x004C`, formato descifrado por OpenPods / CAPod). No hace falta emparejarlos de nuevo.
+- **Escaneo en segundo plano** con `PendingIntent` y filtro por hardware: el chip Bluetooth despierta a la app
+  solo cuando ve ese anuncio. Bajo consumo en reposo; modo equilibrado con los AirPods conectados. Para no leer
+  los de otra persona se exige buena cobertura y se prefiere el más cercano.
+- **Widget «Batería AirPods»** al estilo del de iOS: tarjeta redondeada con tres anillos (izquierdo, derecho y
+  estuche), verde al cargar y rojo al 20 % o menos. Colores editables con el editor de Tesela (temas rápidos,
+  fondo, texto, color de los anillos y opacidad).
+- **Ventana al abrir el estuche** cerca del móvil (notificación emergente con la imagen del widget),
+  **notificación** con la batería mientras están conectados y **aviso de batería baja**.
+- **Pausa al quitarse un auricular** (y sigue si te lo vuelves a poner en menos de 5 minutos).
+- **Ecualizador** de 10 bandas con preajustes, con `DynamicsProcessing`, solo con los AirPods conectados. Se
+  aplica a la sesión global (todo el sonido) si el sistema lo permite y a las sesiones que anuncian los
+  reproductores.
+- Permiso nuevo: **Dispositivos cercanos** (`BLUETOOTH_SCAN` con `neverForLocation`).
+
+No se puede sin root: cambiar cancelación de ruido / modo ambiente, renombrarlos o cambiar gestos (protocolo
+privado AAP sobre L2CAP, que Android no deja abrir).
+
+## Apariencia
+
+En **Ajustes › Apariencia**: modo claro, oscuro o del sistema; colores del fondo de pantalla (Material You)
+o un **color principal propio** (muestras, matiz/saturación/brillo o `#RRGGBB`), del que salen todos los
+demás; y **negro puro** en modo oscuro. Afecta a todas las pantallas Compose (Escudo y el Buscador tienen
+las suyas). Código en `tema/` (`TemaApp`, y `Paleta`/`EditorPaleta` traídos de Tesela para los widgets).
+
 ## Instalación
 
 1. Descarga el APK de la última *Release* del repositorio, o del *artifact* de la ejecución de
@@ -396,6 +427,8 @@ app/src/main/java/com/atajosbotones/app/
 ├── shh/                         Shh (antes Modo silencio): datos, filtros de notificaciones y
 │                                llamadas, mosaico y pantallas (ShhRaiz)
 ├── led/                         LED de colores: reglas, notificaciones «espejo» con luz y PantallaLed
+├── auriculares/                 AirPods: lector del anuncio BLE, escaneo, avisos, ecualizador, widget y pantalla
+├── tema/                        Tema de la app (TemaApp) y paleta/editor de colores de widgets (de Tesela)
 ├── widget/                      Widget y su pantalla de configuración
 └── ui/                          MainActivity con el menú lateral y pantallas Compose: atajos, rutinas, editor de pasos,
                                  permisos, ajustes, EjecutarActivity (pide el desbloqueo

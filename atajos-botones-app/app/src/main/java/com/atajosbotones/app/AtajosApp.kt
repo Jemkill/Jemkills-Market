@@ -11,6 +11,7 @@ import com.atajosbotones.app.logica.RegistroErrores
 import com.atajosbotones.app.logica.Vigilante
 import com.atajosbotones.app.buscador.ErroresBuscador
 import com.atajosbotones.app.escudo.Enlaces
+import com.atajosbotones.app.auriculares.Auriculares
 import com.atajosbotones.app.led.Led
 import com.atajosbotones.app.shh.Shh
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -37,6 +38,7 @@ class AtajosApp : Application() {
         ErroresBuscador.instalar(this)
         Shh.iniciar(this)
         Led.iniciar(this)
+        Auriculares.iniciar(this)
         Avisos.crearCanales(this)
         Vigilante.programar(this)
         // Con Escudo encendido, su VPN revisa cada 30 s que la accesibilidad siga funcionando.

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.atajosbotones.app.buscador.AjustesActivity
 import com.atajosbotones.app.escudo.EscudoActivity
+import com.atajosbotones.app.auriculares.Auriculares
+import com.atajosbotones.app.auriculares.PantallaAuriculares
 import com.atajosbotones.app.led.PantallaLed
 import com.atajosbotones.app.logica.MotorRutinas
 import com.atajosbotones.app.shh.ui.LocalAbrirMenu
@@ -91,6 +94,7 @@ enum class Seccion(val titulo: String, val icono: ImageVector, val externa: Bool
     RUTINAS("Rutinas", Icons.Filled.Refresh),
     SHH("Shh", Icons.Filled.Notifications),
     LED("LED", Icons.Filled.Star),
+    AURICULARES("Auriculares", Icons.Filled.Favorite),
     ESCUDO("Escudo", Icons.Filled.Lock, externa = true),
     BUSCADOR("Buscador", Icons.Filled.Search, externa = true),
     PERMISOS("Permisos", Icons.Filled.CheckCircle),
@@ -131,6 +135,12 @@ fun AppRaiz(destino: MutableState<String?>) {
                 editando = SIN_EDITOR
                 editandoRutina = SIN_EDITOR
                 seccion = Seccion.AJUSTES
+                destino.value = null
+            }
+            Auriculares.DESTINO -> {
+                editando = SIN_EDITOR
+                editandoRutina = SIN_EDITOR
+                seccion = Seccion.AURICULARES
                 destino.value = null
             }
             ShhDestinos.INICIO -> {
@@ -222,6 +232,7 @@ fun AppRaiz(destino: MutableState<String?>) {
                         LocalAbrirMenu provides { alcance.launch { menu.open() } },
                     ) { ShhRaiz(destino) }
                     Seccion.LED -> PantallaLed()
+                    Seccion.AURICULARES -> PantallaAuriculares()
                     Seccion.PERMISOS -> PantallaPermisos()
                     Seccion.AJUSTES -> PantallaAjustes()
                     // Se abren en su propia pantalla; aquí no se quedan nunca seleccionadas.

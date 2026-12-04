@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_auriculares_descripcion"
+    android:initialLayout="@layout/widget_auriculares"
+    android:minWidth="180dp"
+    android:minHeight="80dp"
+    android:previewImage="@drawable/vista_widget_auriculares"
+    android:previewLayout="@layout/widget_auriculares"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

@@ -15,8 +15,8 @@ encima sin perder permisos. Workflow: `.github/workflows/atajos-botones-apk.yml`
 detalle; esto es el resumen.
 
 - **Kotlin + Compose**, minSdk 29, target/compile 36. Room (KSP), DataStore.
-- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Shh, LED, Escudo, Buscador,
-  Permisos, Ajustes. Escudo y Buscador son actividades con Views (sin Compose) que se abren a pantalla completa.
+- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Shh, LED, Auriculares, Escudo,
+  Buscador, Permisos, Ajustes. Escudo y Buscador son actividades con Views (sin Compose) que se abren a pantalla completa.
 - **Un único servicio de accesibilidad** (`servicio/ServicioAtajos.kt`): botones de volumen, rutinas y el
   gesto del Buscador (`buscador/ModuloGesto.kt`). Se unificaron las apps para que la accesibilidad no se
   revoque.
@@ -31,6 +31,12 @@ detalle; esto es el resumen.
   notificaciones le llegan del lector de Shh (`FiltroNotificacionesService` llama a `Led.alPublicar/alQuitar`).
   Opción de apagar el LED al cargar escribiendo un ajuste del sistema (receptor de carga registrado en
   `Led.iniciar`). DataStore `led_ajustes`. **Sin probar**: falta ver si HyperOS respeta el color de las apps.
+- **Auriculares** (`auriculares/`): AirPods. Batería por el anuncio BLE de Apple (`LectorAnuncio`), escaneo
+  con `PendingIntent` → `ReceptorEscaneo`; widget `WidgetAuriculares` dibujado como bitmap (`DibujoAirPods`,
+  estilo iOS); avisos (IDs 930_001–930_003); pausa al quitarse uno; ecualizador `DynamicsProcessing`. Opciones
+  en SharedPreferences `auriculares`. **Sin probar** en el móvil.
+- **Tema** (`tema/`): Ajustes › Apariencia (`TemaApp`: modo, Material You o color propio, negro puro), usado
+  por `TemaAtajos`. `Paleta`/`EditorPaleta` vienen de Tesela y los usa el widget de los AirPods.
 - **Escudo** (`escudo/`): bloqueo de anuncios por VPN local solo de DNS.
 - **Buscador** (`buscador/`): estilo Spotlight, sin sugerencias al abrir; en el mejor resultado de una app,
   «Abrir» y «Abrir en Ajustes»; pulsación larga → «Añadir a la pantalla de inicio» / «Desinstalar».

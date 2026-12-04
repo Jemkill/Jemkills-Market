@@ -17,6 +17,10 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import com.atajosbotones.app.tema.AjustesTema
+import com.atajosbotones.app.tema.TarjetaApariencia
+import com.atajosbotones.app.tema.TemaApp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +68,9 @@ fun PantallaAjustes() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val tema by remember { TemaApp.ajustes(contexto) }.collectAsState()
+        TarjetaApariencia(contexto, tema ?: AjustesTema())
+
         FilaInterruptor(
             "Pausar todos los atajos",
             "Los botones de volumen vuelven a funcionar como siempre.",

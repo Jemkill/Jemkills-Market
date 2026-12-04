@@ -21,6 +21,9 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import com.atajosbotones.app.tema.AjustesTema
+import com.atajosbotones.app.tema.TemaApp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -33,16 +36,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
+/** Tema de todas las pantallas Compose: el que se elige en Ajustes › Apariencia ([TemaApp]). */
 @Composable
 fun TemaAtajos(contenido: @Composable () -> Unit) {
     val oscuro = isSystemInDarkTheme()
     val contexto = LocalContext.current
-    val colores = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (oscuro) dynamicDarkColorScheme(contexto) else dynamicLightColorScheme(contexto)
-        oscuro -> darkColorScheme(primary = Color(0xFF9FA8DA))
-        else -> lightColorScheme(primary = Color(0xFF303F9F))
-    }
+    val flujo = remember { TemaApp.ajustes(contexto) }
+    val ajustes by flujo.collectAsState()
+    val colores = TemaApp.esquema(contexto, ajustes ?: AjustesTema(), oscuro)
     MaterialTheme(colorScheme = colores, content = contenido)
 }
 
