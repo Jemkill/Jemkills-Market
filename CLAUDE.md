@@ -41,6 +41,10 @@ detalle; esto es el resumen.
 
 ## Pendiente / siguiente paso
 
+**Todo lo que hay que hacer por ADB en el móvil está reunido en `TRASPASO-ADB.md`** (permiso de Catapult,
+LED, bloatware con instrucciones para preguntar al usuario app por app, y tema). Si el usuario viene a hacer
+cosas por ADB, empieza por ahí.
+
 - **Conceder el permiso por ADB** en el móvil (Xiaomi / HyperOS) para que la accesibilidad se reactive sola:
   1. Opciones de desarrollador → «Depuración USB» y **«Depuración USB (ajustes de seguridad)»** (en Xiaomi es
      imprescindible; pide cuenta Xiaomi).
