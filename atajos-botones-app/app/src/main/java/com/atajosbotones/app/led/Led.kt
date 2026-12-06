@@ -335,9 +335,19 @@ object Led {
         // HyperOS enseña la luz de un aviso unos 3 s y luego vuelve a la de carga mientras la tira siga activa:
         // cargando, solo se activa al publicar el espejo y se apaga a los pocos segundos ([apagarTrasDestello]).
         ModoTrasero.NOTIFICACIONES ->
-            if (cargando(contexto) && !conEspejo) ModoTrasero.APAGADO.valor
-            else ModoTrasero.TODO.valor
+            if (conEspejo) {
+                destelloHasta = SystemClock.elapsedRealtime() + DESTELLO_MS - 200
+                ModoTrasero.TODO.valor
+            } else if (cargando(contexto) && SystemClock.elapsedRealtime() >= destelloHasta) {
+                ModoTrasero.APAGADO.valor
+            } else {
+                ModoTrasero.TODO.valor
+            }
     }
+
+    /** Hasta cuándo dura el destello de un aviso (el observador del ajuste no debe apagarlo antes). */
+    @Volatile
+    private var destelloHasta = 0L
 
     private const val DESTELLO_MS = 4_000L
     private const val TOKEN_DESTELLO = "led_destello"
