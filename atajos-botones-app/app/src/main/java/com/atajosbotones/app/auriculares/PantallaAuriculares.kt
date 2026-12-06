@@ -209,6 +209,12 @@ fun PantallaAuriculares() {
             d.ultimoCrudo?.let {
                 Text(it, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
             }
+            if (d.ultimosApple.isNotEmpty()) {
+                TextoSecundario("Últimos anuncios de Apple (los más cercanos primero):")
+                d.ultimosApple.forEach {
+                    Text(it, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
     }
 }

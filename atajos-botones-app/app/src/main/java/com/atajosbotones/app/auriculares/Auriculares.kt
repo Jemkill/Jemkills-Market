@@ -69,6 +69,7 @@ object Auriculares {
         val ultimoRssi: Int? = null,
         val ultimoCrudo: String? = null,
         val hora: Long = 0,
+        val ultimosApple: List<String> = emptyList(),
     )
 
     private val _diagnostico = MutableStateFlow(Diagnostico())
@@ -197,8 +198,15 @@ object Auriculares {
             val datos = r.scanRecord?.getManufacturerSpecificData(0x004C) ?: return@mapNotNull null
             LectorAnuncio.leer(datos, r.rssi, ahora)?.let { it to datos }
         }
+        // Los anuncios de Apple más cercanos, en crudo, para ver qué mandan si no se reconocen.
+        val crudos = resultados.sortedByDescending { it.rssi }.mapNotNull { r ->
+            r.scanRecord?.getManufacturerSpecificData(0x004C)?.let { b ->
+                "${r.rssi} dBm: " + b.joinToString(" ") { "%02X".format(it) }
+            }
+        }
         _diagnostico.value = _diagnostico.value.let { d ->
             d.copy(
+                ultimosApple = (crudos + d.ultimosApple).distinct().take(5),
                 anunciosApple = d.anunciosApple + resultados.size,
                 anunciosAirPods = d.anunciosAirPods + leidos.size,
                 ultimoRssi = leidos.maxOfOrNull { it.first.rssi } ?: d.ultimoRssi,

@@ -54,7 +54,22 @@ object LectorAnuncio {
         0x201F to "AirPods Max (USB‑C)",
     )
 
-    fun leer(d: ByteArray, rssi: Int, hora: Long): EstadoAirPods? {
+    /**
+     * Los datos de Apple son una lista de mensajes [tipo][longitud][contenido]; los AirPods conectados pueden
+     * mandar otro antes del de proximidad (0x07), así que se busca en cualquier posición.
+     */
+    fun leer(datos: ByteArray, rssi: Int, hora: Long): EstadoAirPods? {
+        var i = 0
+        while (i + 1 < datos.size) {
+            val tipo = datos[i].toInt() and 0xFF
+            val largo = datos[i + 1].toInt() and 0xFF
+            if (tipo == 0x07) return leerProximidad(datos.copyOfRange(i, datos.size), rssi, hora)
+            i += 2 + largo
+        }
+        return null
+    }
+
+    private fun leerProximidad(d: ByteArray, rssi: Int, hora: Long): EstadoAirPods? {
         if (d.size < 8 || d[0] != 0x07.toByte()) return null
         val id = ((d[4].toInt() and 0xFF) shl 8) or (d[3].toInt() and 0xFF)
         if (id shr 8 != 0x20) return null
