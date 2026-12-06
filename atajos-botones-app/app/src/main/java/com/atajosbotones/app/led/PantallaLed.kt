@@ -505,7 +505,7 @@ private fun DialogoColor(titulo: String, inicial: Int, alGuardar: (Int) -> Unit,
                 Text("Intensidad")
                 Slider(brillo, { brillo = it; texto = Led.hex(android.graphics.Color.HSVToColor(floatArrayOf(tono, saturacion, it))) }, valueRange = 0.15f..1f)
                 TextButton(onClick = {
-                    aviso = if (Led.probar(contexto, color)) "Apaga la pantalla: el LED debería verse así durante un minuto."
+                    aviso = if (Led.probar(contexto, color)) "El LED trasero se enciende así unos segundos (HyperOS lo muestra una vez por aviso)."
                     else "No se pudo: Catapult necesita permiso para notificaciones."
                 }) { Text("Probar en el LED") }
                 aviso?.let { TextoSecundario(it) }

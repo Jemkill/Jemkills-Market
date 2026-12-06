@@ -202,6 +202,7 @@ object Led {
             NotificationManagerCompat.from(contexto).notify(sbn.key, ID_ESPEJO, b.build())
         } catch (_: Exception) {
         }
+        apagarTrasDestello(contexto)
     }
 
     private fun quitarEspejo(contexto: Context, clave: String) {
@@ -245,6 +246,7 @@ object Led {
         reponerTrasero(contexto, conEspejo = true)
         return try {
             NotificationManagerCompat.from(contexto).notify(ETIQUETA_PRUEBA, ID_PRUEBA, n)
+            apagarTrasDestello(contexto)
             // La prueba caduca sola (sin aviso): luego se deja todo como estaba.
             val app = contexto.applicationContext
             principal.removeCallbacksAndMessages(ETIQUETA_PRUEBA)
@@ -330,9 +332,20 @@ object Led {
     private fun valorAhora(contexto: Context, modo: ModoTrasero, conEspejo: Boolean, excluir: String?): String = when (modo) {
         ModoTrasero.APAGADO -> ModoTrasero.APAGADO.valor
         ModoTrasero.TODO -> ModoTrasero.TODO.valor
+        // HyperOS enseña la luz de un aviso unos 3 s y luego vuelve a la de carga mientras la tira siga activa:
+        // cargando, solo se activa al publicar el espejo y se apaga a los pocos segundos ([apagarTrasDestello]).
         ModoTrasero.NOTIFICACIONES ->
-            if (cargando(contexto) && !conEspejo && !hayEspejos(contexto, excluir)) ModoTrasero.APAGADO.valor
+            if (cargando(contexto) && !conEspejo) ModoTrasero.APAGADO.valor
             else ModoTrasero.TODO.valor
+    }
+
+    private const val DESTELLO_MS = 4_000L
+    private const val TOKEN_DESTELLO = "led_destello"
+
+    private fun apagarTrasDestello(contexto: Context) {
+        val app = contexto.applicationContext
+        principal.removeCallbacksAndMessages(TOKEN_DESTELLO)
+        principal.postAtTime({ reponerTrasero(app) }, TOKEN_DESTELLO, SystemClock.uptimeMillis() + DESTELLO_MS)
     }
 
     /**
