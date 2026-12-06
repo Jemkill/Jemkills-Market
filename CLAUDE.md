@@ -31,10 +31,10 @@ detalle; esto es el resumen.
   notificaciones le llegan del lector de Shh (`FiltroNotificacionesService` llama a `Led.alPublicar/alQuitar`).
   Opción de apagar el LED al cargar escribiendo un ajuste del sistema (receptor de carga registrado en
   `Led.iniciar`). DataStore `led_ajustes`. **Sin probar**: falta ver si HyperOS respeta el color de las apps.
-- **Auriculares** (`auriculares/`): AirPods. Batería por el anuncio BLE de Apple (`LectorAnuncio`), escaneo
-  con `PendingIntent` → `ReceptorEscaneo`; widget `WidgetAuriculares` dibujado como bitmap (`DibujoAirPods`,
-  estilo iOS); avisos (IDs 930_001–930_003); pausa al quitarse uno; ecualizador `DynamicsProcessing`. Opciones
-  en SharedPreferences `auriculares`. **Sin probar** en el móvil.
+- **Auriculares** (`auriculares/`): **solo el ecualizador** `DynamicsProcessing` con los AirPods conectados.
+  Opciones en SharedPreferences `auriculares`. La batería, el widget, los avisos y la pausa al quitarse uno se
+  **quitaron** (2026-12-06): probado en el móvil, los AirPods Pro del usuario no mandan el anuncio BLE `0x07`
+  a Android ni la batería por HFP. Detalles en el README.
 - **Barra** (`barra/`): barra de navegación propia encima de la del sistema (ventana
   `TYPE_ACCESSIBILITY_OVERLAY` abajo, `fitInsetsTypes = 0`). Botones configurables (acciones globales),
   juegos de pictogramas dibujados con código (`Pictogramas`: Clásico, Relleno, Líneas finas, Burbujas, Puntos,

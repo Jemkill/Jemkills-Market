@@ -322,27 +322,22 @@ evitarlo sin root. La «luz de notificación» tiene que estar activada en los a
 
 ## Auriculares (AirPods)
 
-Para usar unos AirPods (probado el diseño con AirPods Pro 2) en Android. **Sin probar todavía en el móvil.**
+Solo queda el **ecualizador** de 10 bandas con preajustes, con `DynamicsProcessing`, mientras los AirPods
+están conectados. Se aplica a la sesión global (todo el sonido) si el sistema lo permite y a las sesiones que
+anuncian los reproductores.
 
-- **Batería** de cada auricular y del estuche, en pasos del 10 %, con carga (⚡) y si están puestos. Sale del
-  anuncio Bluetooth LE que los AirPods emiten siempre (tipo «proximity pairing» de Apple, fabricante
-  `0x004C`, formato descifrado por OpenPods / CAPod). No hace falta emparejarlos de nuevo.
-- **Escaneo en segundo plano** con `PendingIntent` y filtro por hardware: el chip Bluetooth despierta a la app
-  solo cuando ve ese anuncio. Bajo consumo en reposo; modo equilibrado con los AirPods conectados. Para no leer
-  los de otra persona se exige buena cobertura y se prefiere el más cercano.
-- **Widget «Batería AirPods»** al estilo del de iOS: tarjeta redondeada con tres anillos (izquierdo, derecho y
-  estuche), verde al cargar y rojo al 20 % o menos. Colores editables con el editor de Tesela (temas rápidos,
-  fondo, texto, color de los anillos y opacidad).
-- **Ventana al abrir el estuche** cerca del móvil (notificación emergente con la imagen del widget),
-  **notificación** con la batería mientras están conectados y **aviso de batería baja**.
-- **Pausa al quitarse un auricular** (y sigue si te lo vuelves a poner en menos de 5 minutos).
-- **Ecualizador** de 10 bandas con preajustes, con `DynamicsProcessing`, solo con los AirPods conectados. Se
-  aplica a la sesión global (todo el sonido) si el sistema lo permite y a las sesiones que anuncian los
-  reproductores.
-- Permiso nuevo: **Dispositivos cercanos** (`BLUETOOTH_SCAN` con `neverForLocation`).
+**Quitado (2026-12-06)**: batería por el anuncio Bluetooth LE de Apple (proximity pairing, tipo `0x07`),
+widget «Batería AirPods», ventana al abrir el estuche, notificación y aviso de batería baja, y pausa al
+quitarse un auricular. Probado en el Redmi 17 5G con AirPods Pro: con un filtro solo por fabricante `0x004C`
+llegaban anuncios de Apple (de «Buscar» y AirPlay, lejanos), pero **ningún mensaje `0x07` de los AirPods**, ni
+puestos ni con el estuche abierto al lado; y la batería tampoco llega por HFP (Ajustes no la muestra). La pausa
+dependía del mismo anuncio (sensores de oreja). Si algún día se retoma: el código está en el historial de git
+(commits «Auriculares: …» hasta la build 23, con una tarjeta de diagnóstico de los anuncios en crudo). Ojo: en
+ese móvil el filtro por hardware con datos y máscara (`[0x07]`/`[0xFF]`) daba 0 resultados; hay que filtrar
+solo por fabricante. Se quitó también el permiso `BLUETOOTH_SCAN`.
 
-No se puede sin root: cambiar cancelación de ruido / modo ambiente, renombrarlos o cambiar gestos (protocolo
-privado AAP sobre L2CAP, que Android no deja abrir).
+No se puede sin root: batería y sensores de oreja con estos AirPods, cambiar cancelación de ruido / modo
+ambiente, renombrarlos o cambiar gestos (protocolo privado AAP sobre L2CAP, que Android no deja abrir).
 
 ## Barra de navegación
 
@@ -461,7 +456,7 @@ app/src/main/java/com/atajosbotones/app/
 │                                llamadas, mosaico y pantallas (ShhRaiz)
 ├── led/                         LED de colores: reglas, notificaciones «espejo» con luz y PantallaLed
 ├── barra/                       Barra de navegación propia: ajustes, pictogramas, ModuloBarra (ventana) y pantalla
-├── auriculares/                 AirPods: lector del anuncio BLE, escaneo, avisos, ecualizador, widget y pantalla
+├── auriculares/                 AirPods: ecualizador y pantalla
 ├── tema/                        Tema de la app (TemaApp) y paleta/editor de colores de widgets (de Tesela)
 ├── widget/                      Widget y su pantalla de configuración
 └── ui/                          MainActivity con el menú lateral y pantallas Compose: atajos, rutinas, editor de pasos,

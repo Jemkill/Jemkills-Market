@@ -42,11 +42,6 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <!-- Auriculares: leer el anuncio Bluetooth de los AirPods (batería). No se usa para ubicar. -->
-    <uses-permission
-        android:name="android.permission.BLUETOOTH_SCAN"
-        android:usesPermissionFlags="neverForLocation"
-        tools:targetApi="s" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <!-- Auriculares: ecualizador. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -230,22 +225,6 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
-
-        <!-- Auriculares: resultados del escaneo Bluetooth en segundo plano y widget de batería. -->
-        <receiver
-            android:name=".auriculares.ReceptorEscaneo"
-            android:exported="false" />
-        <receiver
-            android:name=".auriculares.WidgetAuriculares"
-            android:exported="true"
-            android:label="@string/widget_auriculares_nombre">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_auriculares" />
-        </receiver>
 
         <!-- Rutinas: cargador y Bluetooth (Android los entrega con la app cerrada). -->
         <receiver
