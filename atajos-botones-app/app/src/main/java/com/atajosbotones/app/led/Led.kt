@@ -349,7 +349,8 @@ object Led {
     @Volatile
     private var destelloHasta = 0L
 
-    private const val DESTELLO_MS = 4_000L
+    // El aviso se enciende ~0,3 s después de activar la tira y dura 3 s; después saldría la luz de carga.
+    private const val DESTELLO_MS = 3_400L
     private const val TOKEN_DESTELLO = "led_destello"
 
     private fun apagarTrasDestello(contexto: Context) {
