@@ -348,7 +348,7 @@ class EscudoVpn : VpnService() {
         val bloq = Registro.bloqueadas.get()
         val texto = if (bucle == null) "Arrancando…" else "$bloq bloqueados desde que se activó"
         return Notification.Builder(this, CANAL)
-            .setSmallIcon(R.drawable.ic_escudo_aviso)
+            .setSmallIcon(iconoAviso())
             .setContentTitle("Bloqueando anuncios")
             .setContentText(texto)
             .setContentIntent(abrirApp())
@@ -358,6 +358,20 @@ class EscudoVpn : VpnService() {
             .setCategory(Notification.CATEGORY_SERVICE)
             .addAction(Notification.Action.Builder(null, "Pausar", pausar).build())
             .build()
+    }
+
+    /**
+     * `ic_escudo_aviso` es un alias (en Catapult apunta a `ic_catapulta`, en Calladito a `ic_escudo`), pero
+     * tiene su propio identificador. Android 16 agrupa solas las notificaciones de una app y, si los iconos
+     * de las agrupadas tienen identificadores distintos, pone uno genérico en la barra de estado. Por eso se
+     * usa el identificador del dibujo al que apunta el alias, el mismo que el resto de avisos.
+     */
+    private fun iconoAviso(): Int {
+        val v = android.util.TypedValue()
+        return runCatching {
+            resources.getValue(R.drawable.ic_escudo_aviso, v, true)
+            v.resourceId.takeIf { it != 0 }
+        }.getOrNull() ?: R.drawable.ic_escudo_aviso
     }
 
     private fun enPrimerPlano() {
