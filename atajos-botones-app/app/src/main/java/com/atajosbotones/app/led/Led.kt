@@ -194,6 +194,10 @@ object Led {
             .setAutoCancel(true)
         // Al tocarla se abre lo mismo que con la original (el chat, la llamada…).
         sbn.notification?.contentIntent?.let { b.setContentIntent(it) }
+        // HyperOS ignora el color del canal: usa el suyo para todas las apps. Se pone el de la regla justo antes,
+        // y el LED encendido (aunque esté cargando) para que el sistema no descarte la luz.
+        ponerColorTrasero(contexto, regla.color)
+        reponerTrasero(contexto, conEspejo = true)
         try {
             NotificationManagerCompat.from(contexto).notify(sbn.key, ID_ESPEJO, b.build())
         } catch (_: Exception) {
@@ -201,11 +205,25 @@ object Led {
     }
 
     private fun quitarEspejo(contexto: Context, clave: String) {
+        val habia = nm(contexto)?.activeNotifications?.any { it.id == ID_ESPEJO && it.tag == clave } == true
         try {
             nm(contexto)?.cancel(clave, ID_ESPEJO)
         } catch (_: Exception) {
         }
+        if (habia) alTerminarEspejo(contexto, excluir = clave)
     }
+
+    /** Sin espejos: vuelve el color de siempre y, si está cargando en «Solo notificaciones», se apaga. */
+    private fun alTerminarEspejo(contexto: Context, excluir: String? = null) {
+        if (hayEspejos(contexto, excluir)) return
+        ajustes.colorBase?.let { ponerColorTrasero(contexto, it) }
+        reponerTrasero(contexto, excluir = excluir)
+    }
+
+    private fun hayEspejos(contexto: Context, excluir: String? = null): Boolean =
+        nm(contexto)?.activeNotifications?.any {
+            (it.id == ID_ESPEJO && it.tag != excluir) || (it.id == ID_PRUEBA && excluir != ETIQUETA_PRUEBA)
+        } == true
 
     private fun quitarTodos(contexto: Context) {
         nm(contexto)?.activeNotifications?.filter { it.id == ID_ESPEJO }?.forEach { quitarEspejo(contexto, it.tag ?: return@forEach) }
@@ -223,13 +241,21 @@ object Led {
             .setAutoCancel(true)
             .setTimeoutAfter(60_000)
             .build()
+        ponerColorTrasero(contexto, color)
+        reponerTrasero(contexto, conEspejo = true)
         return try {
             NotificationManagerCompat.from(contexto).notify(ETIQUETA_PRUEBA, ID_PRUEBA, n)
+            // La prueba caduca sola (sin aviso): luego se deja todo como estaba.
+            val app = contexto.applicationContext
+            principal.removeCallbacksAndMessages(ETIQUETA_PRUEBA)
+            principal.postAtTime({ alTerminarEspejo(app, excluir = ETIQUETA_PRUEBA) }, ETIQUETA_PRUEBA, SystemClock.uptimeMillis() + 61_000)
             true
         } catch (_: Exception) {
             false
         }
     }
+
+    private val principal = Handler(Looper.getMainLooper())
 
     // ---------------------------------------------------------------- Canales (uno por color)
 
@@ -284,17 +310,49 @@ object Led {
     }
 
     /**
-     * Si está activado «Mantener», vuelve a poner el modo elegido cuando otro lo cambia (el interruptor de
-     * Ajustes solo sabe poner 0 o 2). No hace nada si «Apagar el LED al cargar» usa este mismo ajuste, para
-     * que no se peleen.
+     * Color que HyperOS usa para la luz de notificaciones de cualquier app (no hace caso del color del canal).
+     * Formato «#RRGGBB»; averiguado en HyperLightsService (miui-services.jar).
      */
-    fun reponerTrasero(contexto: Context, a: AjustesLed = ajustes) {
-        val modo = a.modoTrasero ?: return
-        if (!a.mantenerTrasero) return
+    const val CLAVE_COLOR_TRASERO = "back_strap_app_notification_color"
+
+    fun ponerColorTrasero(contexto: Context, color: Int): Boolean =
+        escribir(contexto, AjusteSistema(TablaAjuste.GLOBAL, CLAVE_COLOR_TRASERO, "", ""), hex(color))
+
+    fun leerColorTrasero(contexto: Context): Int? =
+        leer(contexto, TablaAjuste.GLOBAL, CLAVE_COLOR_TRASERO)?.let { runCatching { android.graphics.Color.parseColor(it.trim()) }.getOrNull() }
+
+    /**
+     * Modo que toca ahora. HyperOS enciende la luz de carga en cuanto la tira está activa (1 o 2) y el móvil
+     * carga con la pantalla apagada, y no hay ajuste para quitarla. Así que en «Solo notificaciones», mientras
+     * carga, se apaga la tira (0) y solo se enciende mientras haya un aviso con color propio.
+     */
+    private fun modoAhora(contexto: Context, modo: ModoTrasero, conEspejo: Boolean, excluir: String?): ModoTrasero =
+        if (modo == ModoTrasero.NOTIFICACIONES && cargando(contexto) && !conEspejo && !hayEspejos(contexto, excluir)) {
+            ModoTrasero.APAGADO
+        } else {
+            modo
+        }
+
+    /**
+     * Pone el modo que toca: el elegido o, en «Solo notificaciones» y cargando, apagado (ver [modoAhora]).
+     * Con «Mantener» también lo vuelve a poner cuando otro lo cambia (el interruptor de Ajustes solo sabe
+     * poner 0 o 2). No hace nada si «Apagar el LED al cargar» usa este mismo ajuste, para que no se peleen.
+     */
+    fun reponerTrasero(
+        contexto: Context,
+        a: AjustesLed = ajustes,
+        conEspejo: Boolean = false,
+        excluir: String? = null,
+    ) {
+        val elegido = a.modoTrasero ?: return
+        if (!a.mantenerTrasero && elegido != ModoTrasero.NOTIFICACIONES) return
         if (a.apagarAlCargar && a.ajuste?.clave == CLAVE_TRASERO) return
         if (!puedeEscribirAjustes(contexto)) return
+        val modo = modoAhora(contexto, elegido, conEspejo, excluir)
         val actual = leerTrasero(contexto)
         if (actual == modo) return
+        // Sin «Mantener» solo se toca el ajuste si está en uno de los dos estados que pone Catapult.
+        if (!a.mantenerTrasero && actual != null && actual != ModoTrasero.NOTIFICACIONES && actual != ModoTrasero.APAGADO) return
         // Si no se puede leer, no se reescribe justo después de nuestra propia escritura (evita un bucle).
         if (actual == null && SystemClock.elapsedRealtime() - ultimaEscrituraTrasero < 3_000) return
         ponerTrasero(contexto, modo)
@@ -311,6 +369,7 @@ object Led {
 
     fun alCargador(contexto: Context, enchufado: Boolean) {
         val a = ajustes
+        reponerTrasero(contexto, a)
         val ajuste = a.ajuste ?: return
         if (!a.apagarAlCargar) return
         escribir(contexto, ajuste, if (enchufado) ajuste.valorApagado else ajuste.valorEncendido)

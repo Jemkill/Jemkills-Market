@@ -3,6 +3,7 @@ package com.atajosbotones.app.led
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -50,7 +51,11 @@ data class AjusteSistema(
  */
 enum class ModoTrasero(val valor: String, val etiqueta: String, val descripcion: String) {
     APAGADO("0", "Apagado", "El LED no se enciende nunca."),
-    NOTIFICACIONES("1", "Solo notificaciones", "Avisa de las notificaciones pero no se enciende al cargar."),
+    NOTIFICACIONES(
+        "1",
+        "Solo notificaciones",
+        "No se enciende al cargar: mientras carga, Catapult lo apaga y solo lo enciende para los avisos con color propio.",
+    ),
     TODO("2", "Notificaciones y carga", "Como el interruptor de Ajustes: también se enciende mientras carga."),
     ;
 
@@ -68,6 +73,8 @@ data class AjustesLed(
     val modoTrasero: ModoTrasero? = null,
     /** Si alguien (el interruptor de Ajustes, HyperOS) cambia el modo, Catapult lo vuelve a poner. */
     val mantenerTrasero: Boolean = false,
+    /** Color del LED trasero para los avisos sin regla (HyperOS usa uno solo para todas las apps); null = no tocarlo. */
+    val colorBase: Int? = null,
 )
 
 class LedPrefs(contexto: Context) {
@@ -80,6 +87,7 @@ class LedPrefs(contexto: Context) {
         val AJUSTE = stringPreferencesKey("ajuste_sistema")
         val MODO_TRASERO = stringPreferencesKey("modo_trasero")
         val MANTENER_TRASERO = booleanPreferencesKey("mantener_trasero")
+        val COLOR_BASE = intPreferencesKey("color_base")
     }
 
     val datos: Flow<AjustesLed> = almacen.data.map { p ->
@@ -90,8 +98,11 @@ class LedPrefs(contexto: Context) {
             ajuste = p[Claves.AJUSTE]?.let(::leerAjuste),
             modoTrasero = ModoTrasero.entries.firstOrNull { it.name == p[Claves.MODO_TRASERO] },
             mantenerTrasero = p[Claves.MANTENER_TRASERO] ?: false,
+            colorBase = p[Claves.COLOR_BASE],
         )
     }
+
+    suspend fun guardarColorBase(color: Int) = almacen.edit { it[Claves.COLOR_BASE] = color }
 
     suspend fun guardarModoTrasero(modo: ModoTrasero) = almacen.edit { it[Claves.MODO_TRASERO] = modo.name }
 

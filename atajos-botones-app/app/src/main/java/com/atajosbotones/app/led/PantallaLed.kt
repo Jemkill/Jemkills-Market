@@ -170,8 +170,11 @@ fun PantallaLed() {
         Tarjeta("A tener en cuenta") {
             TextoSecundario("• El LED solo se enciende con la pantalla apagada.")
             TextoSecundario(
-                "• Si HyperOS ignora el color de las apps y usa los suyos, aquí no se puede hacer nada: " +
-                    "pruébalo con «Probar en el LED» al elegir un color.",
+                "• HyperOS no hace caso del color de cada app: Catapult cambia su color de notificaciones justo " +
+                    "antes de cada aviso con regla y luego vuelve al de «Color de los demás avisos».",
+            )
+            TextoSecundario(
+                "• Mientras carga en «Solo notificaciones», solo se encienden los avisos con color propio.",
             )
             TextoSecundario(
                 "• El LED trasero tiene que estar en «Solo notificaciones» o «Notificaciones y carga» (arriba), " +
@@ -224,11 +227,13 @@ private fun TarjetaTrasero(a: AjustesLed, puedeEscribir: Boolean, prefs: LedPref
     // Se vuelve a leer al volver a la pantalla y tras cada cambio.
     var lecturas by remember { mutableIntStateOf(0) }
     val actual = remember(alVolver, lecturas) { Led.leerTrasero(contexto) }
+    var elegirColor by remember { mutableStateOf(false) }
 
     Tarjeta("LED trasero") {
         TextoSecundario(
-            "El interruptor de los ajustes del móvil solo deja el LED apagado o encendido también al cargar. " +
-                "HyperOS tiene un tercer modo escondido: avisar de las notificaciones sin encenderse al cargar.",
+            "El interruptor de los ajustes del móvil solo deja el LED apagado o encendido. HyperOS enciende la " +
+                "luz de carga siempre que el LED está activo, así que en «Solo notificaciones» Catapult lo apaga " +
+                "mientras carga y lo enciende solo para los avisos con color propio.",
         )
         if (!puedeEscribir) {
             Text("Falta el permiso especial que se da por ADB:", color = MaterialTheme.colorScheme.error)
@@ -283,7 +288,41 @@ private fun TarjetaTrasero(a: AjustesLed, puedeEscribir: Boolean, prefs: LedPref
                 "actualización), Catapult vuelve a dejarlo en el modo elegido. Para apagarlo de verdad, elige " +
                 "«Apagado» aquí.",
         )
+        HorizontalDivider()
+        val colorSistema = remember(alVolver, lecturas) { Led.leerColorTrasero(contexto) }
+        val colorBase = a.colorBase ?: colorSistema
+        Row(
+            Modifier.fillMaxWidth().clickable(enabled = puedeEscribir) { elegirColor = true }.padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (colorBase != null) Circulo(colorBase, 28)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Color de los demás avisos", style = MaterialTheme.typography.bodyLarge)
+                TextoSecundario(
+                    (colorBase?.let { Led.hex(it) + " · " } ?: "") +
+                        "HyperOS usa un único color para las notificaciones de todas las apps. Las de los contactos " +
+                        "y apps de «Colores» (abajo) se ven con el suyo.",
+                )
+            }
+        }
         resultado?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    }
+
+    if (elegirColor) {
+        DialogoColor(
+            titulo = "Demás avisos",
+            inicial = a.colorBase ?: Led.leerColorTrasero(contexto) ?: 0xFF00FF0A.toInt(),
+            alGuardar = { color ->
+                ambito.launch {
+                    prefs.guardarColorBase(color)
+                    resultado = if (Led.ponerColorTrasero(contexto, color)) null else "Android no ha dejado cambiar el color."
+                    lecturas++
+                }
+                elegirColor = false
+            },
+            alCerrar = { elegirColor = false },
+        )
     }
 }
 
