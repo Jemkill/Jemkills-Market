@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.atajosbotones.app.tema.EditorPaleta
@@ -196,6 +197,18 @@ fun PantallaAuriculares() {
                     "privado de Apple que Android no deja abrir sin root. Se sigue haciendo con la pulsación larga.",
             )
             TextoSecundario("La batería llega en pasos del 10 %, como la manda el propio auricular.")
+        }
+
+        val d by Auriculares.diagnostico.collectAsStateWithLifecycle()
+        Tarjeta("Diagnóstico") {
+            TextoSecundario(
+                "Anuncios de Apple recibidos: ${d.anunciosApple} · de AirPods: ${d.anunciosAirPods}" +
+                    (d.ultimoRssi?.let { " · cobertura $it dBm" } ?: ""),
+            )
+            TextoSecundario(if (d.hora == 0L) "Todavía no ha llegado ninguno de AirPods." else "Último: ${hace(d.hora)}.")
+            d.ultimoCrudo?.let {
+                Text(it, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

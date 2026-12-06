@@ -75,8 +75,9 @@ object LectorAnuncio {
             cargaIzquierdo = carga and (if (invertido) 0b10 else 0b01) != 0,
             cargaDerecho = carga and (if (invertido) 0b01 else 0b10) != 0,
             cargaEstuche = carga and 0b100 != 0,
-            orejaIzquierdo = oreja and (if (invertido) 0b0010 else 0b1000) != 0,
-            orejaDerecho = oreja and (if (invertido) 0b1000 else 0b0010) != 0,
+            // Bit 0x02 = el principal está en la oreja, 0x08 = el otro (como la batería: nibble bajo = principal).
+            orejaIzquierdo = oreja and (if (invertido) 0b1000 else 0b0010) != 0,
+            orejaDerecho = oreja and (if (invertido) 0b0010 else 0b1000) != 0,
             rssi = rssi,
             hora = hora,
         )

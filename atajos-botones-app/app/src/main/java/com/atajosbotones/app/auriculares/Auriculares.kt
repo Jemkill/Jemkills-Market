@@ -51,7 +51,8 @@ object Auriculares {
     private const val ID_BATERIA = 930_003
 
     /** Cobertura mínima para aceptar un anuncio (para no leer los AirPods de otra persona). */
-    private const val RSSI_CONECTADOS = -72
+    // Con el móvil en el bolsillo los AirPods puestos llegan a -75/-80: -72 descartaba casi todo.
+    private const val RSSI_CONECTADOS = -85
     private const val RSSI_SUELTOS = -58
     private const val RSSI_ESTUCHE = -55
 
@@ -60,6 +61,18 @@ object Auriculares {
 
     private val _conectados = MutableStateFlow(false)
     val conectadosFlujo: StateFlow<Boolean> get() = _conectados
+
+    /** Para la tarjeta «Diagnóstico»: cuántos anuncios llegan y el último en crudo. */
+    data class Diagnostico(
+        val anunciosApple: Int = 0,
+        val anunciosAirPods: Int = 0,
+        val ultimoRssi: Int? = null,
+        val ultimoCrudo: String? = null,
+        val hora: Long = 0,
+    )
+
+    private val _diagnostico = MutableStateFlow(Diagnostico())
+    val diagnostico: StateFlow<Diagnostico> get() = _diagnostico
 
     private var iniciado = false
     private var modoEscaneo = -1
@@ -149,8 +162,11 @@ object Auriculares {
             escaner.stopScan(pendienteEscaneo(c))
         } catch (_: Exception) {
         }
+        // Solo por fabricante (Apple), sin datos: en el Redmi 17 5G el filtro por hardware con datos y máscara
+        // ([0x07]) no dejaba pasar ningún anuncio (0 resultados en `dumpsys bluetooth_manager`). El tipo 0x07
+        // se comprueba después en [LectorAnuncio].
         val filtro = ScanFilter.Builder()
-            .setManufacturerData(0x004C, byteArrayOf(0x07), byteArrayOf(0xFF.toByte()))
+            .setManufacturerData(0x004C, byteArrayOf())
             .build()
         val ajustes = ScanSettings.Builder()
             .setScanMode(modo)
@@ -177,10 +193,20 @@ object Auriculares {
     fun alEscanear(c: Context, resultados: List<ScanResult>) {
         val conectados = _conectados.value
         val ahora = System.currentTimeMillis()
-        val mejor = resultados.mapNotNull { r ->
+        val leidos = resultados.mapNotNull { r ->
             val datos = r.scanRecord?.getManufacturerSpecificData(0x004C) ?: return@mapNotNull null
-            LectorAnuncio.leer(datos, r.rssi, ahora)
-        }.maxByOrNull { it.rssi } ?: return
+            LectorAnuncio.leer(datos, r.rssi, ahora)?.let { it to datos }
+        }
+        _diagnostico.value = _diagnostico.value.let { d ->
+            d.copy(
+                anunciosApple = d.anunciosApple + resultados.size,
+                anunciosAirPods = d.anunciosAirPods + leidos.size,
+                ultimoRssi = leidos.maxOfOrNull { it.first.rssi } ?: d.ultimoRssi,
+                ultimoCrudo = leidos.maxByOrNull { it.first.rssi }?.second?.joinToString(" ") { "%02X".format(it) } ?: d.ultimoCrudo,
+                hora = if (leidos.isEmpty()) d.hora else ahora,
+            )
+        }
+        val mejor = leidos.map { it.first }.maxByOrNull { it.rssi } ?: return
 
         val umbral = if (conectados) RSSI_CONECTADOS else RSSI_SUELTOS
         if (mejor.rssi < umbral) return
