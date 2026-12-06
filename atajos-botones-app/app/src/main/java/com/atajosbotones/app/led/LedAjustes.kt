@@ -43,11 +43,31 @@ data class AjusteSistema(
     val valorApagado: String,
 )
 
+/**
+ * Modos del LED trasero del Redmi 17 5G (HyperOS 3). Se guardan en `global settings_strip_light_enable`;
+ * averiguado por ADB comparando los ajustes con la luz apagada y encendida. El interruptor de Ajustes solo
+ * pone 0 o 2: el 1 (notificaciones sin luz de carga) no sale en el menú del móvil, pero el sistema lo respeta.
+ */
+enum class ModoTrasero(val valor: String, val etiqueta: String, val descripcion: String) {
+    APAGADO("0", "Apagado", "El LED no se enciende nunca."),
+    NOTIFICACIONES("1", "Solo notificaciones", "Avisa de las notificaciones pero no se enciende al cargar."),
+    TODO("2", "Notificaciones y carga", "Como el interruptor de Ajustes: también se enciende mientras carga."),
+    ;
+
+    companion object {
+        fun deValor(valor: String?) = entries.firstOrNull { it.valor == valor?.trim() }
+    }
+}
+
 data class AjustesLed(
     val activo: Boolean = false,
     val reglas: List<ReglaLed> = emptyList(),
     val apagarAlCargar: Boolean = false,
     val ajuste: AjusteSistema? = null,
+    /** Modo elegido para el LED trasero; null si Catapult no lo ha tocado nunca. */
+    val modoTrasero: ModoTrasero? = null,
+    /** Si alguien (el interruptor de Ajustes, HyperOS) cambia el modo, Catapult lo vuelve a poner. */
+    val mantenerTrasero: Boolean = false,
 )
 
 class LedPrefs(contexto: Context) {
@@ -58,6 +78,8 @@ class LedPrefs(contexto: Context) {
         val REGLAS = stringPreferencesKey("reglas")
         val CARGA = booleanPreferencesKey("apagar_al_cargar")
         val AJUSTE = stringPreferencesKey("ajuste_sistema")
+        val MODO_TRASERO = stringPreferencesKey("modo_trasero")
+        val MANTENER_TRASERO = booleanPreferencesKey("mantener_trasero")
     }
 
     val datos: Flow<AjustesLed> = almacen.data.map { p ->
@@ -66,8 +88,14 @@ class LedPrefs(contexto: Context) {
             reglas = p[Claves.REGLAS]?.let(::leerReglas).orEmpty(),
             apagarAlCargar = p[Claves.CARGA] ?: false,
             ajuste = p[Claves.AJUSTE]?.let(::leerAjuste),
+            modoTrasero = ModoTrasero.entries.firstOrNull { it.name == p[Claves.MODO_TRASERO] },
+            mantenerTrasero = p[Claves.MANTENER_TRASERO] ?: false,
         )
     }
+
+    suspend fun guardarModoTrasero(modo: ModoTrasero) = almacen.edit { it[Claves.MODO_TRASERO] = modo.name }
+
+    suspend fun mantenerTrasero(si: Boolean) = almacen.edit { it[Claves.MANTENER_TRASERO] = si }
 
     suspend fun activar(si: Boolean) = almacen.edit { it[Claves.ACTIVO] = si }
 

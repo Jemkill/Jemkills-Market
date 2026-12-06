@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -106,6 +108,8 @@ fun PantallaLed() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        TarjetaTrasero(a, puedeEscribir, prefs, alVolver)
+
         Tarjeta("LED de colores") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Usar colores propios", Modifier.weight(1f))
@@ -169,7 +173,10 @@ fun PantallaLed() {
                 "• Si HyperOS ignora el color de las apps y usa los suyos, aquí no se puede hacer nada: " +
                     "pruébalo con «Probar en el LED» al elegir un color.",
             )
-            TextoSecundario("• La «luz de notificación» tiene que estar activada en los ajustes del móvil.")
+            TextoSecundario(
+                "• El LED trasero tiene que estar en «Solo notificaciones» o «Notificaciones y carga» (arriba), " +
+                    "o la «luz de notificación» activada en los ajustes del móvil.",
+            )
             TextoSecundario(
                 "• Cada color crea un canal de notificaciones («LED de colores» en los ajustes de Catapult); " +
                     "si silencias uno, ese color deja de encenderse.",
@@ -210,6 +217,77 @@ fun PantallaLed() {
 }
 
 @Composable
+private fun TarjetaTrasero(a: AjustesLed, puedeEscribir: Boolean, prefs: LedPrefs, alVolver: Int) {
+    val contexto = LocalContext.current
+    val ambito = rememberCoroutineScope()
+    var resultado by remember { mutableStateOf<String?>(null) }
+    // Se vuelve a leer al volver a la pantalla y tras cada cambio.
+    var lecturas by remember { mutableIntStateOf(0) }
+    val actual = remember(alVolver, lecturas) { Led.leerTrasero(contexto) }
+
+    Tarjeta("LED trasero") {
+        TextoSecundario(
+            "El interruptor de los ajustes del móvil solo deja el LED apagado o encendido también al cargar. " +
+                "HyperOS tiene un tercer modo escondido: avisar de las notificaciones sin encenderse al cargar.",
+        )
+        if (!puedeEscribir) {
+            Text("Falta el permiso especial que se da por ADB:", color = MaterialTheme.colorScheme.error)
+            Text(
+                "adb shell pm grant ${contexto.packageName} android.permission.WRITE_SECURE_SETTINGS",
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        ModoTrasero.entries.forEach { m ->
+            Row(
+                Modifier.fillMaxWidth().clickable(enabled = puedeEscribir) {
+                    ambito.launch {
+                        prefs.guardarModoTrasero(m)
+                        resultado = if (Led.ponerTrasero(contexto, m)) null else "Android no ha dejado cambiarlo."
+                        lecturas++
+                    }
+                }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = (actual ?: a.modoTrasero) == m, onClick = null, enabled = puedeEscribir)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(m.etiqueta, style = MaterialTheme.typography.bodyLarge)
+                    TextoSecundario(m.descripcion)
+                }
+            }
+        }
+        TextoSecundario(
+            when (actual) {
+                null -> "No se puede leer el valor actual (puede que este móvil no tenga este ajuste)."
+                else -> "Ahora mismo: ${actual.etiqueta} (${Led.CLAVE_TRASERO} = ${actual.valor})."
+            },
+        )
+        HorizontalDivider()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Mantener este modo", Modifier.weight(1f))
+            Switch(
+                checked = a.mantenerTrasero,
+                enabled = puedeEscribir && a.modoTrasero != null,
+                onCheckedChange = { si ->
+                    ambito.launch {
+                        prefs.mantenerTrasero(si)
+                        Led.reponerTrasero(contexto, a.copy(mantenerTrasero = si))
+                        lecturas++
+                    }
+                },
+            )
+        }
+        TextoSecundario(
+            "Si tocas el interruptor del LED en los ajustes del móvil o HyperOS lo cambia (por ejemplo tras una " +
+                "actualización), Catapult vuelve a dejarlo en el modo elegido. Para apagarlo de verdad, elige " +
+                "«Apagado» aquí.",
+        )
+        resultado?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+@Composable
 private fun TarjetaCarga(a: AjustesLed, puedeEscribir: Boolean, prefs: LedPrefs) {
     val contexto = LocalContext.current
     val ambito = rememberCoroutineScope()
@@ -236,7 +314,8 @@ private fun TarjetaCarga(a: AjustesLed, puedeEscribir: Boolean, prefs: LedPrefs)
             )
         }
         TextoSecundario(
-            "HyperOS no deja separar la luz de carga de la de notificaciones. Si se conoce el ajuste interno " +
+            "En el Redmi 17 5G no hace falta: usa «Solo notificaciones» en «LED trasero», arriba. Esto es para " +
+                "otros móviles. HyperOS no deja separar la luz de carga de la de notificaciones. Si se conoce el ajuste interno " +
                 "que enciende el LED, Catapult lo apaga al enchufar y lo vuelve a encender al desenchufar " +
                 "(mientras carga tampoco habrá luz de notificaciones).",
         )

@@ -293,6 +293,13 @@ silencien las dos a la vez. Lo mismo con la app Buscador antigua.
 
 Pensado para el LED RGB trasero del Redmi 17 5G. **Sin probar todavía en el móvil.**
 
+- **LED trasero** (tarjeta de arriba): elige entre *Apagado*, *Solo notificaciones* y *Notificaciones y
+  carga*. Escribe `global settings_strip_light_enable` (`0`, `1` o `2`), averiguado por ADB en el Redmi 17
+  5G con HyperOS 3: el interruptor de Ajustes solo pone `0` o `2`, pero el `1` (avisa de notificaciones y
+  **no se enciende al cargar**) funciona, comprobado a mano. *Mantener este modo* lo repone si alguien lo
+  cambia (observador del ajuste mientras vive el proceso, y al arrancar la app). Necesita
+  `WRITE_SECURE_SETTINGS`.
+
 - **Colores por contacto o por app**: «Ana en rosa», «Telegram en azul». Si una notificación encaja con un
   contacto y con una app, manda el contacto. El contacto se reconoce igual que en Shh (nombre o últimas
   cifras del número), en cualquier app.
@@ -304,7 +311,7 @@ Pensado para el LED RGB trasero del Redmi 17 5G. **Sin probar todavía en el mó
   enciende el LED con la última notificación que pide luz. Al tocarla se abre lo mismo que la original, y
   desaparece sola cuando la original se va. Hay un canal por color, agrupados en «LED de colores».
 - Usa el **acceso a notificaciones de Shh** (no pide otro). Si Shh silencia un mensaje, no se enciende.
-- **Apagar el LED al cargar**: HyperOS enciende el LED al cargar si la luz está activada y no deja
+- **Apagar el LED al cargar** (para otros móviles; en el Redmi basta con *Solo notificaciones*): HyperOS enciende el LED al cargar si la luz está activada y no deja
   separarlo. Si se conoce el ajuste interno que enciende el LED (tabla, nombre y valores; se averiguan por
   ADB, ver notas del proyecto), Catapult lo pone a «apagado» al enchufar y lo repone al desenchufar.
   Necesita `WRITE_SECURE_SETTINGS` y **solo funciona si el ajuste está en `secure` o `global`**: Android no

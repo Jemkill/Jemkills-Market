@@ -10,7 +10,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.ContentObserver
 import android.os.BatteryManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -37,6 +41,8 @@ import kotlinx.coroutines.launch
  * ([com.atajosbotones.app.shh.servicio.FiltroNotificacionesService]), así no hace falta otro permiso.
  *
  * Además, si se conoce el ajuste del sistema que enciende el LED, se puede apagar mientras el móvil carga.
+ * En el Redmi 17 5G ya se conoce ([CLAVE_TRASERO]) y tiene un modo «solo notificaciones» que el menú del
+ * móvil no ofrece: la tarjeta «LED trasero» lo pone (y lo mantiene) sin necesidad de vigilar la carga.
  */
 object Led {
     private const val ID_ESPEJO = 920_001
@@ -57,10 +63,31 @@ object Led {
 
     private var receptorCarga: BroadcastReceiver? = null
 
+    private var observadorTrasero: ContentObserver? = null
+
+    /** Momento de la última escritura propia del LED trasero, para no reaccionar a nuestro propio cambio. */
+    @Volatile
+    private var ultimaEscrituraTrasero = 0L
+
     fun prefs(contexto: Context) = LedPrefs(contexto)
 
     fun iniciar(app: Application) {
-        ambito.launch { prefs(app).datos.collect { ajustes = it } }
+        ambito.launch {
+            prefs(app).datos.collect {
+                ajustes = it
+                // Al arrancar el proceso (o al cambiar la opción) se deja el LED trasero como se eligió.
+                reponerTrasero(app)
+            }
+        }
+        if (observadorTrasero == null) {
+            val o = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) = reponerTrasero(app)
+            }
+            runCatching {
+                app.contentResolver.registerContentObserver(Settings.Global.getUriFor(CLAVE_TRASERO), false, o)
+                observadorTrasero = o
+            }
+        }
         // ACTION_POWER_CONNECTED ya no llega a receptores del manifiesto desde Android 8: se escucha aquí,
         // mientras vive el proceso (lo mantiene vivo el servicio de accesibilidad).
         if (receptorCarga == null) {
@@ -238,6 +265,39 @@ object Led {
         nm.notificationChannels
             .filter { it.id.startsWith(PREFIJO_CANAL) && it.id !in usados }
             .forEach { runCatching { nm.deleteNotificationChannel(it.id) } }
+    }
+
+    // ---------------------------------------------------------------- LED trasero (Redmi 17 5G)
+
+    /** Ajuste global de HyperOS que controla la tira LED trasera (valores en [ModoTrasero]). */
+    const val CLAVE_TRASERO = "settings_strip_light_enable"
+
+    private val ajusteTrasero = AjusteSistema(TablaAjuste.GLOBAL, CLAVE_TRASERO, ModoTrasero.TODO.valor, ModoTrasero.APAGADO.valor)
+
+    /** Modo actual; null si el ajuste no existe en este móvil o Android no deja leerlo. */
+    fun leerTrasero(contexto: Context): ModoTrasero? =
+        ModoTrasero.deValor(leer(contexto, TablaAjuste.GLOBAL, CLAVE_TRASERO))
+
+    fun ponerTrasero(contexto: Context, modo: ModoTrasero): Boolean {
+        ultimaEscrituraTrasero = SystemClock.elapsedRealtime()
+        return escribir(contexto, ajusteTrasero, modo.valor)
+    }
+
+    /**
+     * Si está activado «Mantener», vuelve a poner el modo elegido cuando otro lo cambia (el interruptor de
+     * Ajustes solo sabe poner 0 o 2). No hace nada si «Apagar el LED al cargar» usa este mismo ajuste, para
+     * que no se peleen.
+     */
+    fun reponerTrasero(contexto: Context, a: AjustesLed = ajustes) {
+        val modo = a.modoTrasero ?: return
+        if (!a.mantenerTrasero) return
+        if (a.apagarAlCargar && a.ajuste?.clave == CLAVE_TRASERO) return
+        if (!puedeEscribirAjustes(contexto)) return
+        val actual = leerTrasero(contexto)
+        if (actual == modo) return
+        // Si no se puede leer, no se reescribe justo después de nuestra propia escritura (evita un bucle).
+        if (actual == null && SystemClock.elapsedRealtime() - ultimaEscrituraTrasero < 3_000) return
+        ponerTrasero(contexto, modo)
     }
 
     // ---------------------------------------------------------------- Carga y ajuste del sistema
