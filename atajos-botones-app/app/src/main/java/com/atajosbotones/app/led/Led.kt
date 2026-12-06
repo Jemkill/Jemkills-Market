@@ -304,9 +304,10 @@ object Led {
     fun leerTrasero(contexto: Context): ModoTrasero? =
         ModoTrasero.deValor(leer(contexto, TablaAjuste.GLOBAL, CLAVE_TRASERO))
 
+    /** Escribe el modo elegido teniendo en cuenta la carga (ver [valorAhora]). */
     fun ponerTrasero(contexto: Context, modo: ModoTrasero): Boolean {
         ultimaEscrituraTrasero = SystemClock.elapsedRealtime()
-        return escribir(contexto, ajusteTrasero, modo.valor)
+        return escribir(contexto, ajusteTrasero, valorAhora(contexto, modo, conEspejo = false, excluir = null))
     }
 
     /**
@@ -322,16 +323,17 @@ object Led {
         leer(contexto, TablaAjuste.GLOBAL, CLAVE_COLOR_TRASERO)?.let { runCatching { android.graphics.Color.parseColor(it.trim()) }.getOrNull() }
 
     /**
-     * Modo que toca ahora. HyperOS enciende la luz de carga en cuanto la tira está activa (1 o 2) y el móvil
-     * carga con la pantalla apagada, y no hay ajuste para quitarla. Así que en «Solo notificaciones», mientras
-     * carga, se apaga la tira (0) y solo se enciende mientras haya un aviso con color propio.
+     * Valor que toca escribir ahora. El «1» de HyperOS solo enciende la tira con el móvil boca abajo, y con
+     * «1» o «2» la luz de carga sale siempre que carga con la pantalla apagada (no hay ajuste para quitarla).
+     * Así que «Solo notificaciones» es «2», salvo mientras carga sin ningún aviso con color propio: «0».
      */
-    private fun modoAhora(contexto: Context, modo: ModoTrasero, conEspejo: Boolean, excluir: String?): ModoTrasero =
-        if (modo == ModoTrasero.NOTIFICACIONES && cargando(contexto) && !conEspejo && !hayEspejos(contexto, excluir)) {
-            ModoTrasero.APAGADO
-        } else {
-            modo
-        }
+    private fun valorAhora(contexto: Context, modo: ModoTrasero, conEspejo: Boolean, excluir: String?): String = when (modo) {
+        ModoTrasero.APAGADO -> ModoTrasero.APAGADO.valor
+        ModoTrasero.TODO -> ModoTrasero.TODO.valor
+        ModoTrasero.NOTIFICACIONES ->
+            if (cargando(contexto) && !conEspejo && !hayEspejos(contexto, excluir)) ModoTrasero.APAGADO.valor
+            else ModoTrasero.TODO.valor
+    }
 
     /**
      * Pone el modo que toca: el elegido o, en «Solo notificaciones» y cargando, apagado (ver [modoAhora]).
@@ -348,14 +350,13 @@ object Led {
         if (!a.mantenerTrasero && elegido != ModoTrasero.NOTIFICACIONES) return
         if (a.apagarAlCargar && a.ajuste?.clave == CLAVE_TRASERO) return
         if (!puedeEscribirAjustes(contexto)) return
-        val modo = modoAhora(contexto, elegido, conEspejo, excluir)
-        val actual = leerTrasero(contexto)
-        if (actual == modo) return
-        // Sin «Mantener» solo se toca el ajuste si está en uno de los dos estados que pone Catapult.
-        if (!a.mantenerTrasero && actual != null && actual != ModoTrasero.NOTIFICACIONES && actual != ModoTrasero.APAGADO) return
+        val valor = valorAhora(contexto, elegido, conEspejo, excluir)
+        val actual = leer(contexto, TablaAjuste.GLOBAL, CLAVE_TRASERO)?.trim()
+        if (actual == valor) return
         // Si no se puede leer, no se reescribe justo después de nuestra propia escritura (evita un bucle).
         if (actual == null && SystemClock.elapsedRealtime() - ultimaEscrituraTrasero < 3_000) return
-        ponerTrasero(contexto, modo)
+        ultimaEscrituraTrasero = SystemClock.elapsedRealtime()
+        escribir(contexto, ajusteTrasero, valor)
     }
 
     // ---------------------------------------------------------------- Carga y ajuste del sistema

@@ -254,7 +254,7 @@ private fun TarjetaTrasero(a: AjustesLed, puedeEscribir: Boolean, prefs: LedPref
                 }.padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = (actual ?: a.modoTrasero) == m, onClick = null, enabled = puedeEscribir)
+                RadioButton(selected = (a.modoTrasero ?: actual) == m, onClick = null, enabled = puedeEscribir)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(m.etiqueta, style = MaterialTheme.typography.bodyLarge)
@@ -265,7 +265,8 @@ private fun TarjetaTrasero(a: AjustesLed, puedeEscribir: Boolean, prefs: LedPref
         TextoSecundario(
             when (actual) {
                 null -> "No se puede leer el valor actual (puede que este móvil no tenga este ajuste)."
-                else -> "Ahora mismo: ${actual.etiqueta} (${Led.CLAVE_TRASERO} = ${actual.valor})."
+                else -> "Ahora mismo, ${Led.CLAVE_TRASERO} = ${actual.valor}" +
+                    (if (actual == ModoTrasero.APAGADO && a.modoTrasero == ModoTrasero.NOTIFICACIONES) " (apagado porque está cargando)." else ".")
             },
         )
         HorizontalDivider()

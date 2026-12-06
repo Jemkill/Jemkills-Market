@@ -47,7 +47,9 @@ data class AjusteSistema(
 /**
  * Modos del LED trasero del Redmi 17 5G (HyperOS 3). Se guardan en `global settings_strip_light_enable`;
  * averiguado por ADB comparando los ajustes con la luz apagada y encendida. El interruptor de Ajustes solo
- * pone 0 o 2: el 1 (notificaciones sin luz de carga) no sale en el menú del móvil, pero el sistema lo respeta.
+ * pone 0 o 2. El 1 solo enciende la tira con el móvil boca abajo (HyperLightsService.isLedStripEnable) y
+ * también saca la luz de carga, así que «Solo notificaciones» lo hace Catapult: escribe 2, o 0 mientras carga
+ * sin avisos con color propio ([Led.reponerTrasero]). [valor] solo sirve para reconocer lo que hay escrito.
  */
 enum class ModoTrasero(val valor: String, val etiqueta: String, val descripcion: String) {
     APAGADO("0", "Apagado", "El LED no se enciende nunca."),
