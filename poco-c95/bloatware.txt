@@ -1,0 +1,81 @@
+# Bloatware que quita limpiar.ps1 en el POCO C95 Pro
+#
+# Formato: paquete | qué es
+# Las líneas que empiezan por # no se quitan. Para quitar una opcional, borra la # del principio;
+# para conservar una de las activas, ponle una # delante.
+# Si un paquete no está en el móvil, el script lo salta. En caso de duda, mejor dejarla.
+# Todo se recupera con restaurar.ps1 (o un restablecimiento de fábrica).
+
+# ---------- Xiaomi / POCO ----------
+com.xiaomi.mipicks | GetApps, la tienda de apps de Xiaomi (instala cosas y mete anuncios)
+com.mi.globalbrowser | Navegador Mi
+com.miui.android.fashiongallery | Carrusel de fondos (Glance): anuncios en la pantalla de bloqueo
+com.xiaomi.glgm | Juegos (Game Center)
+com.mi.globalminusscreen | App Vault, la pantalla a la izquierda del inicio
+com.miui.videoplayer | Mi Video
+com.miui.player | Música de Xiaomi
+com.xiaomi.midrop | ShareMe
+com.miui.fm | Radio FM
+com.duokan.phone.remotecontroller | Mi Remote (mando por infrarrojos)
+com.miui.miservice | Servicios y comentarios
+com.miui.bugreport | Informes de errores para Xiaomi
+com.miui.hybrid | Quick Apps (mini apps web)
+com.miui.hybrid.accessory | Complemento de Quick Apps
+com.miui.msa.global | Anuncios del sistema (MSA)
+com.miui.analytics | Telemetría de Xiaomi
+com.miui.yellowpage | Páginas amarillas / identificador de Xiaomi
+com.xiaomi.mirecycle | Reciclaje de Xiaomi
+com.mi.global.bbs | Comunidad Xiaomi
+com.mi.global.shop | Tienda Xiaomi (Mi Store)
+com.xiaomi.payment | Pagos de Xiaomi
+com.xiaomi.aiasst.vision | Subtítulos e IA de Xiaomi
+
+# Opcionales de Xiaomi (útiles para algunos):
+#com.miui.notes | Notas
+#com.miui.weather2 | Tiempo (el widget del reloj lo usa)
+#com.miui.compass | Brújula
+#com.miui.calculator | Calculadora
+#com.miui.screenrecorder | Grabador de pantalla
+#com.xiaomi.scanner | Escáner (la cámara lo usa para leer QR)
+#com.miui.touchassistant | Bola flotante
+#com.facemoji.lite.xiaomi | Teclado Facemoji (quítalo SOLO si ya usas Gboard)
+#com.android.browser | Navegador Mi en algunas ROM
+
+# ---------- Google (todas se reinstalan desde Play Store) ----------
+com.google.android.apps.youtube.music | YouTube Music
+com.google.android.videos | Google TV
+com.google.android.apps.tachyon | Google Meet
+com.google.android.apps.subscriptions.red | Google One
+com.google.android.apps.magazines | Google Noticias
+com.google.android.apps.podcasts | Google Podcasts
+com.google.android.apps.youtube.kids | YouTube Kids
+
+# Opcionales de Google:
+#com.google.android.youtube | YouTube
+#com.google.android.gm | Gmail
+#com.google.android.apps.maps | Maps
+#com.google.android.apps.photos | Google Fotos
+#com.google.android.apps.docs | Drive
+#com.google.android.apps.bard | Gemini
+#com.google.android.apps.googleassistant | Asistente de Google
+#com.google.android.apps.wellbeing | Bienestar digital
+#com.google.android.apps.safetyhub | Seguridad personal
+
+# ---------- Socios preinstalados ----------
+# (además, el script ofrece quitar TODAS las apps de terceros que vengan instaladas de fábrica)
+com.facebook.appmanager | Gestor de Facebook preinstalado
+com.facebook.services | Servicios de Facebook preinstalados
+com.facebook.system | Instalador de Facebook preinstalado
+com.facebook.katana | Facebook
+com.instagram.android | Instagram
+com.netflix.partner.activation | Activación de Netflix
+com.netflix.mediaclient | Netflix
+com.amazon.appmanager | Gestor de Amazon preinstalado
+com.amazon.mShop.android.shopping | Amazon Shopping
+com.linkedin.android | LinkedIn
+com.booking | Booking
+com.spotify.music | Spotify
+com.zhiliaoapp.musically | TikTok
+com.tiktok.lite.go | TikTok Lite
+com.opera.browser | Opera
+com.opera.mini.native | Opera Mini

@@ -53,6 +53,10 @@ detalle; esto es el resumen.
 
 ## Pendiente / siguiente paso
 
+**Móvil nuevo POCO C95 Pro** (2026-12-09): quitar el bloatware por ADB antes de configurarlo. Todo en
+`poco-c95/` (guía en su README, `limpiar.ps1` con lista editable `bloatware.txt`, `restaurar.ps1`). La lista
+de paquetes no está comprobada en ese modelo: empezar por `limpiar.ps1 -Simular` y revisar `registro/`.
+
 **Todo lo que hay que hacer por ADB en el móvil está reunido en `TRASPASO-ADB.md`** (permiso de Catapult,
 LED, bloatware con instrucciones para preguntar al usuario app por app, y tema). Si el usuario viene a hacer
 cosas por ADB, empieza por ahí.
