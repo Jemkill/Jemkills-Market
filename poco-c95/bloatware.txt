@@ -10,7 +10,7 @@
 com.xiaomi.mipicks | GetApps, la tienda de apps de Xiaomi (instala cosas y mete anuncios)
 com.mi.globalbrowser | Navegador Mi
 com.miui.android.fashiongallery | Carrusel de fondos (Glance): anuncios en la pantalla de bloqueo
-com.xiaomi.glgm | Juegos (Game Center)
+#com.xiaomi.glgm | Juegos (Game Center) (se conserva)
 com.mi.globalminusscreen | App Vault, la pantalla a la izquierda del inicio
 com.miui.videoplayer | Mi Video
 com.miui.player | Música de Xiaomi
@@ -31,7 +31,7 @@ com.xiaomi.payment | Pagos de Xiaomi
 com.xiaomi.aiasst.vision | Subtítulos e IA de Xiaomi
 
 # Opcionales de Xiaomi (útiles para algunos):
-#com.miui.notes | Notas
+com.miui.notes | Notas (se usa Keep)
 #com.miui.weather2 | Tiempo (el widget del reloj lo usa)
 #com.miui.compass | Brújula
 #com.miui.calculator | Calculadora
