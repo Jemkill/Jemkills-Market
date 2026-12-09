@@ -63,4 +63,9 @@ Si un día falla, lo normal es que la web haya cambiado la forma de algún dato:
 Los nombres de los Pokémon van en inglés (son iguales en español); movimientos, habilidades, objetos,
 naturalezas y tipos, en español. Los Pokémon marcados como ocultos en la web no se incluyen.
 
+Si una compilación falla en «Publicar Release» con *403 Resource not accessible by integration*, es porque el
+commit cambia también algún archivo de `.github/workflows/` y GitHub no deja que su token automático etiquete
+ese commit. El APK sí se compila (queda como *artifact* de la ejecución); basta con subir otro commit que solo
+toque `champions-app/` para que salga la release.
+
 **Sin probar en el móvil.**
