@@ -78,7 +78,7 @@ fun PantallaFicha(pokemonId: Int, nav: Navegador) {
                 title = { Text(f?.nombre ?: p.nombre) },
                 navigationIcon = { IconButton(onClick = nav::volver) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver") } },
                 actions = {
-                    IconButton(onClick = { anadir = Miembro(p.id, habilidad = p.habilidades.firstOrNull()?.nombre) }) {
+                    IconButton(onClick = { anadir = Miembro(p.id, nombre = p.nombre, habilidad = p.habilidades.firstOrNull()?.nombre) }) {
                         Icon(Icons.Rounded.GroupAdd, "Añadir a un equipo")
                     }
                 },
@@ -171,6 +171,7 @@ private fun naturalezaQueBaja(s: Stat) = Naturalezas.todas.firstOrNull { Natural
 
 fun miembroDeSet(p: Pokemon, s: SetSugerido, d: Datos) = Miembro(
     pokemonId = p.id,
+    nombre = p.nombre,
     objeto = s.objeto?.takeIf { o -> d.objeto(o) != null },
     habilidad = s.habilidad ?: p.habilidades.firstOrNull()?.nombre,
     naturaleza = s.naturaleza,
@@ -275,8 +276,8 @@ fun DialogoAnadirAEquipo(m: Miembro, nav: Navegador, alCerrar: () -> Unit) {
             Toast.makeText(ctx, "«${e.nombre}» ya tiene 6 Pokémon", Toast.LENGTH_SHORT).show()
             return
         }
-        val p = d.pokemon(m.pokemonId)
-        if (p != null && e.llenos.any { d.pokemon(it.pokemonId)?.dex == p.dex }) {
+        val p = d.pokemonDe(m)
+        if (p != null && e.llenos.any { d.pokemonDe(it)?.dex == p.dex }) {
             Toast.makeText(ctx, "Ojo: «${e.nombre}» ya tiene un ${p.nombre}", Toast.LENGTH_SHORT).show()
         }
         equipos.guardar(e.copy(miembros = e.miembros.toMutableList().also { it[hueco] = m }))
@@ -301,7 +302,7 @@ fun DialogoAnadirAEquipo(m: Miembro, nav: Navegador, alCerrar: () -> Unit) {
                             Text(e.nombre, fontWeight = FontWeight.SemiBold)
                             TextoSecundario("${e.llenos.size}/6")
                         }
-                        e.llenos.take(6).forEach { mm -> Sprite(d.pokemon(mm.pokemonId)?.sprite, tam = 28.dp) }
+                        e.llenos.take(6).forEach { mm -> Sprite(d.pokemonDe(mm)?.sprite, tam = 28.dp) }
                     }
                 }
             }

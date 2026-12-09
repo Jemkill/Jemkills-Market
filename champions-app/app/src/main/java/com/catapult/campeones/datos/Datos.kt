@@ -75,6 +75,17 @@ data class Movimiento(
 
 data class Objeto(val nombre: String, val descripcion: String, val megaPiedra: Boolean, val megaDe: String?)
 
+/** La temporada y regulación de los datos (sale de la web al actualizar). */
+data class Regulacion(
+    val temporada: String?,
+    val codigo: String?,
+    val inicio: String?,
+    val finTemporada: String?,
+    val finRegulacion: String?,
+    val actualizado: String?,
+    val reglas: List<String>,
+)
+
 data class SetSugerido(
     val nombre: String,
     val naturaleza: String,
@@ -93,6 +104,7 @@ class Datos(
     val movimientos: Map<String, Movimiento>,
     val objetos: List<Objeto>,
     val sets: Map<Int, List<SetSugerido>>,
+    val regulacion: Regulacion?,
     private val traducciones: Map<String, Map<String, String>>,
 ) {
     private val porId = pokemon.associateBy { it.id }
@@ -103,6 +115,16 @@ class Datos(
     fun pokemon(id: Int) = porId[id]
     fun pokemonPorNombre(nombre: String): Pokemon? = porNombre[normalizar(nombre)]
         ?: pokemon.firstOrNull { p -> p.formas.any { normalizar(it.nombre) == normalizar(nombre) } }
+
+    /**
+     * El Pokémon de un miembro de equipo. Se busca por número y se comprueba el nombre, por si la web renumera
+     * los Pokémon en una regulación nueva; null si ya no está en el formato.
+     */
+    fun pokemonDe(m: Miembro): Pokemon? {
+        val porId = pokemon(m.pokemonId)
+        val nombre = m.nombre ?: return porId
+        return if (porId?.nombre == nombre) porId else pokemonPorNombre(nombre)
+    }
 
     fun objeto(nombre: String?) = nombre?.let { objetosPorNombre[it] }
 
@@ -248,7 +270,20 @@ class Datos(
                 o.keys().asSequence().associateWith { o.getString(it) }
             }
 
-            return Datos(pokemon, movimientos, objetos, sets, traducciones)
+            val meta = raiz.optJSONObject("meta")
+            val regulacion = meta?.let { m ->
+                Regulacion(
+                    temporada = texto(m, "temporada"),
+                    codigo = texto(m, "regulacion"),
+                    inicio = texto(m, "inicio"),
+                    finTemporada = texto(m, "finTemporada"),
+                    finRegulacion = texto(m, "finRegulacion"),
+                    actualizado = texto(m, "actualizado"),
+                    reglas = cadenas(m.optJSONArray("reglas")),
+                )
+            }
+
+            return Datos(pokemon, movimientos, objetos, sets, regulacion, traducciones)
         }
     }
 }

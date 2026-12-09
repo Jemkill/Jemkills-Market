@@ -67,9 +67,11 @@ import com.catapult.campeones.datos.Tipo
 
 /** Cómo queda un miembro en combate: con su mega si lleva la piedra. */
 class Calculado(val m: Miembro, d: Datos) {
-    val pokemon = d.pokemon(m.pokemonId)
+    val pokemon = d.pokemonDe(m)
     val mega = pokemon?.let { d.megaPara(it, m.objeto) }
-    val nombre = mega?.nombre ?: pokemon?.nombre.orEmpty()
+    val nombre = mega?.nombre ?: pokemon?.nombre ?: m.nombre ?: "?"
+    /** El Pokémon ya no está en la regulación actual. */
+    val fuera = pokemon == null
     val sprite = mega?.sprite ?: pokemon?.sprite
     val tipos = mega?.tipos ?: pokemon?.tipos.orEmpty()
     val stats: Seis = pokemon?.let { Champions.calcular(it.stats, m.puntos, m.naturaleza) } ?: Seis.CERO
@@ -80,23 +82,28 @@ class Calculado(val m: Miembro, d: Datos) {
 fun avisos(e: Equipo, d: Datos): List<String> {
     val r = mutableListOf<String>()
     val llenos = e.llenos
-    val especies = llenos.mapNotNull { d.pokemon(it.pokemonId) }
+    llenos.filter { d.pokemonDe(it) == null }.forEach {
+        r += "${it.mote ?: it.nombre ?: "Un Pokémon"} ya no está en la regulación${d.regulacion?.codigo?.let { c -> " $c" }.orEmpty()}: cámbialo"
+    }
+    val especies = llenos.mapNotNull { d.pokemonDe(it) }
     especies.groupBy { it.dex }.filter { it.value.size > 1 }.forEach { (_, ps) ->
         r += "Pokémon repetido: ${ps.first().nombre} (no se permite repetir especie)"
     }
     llenos.mapNotNull { it.objeto }.groupBy { it }.filter { it.value.size > 1 }.forEach { (o, _) ->
         r += "Objeto repetido: ${d.nombreObjeto(o)} (no se permite repetir objeto)"
     }
-    val megas = llenos.count { m -> d.pokemon(m.pokemonId)?.let { d.megaPara(it, m.objeto) } != null }
+    val megas = llenos.count { m -> d.pokemonDe(m)?.let { d.megaPara(it, m.objeto) } != null }
     if (megas > 1) r += "$megas megapiedras: solo se puede megaevolucionar una vez por combate"
     llenos.forEach { m ->
-        val p = d.pokemon(m.pokemonId) ?: return@forEach
+        val p = d.pokemonDe(m) ?: return@forEach
         val nombre = m.mote ?: p.nombre
         if (m.movimientos.size < 4) r += "$nombre: le faltan movimientos (${m.movimientos.size}/4)"
         m.movimientos.filter { it !in p.movimientos }.forEach { r += "$nombre: no aprende ${d.nombreMovimiento(it)}" }
         if (m.puntos.total < Champions.PUNTOS_TOTALES) r += "$nombre: quedan ${Champions.PUNTOS_TOTALES - m.puntos.total} puntos sin repartir"
-        if (m.objeto == null) r += "$nombre: sin objeto"
         val o = d.objeto(m.objeto)
+        if (m.objeto == null) r += "$nombre: sin objeto"
+        else if (o == null || d.objetosEquipables.none { it.nombre == m.objeto })
+            r += "$nombre: ${d.nombreObjeto(m.objeto)} ya no está permitido"
         if (o != null && o.megaPiedra && d.megaPara(p, o.nombre) == null) r += "$nombre: ${d.nombreObjeto(o.nombre)} no es su megapiedra"
     }
     if (llenos.size < 6) r += "El equipo tiene ${llenos.size} de 6 Pokémon"
@@ -159,7 +166,8 @@ fun PantallaEquipo(equipoId: String, nav: Navegador) {
                     for (col in 0..1) {
                         val hueco = fila * 2 + col
                         TarjetaHueco(calc[hueco], Modifier.weight(1f)) {
-                            nav.abrir(if (calc[hueco] == null) Ruta.Elegir(e.id, hueco) else Ruta.Miembro(e.id, hueco))
+                            val c = calc[hueco]
+                            nav.abrir(if (c == null || c.fuera) Ruta.Elegir(e.id, hueco) else Ruta.Miembro(e.id, hueco))
                         }
                     }
                 }
@@ -270,6 +278,14 @@ private fun TarjetaHueco(c: Calculado?, modifier: Modifier, alPulsar: () -> Unit
                     Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary)
                     Text("Añadir", color = MaterialTheme.colorScheme.primary)
                 }
+            }
+            return@Card
+        }
+        if (c.fuera) {
+            Column(Modifier.fillMaxWidth().heightIn(min = 150.dp).padding(12.dp), verticalArrangement = Arrangement.Center) {
+                Icon(Icons.Rounded.WarningAmber, null, tint = MaterialTheme.colorScheme.error)
+                Text(c.m.mote ?: c.nombre, fontWeight = FontWeight.Bold)
+                Text("Ya no está en la regulación. Toca para cambiarlo.", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
             }
             return@Card
         }

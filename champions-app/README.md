@@ -24,21 +24,43 @@ La app no pide ningún permiso.
   Los puntos se escriben en una línea `SPs:`; al importar se aceptan también `EVs:` (si son EVs de siempre
   se pasan a puntos, 8 EVs ≈ 1 punto).
 
+## Actualizar a una regulación nueva (cada ~3 meses)
+
+**Opción 1, sin PC:** GitHub › Actions › **«Campeones – actualizar datos»** › *Run workflow*.
+Si la web se ha mudado, se pone la dirección nueva en el campo «Dirección de la web». El workflow
+(`.github/workflows/campeones-datos.yml`) saca los datos, enseña en el resumen qué ha cambiado (Pokémon,
+megas, objetos y movimientos que entran o salen), los sube a `main` y lanza la compilación del APK nuevo.
+Si los datos ya estaban al día, no hace nada.
+
+**Opción 2, desde el PC** (o pidiéndoselo a Claude), en la raíz del repositorio:
+
+```
+pip install pillow
+python champions-app/scripts/extraer_datos.py
+```
+
+y subir los cambios de `champions-app/app/src/main/assets` a `main`.
+
+Los equipos guardados no se pierden: cada miembro guarda también el nombre del Pokémon, así que se encuentra
+aunque la web cambie los números. Si un Pokémon sale del formato, su hueco aparece marcado («ya no está en la
+regulación», toca para cambiarlo) y los objetos que dejen de estar permitidos salen en los avisos del equipo.
+La app enseña en la Pokédex la regulación de sus datos (toca «Regulación M-D» para ver fechas y reglas).
+
 ## Datos
 
 `app/src/main/assets/datos.json` y `app/src/main/assets/sprites/*.webp` se generan con
 `scripts/extraer_datos.py`, que descarga los archivos JavaScript de championslab.xyz y saca de ellos los
-Pokémon, movimientos, objetos, sets y las traducciones al español. Cuando empiece una temporada nueva:
+Pokémon, movimientos, objetos, sets, la temporada activa y las traducciones al español.
+Busca cada cosa por su **forma** (p. ej. una lista de objetos `{id,name,dexNumber,types,...}`), no por nombres
+concretos de Pokémon u objetos ni por nombres de archivo, para que siga funcionando cuando cambie el roster o
+la web se vuelva a desplegar. Antes de escribir comprueba que hay datos razonables; si algo imprescindible
+no aparece se para con un error y no cambia nada. Lo secundario (sets, traducciones, temporada) solo da un
+aviso. Las imágenes que ya no se usan se borran. Con `--sprites` vuelve a bajar todas.
 
-```
-pip install pillow
-python champions-app/scripts/extraer_datos.py            # datos + imágenes nuevas
-python champions-app/scripts/extraer_datos.py --sprites  # además vuelve a bajar todas las imágenes
-```
+Si un día falla, lo normal es que la web haya cambiado la forma de algún dato: el mensaje dice cuál
+(«No se encuentra la lista de …») y hay que ajustar la función `buscar_…` correspondiente.
 
-Si la web cambia su estructura, el script avisa de qué marca no encuentra (busca los datos por trozos de texto
-como `[{id:3,name:"Venusaur"`, porque los nombres de los archivos cambian en cada despliegue).
 Los nombres de los Pokémon van en inglés (son iguales en español); movimientos, habilidades, objetos,
-naturalezas y tipos, en español.
+naturalezas y tipos, en español. Los Pokémon marcados como ocultos en la web no se incluyen.
 
 **Sin probar en el móvil.**

@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +68,12 @@ fun PantallaMiembro(equipoId: String, hueco: Int, nav: Navegador) {
     val lista by equipos.lista.collectAsState()
     val e = lista.firstOrNull { it.id == equipoId } ?: return
     val m = e.miembros.getOrNull(hueco) ?: return
-    val p = d.pokemon(m.pokemonId) ?: return
+    val p = d.pokemonDe(m)
+    if (p == null) {
+        // Ya no está en la regulación: se elige otro para ese hueco.
+        LaunchedEffect(Unit) { nav.sustituir(Ruta.Elegir(equipoId, hueco)) }
+        return
+    }
     val c = Calculado(m, d)
     var dialogo by remember { mutableStateOf<Dialogo?>(null) }
     var quitar by remember { mutableStateOf(false) }
@@ -318,7 +324,7 @@ fun PantallaElegirPokemon(equipoId: String, hueco: Int, nav: Navegador) {
             PantallaPokedex(conBarraEstado = false) { p ->
                 val e = equipos.equipo(equipoId) ?: return@PantallaPokedex
                 val anterior = e.miembros.getOrNull(hueco)
-                val nuevo = Miembro(pokemonId = p.id, habilidad = p.habilidades.firstOrNull()?.nombre,
+                val nuevo = Miembro(pokemonId = p.id, nombre = p.nombre, habilidad = p.habilidades.firstOrNull()?.nombre,
                     // Al cambiar de Pokémon se conserva lo que sirva (naturaleza y puntos).
                     naturaleza = anterior?.naturaleza ?: "Hardy", puntos = anterior?.puntos ?: com.catapult.campeones.datos.Seis.CERO)
                 equipos.guardar(e.copy(miembros = e.miembros.toMutableList().also { it[hueco] = nuevo }))

@@ -10,6 +10,8 @@ import java.util.UUID
 
 data class Miembro(
     val pokemonId: Int,
+    /** Nombre del Pokémon al guardarlo, para encontrarlo aunque la web cambie los números. */
+    val nombre: String? = null,
     val objeto: String? = null,
     val habilidad: String? = null,
     val naturaleza: String = "Hardy",
@@ -81,6 +83,7 @@ class Equipos private constructor(private val archivo: File) {
                 e.miembros.forEach { m ->
                     if (m == null) put(JSONObject.NULL) else put(JSONObject().apply {
                         put("id", m.pokemonId)
+                        put("nombre", m.nombre ?: JSONObject.NULL)
                         put("objeto", m.objeto ?: JSONObject.NULL)
                         put("habilidad", m.habilidad ?: JSONObject.NULL)
                         put("naturaleza", m.naturaleza)
@@ -102,6 +105,7 @@ class Equipos private constructor(private val archivo: File) {
                     val pt = m.optJSONArray("puntos") ?: JSONArray()
                     Miembro(
                         pokemonId = m.getInt("id"),
+                        nombre = t(m, "nombre"),
                         objeto = t(m, "objeto"),
                         habilidad = t(m, "habilidad"),
                         naturaleza = m.optString("naturaleza", "Hardy"),
@@ -129,10 +133,11 @@ class Equipos private constructor(private val archivo: File) {
  */
 object Showdown {
 
-    fun exportar(e: Equipo, d: Datos): String = e.llenos.joinToString("\n\n") { exportar(it, d) }
+    fun exportar(e: Equipo, d: Datos): String =
+        e.llenos.map { exportar(it, d) }.filter { it.isNotEmpty() }.joinToString("\n\n")
 
     fun exportar(m: Miembro, d: Datos): String {
-        val p = d.pokemon(m.pokemonId) ?: return ""
+        val p = d.pokemonDe(m) ?: return ""
         val especie = p.nombreShowdown ?: p.nombre
         return buildString {
             append(if (m.mote.isNullOrBlank()) especie else "${m.mote} ($especie)")
@@ -179,7 +184,7 @@ object Showdown {
             avisos += "No está en Champions: $especie"
             return null
         }
-        var m = Miembro(pokemonId = p.id, mote = mote)
+        var m = Miembro(pokemonId = p.id, nombre = p.nombre, mote = mote)
         if (objeto != null) {
             val o = d.buscarObjeto(objeto)
             if (o == null) avisos += "${p.nombre}: objeto desconocido «$objeto»" else m = m.copy(objeto = o)

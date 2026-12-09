@@ -155,11 +155,14 @@ fun PantallaPokedex(modifier: Modifier = Modifier, conBarraEstado: Boolean = tru
                 if (numFiltros > 0) TextButton(onClick = { tipos.clear(); gens.clear(); soloMegas = false }) { Text("Quitar filtros") }
             }
         }
-        Text(
-            "${lista.size} Pokémon" + if (orden != Orden.DEX) " · por ${orden.titulo.lowercase()}" else "",
-            Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${lista.size} Pokémon" + if (orden != Orden.DEX) " · por ${orden.titulo.lowercase()}" else "",
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            EtiquetaRegulacion()
+        }
         LazyColumn(state = estadoLista, contentPadding = PaddingValues(bottom = 16.dp)) {
             items(lista, key = { it.id }) { p -> FilaPokemon(p, orden) { alElegir(p) } }
         }

@@ -1,0 +1,67 @@
+# Actualiza los datos de Campeones (Pokémon, objetos, movimientos, regulación) desde championslab.xyz.
+# Se lanza a mano: GitHub › Actions › «Campeones – actualizar datos» › Run workflow.
+# Si hay cambios, los sube a main y lanza la compilación del APK nuevo («Campeones – APK Android»).
+name: Campeones – actualizar datos
+
+on:
+  workflow_dispatch:
+    inputs:
+      web:
+        description: 'Dirección de la web (vacío = https://championslab.xyz)'
+        required: false
+        default: ''
+      todas_las_imagenes:
+        description: 'Volver a bajar todas las imágenes (no solo las nuevas)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # subir los datos nuevos
+  actions: write    # lanzar la compilación del APK
+
+concurrency:
+  group: campeones-datos
+  cancel-in-progress: false
+
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar Pillow
+        run: pip install pillow
+
+      - name: Sacar los datos de la web
+        env:
+          WEB: ${{ inputs.web }}
+          TODAS: ${{ inputs.todas_las_imagenes }}
+        run: |
+          ARGS=()
+          if [ -n "$WEB" ]; then ARGS+=(--web "$WEB"); fi
+          if [ "$TODAS" = "true" ]; then ARGS+=(--sprites); fi
+          python champions-app/scripts/extraer_datos.py "${ARGS[@]}"
+
+      - name: Subir los cambios y compilar el APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A champions-app/app/src/main/assets
+          if git diff --cached --quiet; then
+            echo "Los datos ya estaban al día: no hay nada que subir." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          REG=$(python -c "import json; m=json.load(open('champions-app/app/src/main/assets/datos.json', encoding='utf-8')).get('meta', {}); print(m.get('regulacion') or '?')")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Campeones: datos de la regulación $REG"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          # Lo que sube GitHub Actions no lanza otros workflows por sí solo: se pide la compilación a mano.
+          gh workflow run campeones-apk.yml --ref main
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Datos subidos (regulación $REG). Compilación del APK lanzada: mira «Campeones – APK Android»." >> "$GITHUB_STEP_SUMMARY"

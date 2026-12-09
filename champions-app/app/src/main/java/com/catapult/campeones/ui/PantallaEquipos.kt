@@ -90,7 +90,7 @@ fun PantallaEquipos(nav: Navegador, textoRecibido: String?, alUsarTexto: () -> U
                         }
                         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             e.miembros.forEach { m ->
-                                Sprite(m?.let { d.pokemon(it.pokemonId) }?.let { p -> d.megaPara(p, m.objeto)?.sprite ?: p.sprite }, tam = 48.dp)
+                                Sprite(m?.let { d.pokemonDe(it) }?.let { p -> d.megaPara(p, m.objeto)?.sprite ?: p.sprite }, tam = 48.dp)
                             }
                         }
                     }

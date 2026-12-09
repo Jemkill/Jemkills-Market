@@ -134,8 +134,13 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
 - `champions-app/` → app **Campeones** (paquete `com.catapult.campeones`, workflow `campeones-apk.yml`, release
   «Campeones (build N)», `campeones-N.apk`): Pokédex y creador de equipos de Pokémon Champions sin conexión, a
   partir de championslab.xyz (el usuario no quiere estadísticas de uso ni nada web; el tamaño del APK le da
-  igual). Datos e imágenes en `app/src/main/assets`, generados con `scripts/extraer_datos.py` (volver a
-  ejecutarlo cada temporada). Reglas: nivel 50, 66 puntos de stat (32 máx. por stat), sin especie ni objeto
-  repetido. Detalles en su README. **Sin probar en el móvil.**
+  igual). Datos e imágenes en `app/src/main/assets`, generados con `scripts/extraer_datos.py`. Reglas: nivel
+  50, 66 puntos de stat (32 máx. por stat), sin especie ni objeto repetido. **Para el usuario es importante
+  actualizarla con cada regulación nueva (~cada 3 meses)**: si lo pide (o pasa la web), ejecutar
+  `python champions-app/scripts/extraer_datos.py [--web URL]` (necesita `pip install pillow`; sin `-I`, que
+  ignora los paquetes del usuario), enseñarle el resumen de cambios y subir a `main`; o que lance el workflow
+  `campeones-datos.yml` (Actions › «Campeones – actualizar datos»), que hace lo mismo y compila el APK.
+  Si el script falla, la web ha cambiado la forma de algún dato: ajustar la función `buscar_…` que diga el
+  error. Detalles en su README. **Sin probar en el móvil.**
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.
