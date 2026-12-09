@@ -56,5 +56,6 @@ Descarga y cada página tiene un botón para abrirla en la web.
 
 ## Icono
 
-`scripts/icono.py` (el de Pokimon Shampions con la cinta «DEXTECA» en verde): genera
-`res/drawable-xxxhdpi/ic_launcher_frente.png` y `ic_launcher_mono.png`. Necesita `pip install pillow`.
+Una Pokédex roja abierta sobre fondo blanco (distinto de la Poké Ball de Pokimon Shampions para no
+confundirlas). `scripts/icono.py` genera `res/drawable-xxxhdpi/ic_launcher_frente.png` y `ic_launcher_mono.png`.
+Necesita `pip install pillow`.
