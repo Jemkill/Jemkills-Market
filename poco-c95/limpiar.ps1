@@ -6,13 +6,21 @@
   Opciones:
     -Adb <ruta>   ruta a adb.exe si no está en el PATH (si no lo encuentra, ofrece descargarlo)
     -Simular      enseña lo que haría sin quitar nada
+    -SinPreguntas no pregunta nada (para que lo lance Claude): descarga adb si falta, quita toda la lista
+                  de bloatware.txt y, de las apps de terceros, SOLO las que se pasen en -Terceros
+    -Terceros     paquetes de terceros a quitar con -SinPreguntas, separados por comas:
+                  -Terceros "com.facebook.katana,com.block.juggle"
 
   Se puede ejecutar varias veces: solo quita lo que siga instalado.
 #>
 param(
     [string]$Adb = "",
-    [switch]$Simular
+    [switch]$Simular,
+    [switch]$SinPreguntas,
+    [string[]]$Terceros = @()
 )
+# Con -File, "a,b" llega como un solo texto: se separa aquí.
+$tercerosElegidos = @($Terceros | ForEach-Object { $_ -split '[,;\s]+' } | Where-Object { $_ })
 
 $ErrorActionPreference = 'Stop'
 $carpeta  = $PSScriptRoot
@@ -46,6 +54,11 @@ function Test-Protegido([string]$paquete) {
     return $false
 }
 
+function Confirm-Usuario([string]$pregunta) {
+    if ($SinPreguntas) { return $true }
+    return ((Read-Host $pregunta) -match '^[sS]')
+}
+
 function Find-Adb {
     if ($Adb) {
         if (Test-Path $Adb) { return (Resolve-Path $Adb).Path }
@@ -58,8 +71,7 @@ function Find-Adb {
 
     Write-Host "No encuentro adb. Puedo descargar las SDK Platform-Tools oficiales de Google (zip de unos MB)"
     Write-Host "desde dl.google.com y descomprimirlas en $carpeta\platform-tools."
-    $r = Read-Host "¿Descargarlas? (S/N)"
-    if ($r -notmatch '^[sS]') { throw "Sin adb no se puede seguir." }
+    if (-not (Confirm-Usuario "¿Descargarlas? (S/N)")) { throw "Sin adb no se puede seguir." }
     $zip = Join-Path $env:TEMP 'platform-tools-latest-windows.zip'
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Invoke-WebRequest -UseBasicParsing 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip' -OutFile $zip
@@ -112,6 +124,7 @@ while ($true) {
     } else {
         Write-Host "No veo el móvil. Revisa el cable y que «Depuración USB» esté activada." -ForegroundColor Yellow
     }
+    if ($SinPreguntas) { Write-Host "ESTADO: SIN_MOVIL"; exit 2 }
     Read-Host "Pulsa Intro para volver a comprobar (Ctrl+C para salir)" | Out-Null
 }
 
@@ -121,8 +134,8 @@ $android = Invoke-Adb 'shell' 'getprop ro.build.version.release'
 $hyperos = Invoke-Adb 'shell' 'getprop ro.mi.os.version.name'
 Write-Host "Móvil: $modelo · Android $android · HyperOS $hyperos"
 if ($modelo -notmatch 'POCO|Redmi|Xiaomi') {
-    $r = Read-Host "Esto no parece un POCO. ¿Seguir igualmente? (S/N)"
-    if ($r -notmatch '^[sS]') { exit }
+    if ($SinPreguntas) { Write-Host "AVISO: esto no parece un POCO." -ForegroundColor Yellow }
+    elseif (-not (Confirm-Usuario "Esto no parece un POCO. ¿Seguir igualmente? (S/N)")) { exit }
 }
 
 # ---------------------------------------------------------------- 2. Copia de la lista de apps
@@ -153,8 +166,7 @@ if ($aQuitar.Count -eq 0) {
     Write-Host "No queda nada de la lista en el móvil."
 } else {
     $aQuitar | ForEach-Object { Write-Host ("  {0,-45} {1}" -f $_.Paquete, $_.Nota) }
-    $r = Read-Host "¿Quitar estas $($aQuitar.Count) apps? (S/N)"
-    if ($r -match '^[sS]') {
+    if (Confirm-Usuario "¿Quitar estas $($aQuitar.Count) apps? (S/N)") {
         foreach ($a in $aQuitar) { Remove-Paquete $a.Paquete $a.Nota | Out-Null }
     }
 }
@@ -167,16 +179,24 @@ $extra = @($terceros | Where-Object { -not $enLista.ContainsKey($_) -and -not (T
 if ($extra.Count -eq 0) {
     Write-Host "No hay más apps de terceros."
 } else {
-    Write-Host "Con el móvil recién sacado de la caja, todo esto lo ha puesto el fabricante o la tienda."
-    Write-Host "Si ya has instalado algo tuyo, saldrá aquí también: elige una a una."
+    Write-Host "Aquí salen las de fábrica y también las que se hayan copiado del móvil anterior."
     $extra | ForEach-Object { Write-Host "  $_" }
+}
+$notaTerceros = 'terceros (recuperar desde Play Store)'
+if ($SinPreguntas) {
+    foreach ($p in $tercerosElegidos) {
+        if ($extra -contains $p) { Remove-Paquete $p $notaTerceros | Out-Null }
+        else { Write-Host "  IGNORADA $p (no es una app de terceros instalada o está protegida)" -ForegroundColor Yellow }
+    }
+    if ($extra.Count -gt 0 -and $tercerosElegidos.Count -eq 0) { Write-Host "  (no se ha quitado ninguna: no se ha pasado -Terceros)" }
+} elseif ($extra.Count -gt 0) {
     $r = Read-Host "¿Quitar estas $($extra.Count)? (T = todas / E = elegir una a una / N = ninguna)"
     if ($r -match '^[tT]') {
-        foreach ($p in $extra) { Remove-Paquete $p 'terceros de fábrica (recuperar desde Play Store)' | Out-Null }
+        foreach ($p in $extra) { Remove-Paquete $p $notaTerceros | Out-Null }
     } elseif ($r -match '^[eE]') {
         foreach ($p in $extra) {
             $s = Read-Host "  ¿Quitar $p? (S/N)"
-            if ($s -match '^[sS]') { Remove-Paquete $p 'terceros de fábrica (recuperar desde Play Store)' | Out-Null }
+            if ($s -match '^[sS]') { Remove-Paquete $p $notaTerceros | Out-Null }
         }
     }
 }
