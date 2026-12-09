@@ -4,6 +4,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +56,7 @@ import com.catapult.campeones.datos.Equipos
 import com.catapult.campeones.datos.Showdown
 
 @Composable
-fun PantallaEquipos(nav: Navegador, textoRecibido: String?, alUsarTexto: () -> Unit) {
+fun PantallaEquipos(nav: Navegador, textoRecibido: String?, modifier: Modifier = Modifier, alUsarTexto: () -> Unit) {
     val ctx = LocalContext.current
     val d = LocalDatos.current
     val equipos = Equipos.de(ctx)
@@ -59,54 +64,59 @@ fun PantallaEquipos(nav: Navegador, textoRecibido: String?, alUsarTexto: () -> U
     var importar by remember { mutableStateOf(textoRecibido != null) }
     LaunchedEffect(textoRecibido) { if (textoRecibido != null) importar = true }
 
-    Box(Modifier.fillMaxSize().statusBarsPadding()) {
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp)) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Mis equipos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { importar = true }) { Icon(Icons.Rounded.ContentPaste, "Importar") }
-                }
-            }
+    Pantalla(
+        Parte.EQUIPOS.titulo, modifier, icono = Parte.EQUIPOS.icono,
+        subtitulo = if (lista.isEmpty()) null else "${lista.size} ${if (lista.size == 1) "equipo" else "equipos"}",
+        acciones = { IconButton(onClick = { importar = true }) { Icon(Icons.Rounded.ContentPaste, "Importar") } },
+        boton = {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    val e = Equipo(nombre = "Equipo ${lista.size + 1}")
+                    equipos.guardar(e)
+                    nav.abrir(Ruta.Equipo(e.id))
+                },
+                icon = { Icon(Icons.Rounded.Add, null) },
+                text = { Text("Equipo nuevo") },
+            )
+        },
+    ) { relleno ->
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = relleno.calculateTopPadding() + 4.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             if (lista.isEmpty()) {
                 item {
-                    Column(Modifier.padding(top = 48.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Todavía no hay equipos", style = MaterialTheme.typography.titleMedium)
-                        TextoSecundario(
-                            "Crea uno con el botón + o importa uno copiado de Showdown, Pokepaste o cualquier web.",
-                            Modifier.padding(top = 6.dp, start = 24.dp, end = 24.dp),
-                        )
-                    }
+                    Vacio(
+                        Icons.Rounded.Groups, "Todavía no hay equipos",
+                        "Crea uno con «Equipo nuevo» o importa uno copiado de Showdown, Pokepaste o cualquier web.",
+                    )
                 }
             }
             items(lista.sortedByDescending { it.modificado }, key = { it.id }) { e ->
-                Card(
-                    Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable { nav.abrir(Ruta.Equipo(e.id)) },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                ) {
-                    Column(Modifier.padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(e.nombre, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            TextoSecundario(if (e.dobles) "Dobles" else "Individual")
-                        }
-                        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            e.miembros.forEach { m ->
-                                Sprite(m?.let { d.pokemonDe(it) }?.let { p -> d.megaPara(p, m.objeto)?.sprite ?: p.sprite }, tam = 48.dp)
+                Tarjeta(Modifier.fillMaxWidth(), alPulsar = { nav.abrir(Ruta.Equipo(e.id)) }, relleno = PaddingValues(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(e.nombre, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        Insignia(
+                            if (e.dobles) "DOBLES" else "INDIVIDUAL",
+                            fondo = MaterialTheme.colorScheme.primaryContainer, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        e.miembros.forEach { m ->
+                            val p = m?.let { d.pokemonDe(it) }
+                            Box(
+                                Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
+                                    .background(p?.let { colorTipo(it.tipos.first()).copy(alpha = .14f) } ?: MaterialTheme.colorScheme.surfaceContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (p != null) Sprite(d.megaPara(p, m?.objeto)?.sprite ?: p.sprite, tam = 46.dp)
                             }
                         }
                     }
+                    TextoSecundario("${e.llenos.size}/6 Pokémon", Modifier.padding(top = 8.dp))
                 }
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = {
-                val e = Equipo(nombre = "Equipo ${lista.size + 1}")
-                equipos.guardar(e)
-                nav.abrir(Ruta.Equipo(e.id))
-            },
-            icon = { Icon(Icons.Rounded.Add, null) },
-            text = { Text("Equipo nuevo") },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        )
     }
 
     if (importar) {
@@ -130,21 +140,27 @@ fun PantallaEquipos(nav: Navegador, textoRecibido: String?, alUsarTexto: () -> U
 }
 
 @Composable
-fun DialogoImportar(textoInicial: String, alCerrar: () -> Unit, alImportar: (String, String) -> Unit) {
+fun DialogoImportar(
+    textoInicial: String,
+    titulo: String = "Importar equipo",
+    explicacion: String = "Pega el equipo en formato Showdown (el que sale al pulsar «Exportar» en casi todas las webs).",
+    alCerrar: () -> Unit,
+    alImportar: (String, String) -> Unit,
+) {
     val ctx = LocalContext.current
     var nombre by remember { mutableStateOf("") }
     var texto by remember { mutableStateOf(textoInicial) }
     AlertDialog(
         onDismissRequest = alCerrar,
-        title = { Text("Importar equipo") },
+        title = { Text(titulo) },
         text = {
             Column {
-                TextoSecundario("Pega el equipo en formato Showdown (el que sale al pulsar «Exportar» en casi todas las webs).")
+                TextoSecundario(explicacion)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
-                    texto, { texto = it }, label = { Text("Equipo") },
+                    texto, { texto = it }, label = { Text("Texto") },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 320.dp),
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
                 )

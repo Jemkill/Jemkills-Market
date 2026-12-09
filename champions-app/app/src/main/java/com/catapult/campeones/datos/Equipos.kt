@@ -81,38 +81,43 @@ class Equipos private constructor(private val archivo: File) {
             put("modificado", e.modificado)
             put("miembros", JSONArray().apply {
                 e.miembros.forEach { m ->
-                    if (m == null) put(JSONObject.NULL) else put(JSONObject().apply {
-                        put("id", m.pokemonId)
-                        put("nombre", m.nombre ?: JSONObject.NULL)
-                        put("objeto", m.objeto ?: JSONObject.NULL)
-                        put("habilidad", m.habilidad ?: JSONObject.NULL)
-                        put("naturaleza", m.naturaleza)
-                        put("mote", m.mote ?: JSONObject.NULL)
-                        put("movimientos", JSONArray(m.movimientos))
-                        put("puntos", JSONArray(m.puntos.v))
-                    })
+                    if (m == null) put(JSONObject.NULL) else put(miembroAJson(m))
                 }
             })
         }
 
+        fun miembroAJson(m: Miembro): JSONObject = JSONObject().apply {
+            put("id", m.pokemonId)
+            put("nombre", m.nombre ?: JSONObject.NULL)
+            put("objeto", m.objeto ?: JSONObject.NULL)
+            put("habilidad", m.habilidad ?: JSONObject.NULL)
+            put("naturaleza", m.naturaleza)
+            put("mote", m.mote ?: JSONObject.NULL)
+            put("movimientos", JSONArray(m.movimientos))
+            put("puntos", JSONArray(m.puntos.v))
+        }
+
+        fun miembroDe(m: JSONObject): Miembro {
+            fun t(j: JSONObject, k: String) = if (!j.has(k) || j.isNull(k)) null else j.optString(k)
+            val mv = m.optJSONArray("movimientos") ?: JSONArray()
+            val pt = m.optJSONArray("puntos") ?: JSONArray()
+            return Miembro(
+                pokemonId = m.getInt("id"),
+                nombre = t(m, "nombre"),
+                objeto = t(m, "objeto"),
+                habilidad = t(m, "habilidad"),
+                naturaleza = m.optString("naturaleza", "Hardy"),
+                movimientos = (0 until mv.length()).map { mv.getString(it) },
+                puntos = Seis(List(6) { if (it < pt.length()) pt.getInt(it) else 0 }),
+                mote = t(m, "mote"),
+            )
+        }
+
         fun aEquipo(o: JSONObject): Equipo {
-            fun t(j: JSONObject, k: String) = if (j.isNull(k)) null else j.optString(k)
             val ms = o.optJSONArray("miembros") ?: JSONArray()
             val miembros = (0 until 6).map { i ->
                 if (i >= ms.length() || ms.isNull(i)) null else {
-                    val m = ms.getJSONObject(i)
-                    val mv = m.optJSONArray("movimientos") ?: JSONArray()
-                    val pt = m.optJSONArray("puntos") ?: JSONArray()
-                    Miembro(
-                        pokemonId = m.getInt("id"),
-                        nombre = t(m, "nombre"),
-                        objeto = t(m, "objeto"),
-                        habilidad = t(m, "habilidad"),
-                        naturaleza = m.optString("naturaleza", "Hardy"),
-                        movimientos = (0 until mv.length()).map { mv.getString(it) },
-                        puntos = Seis(List(6) { if (it < pt.length()) pt.getInt(it) else 0 }),
-                        mote = t(m, "mote"),
-                    )
+                    miembroDe(ms.getJSONObject(i))
                 }
             }
             return Equipo(

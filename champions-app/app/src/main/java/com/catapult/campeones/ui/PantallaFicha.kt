@@ -1,7 +1,16 @@
 package com.catapult.campeones.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.ui.draw.clip
+import com.catapult.campeones.datos.Favoritos
+import com.catapult.campeones.datos.SetGuardado
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -16,22 +25,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.GroupAdd
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,7 +61,7 @@ import com.catapult.campeones.datos.Showdown
 import com.catapult.campeones.datos.Stat
 import com.catapult.campeones.datos.Tipo
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PantallaFicha(pokemonId: Int, nav: Navegador) {
     val d = LocalDatos.current
@@ -72,25 +75,38 @@ fun PantallaFicha(pokemonId: Int, nav: Navegador) {
     var filtroMov by rememberSaveable(pokemonId) { mutableStateOf("") }
     var anadir by remember { mutableStateOf<Miembro?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(f?.nombre ?: p.nombre) },
-                navigationIcon = { IconButton(onClick = nav::volver) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver") } },
-                actions = {
-                    IconButton(onClick = { anadir = Miembro(p.id, nombre = p.nombre, habilidad = p.habilidades.firstOrNull()?.nombre) }) {
-                        Icon(Icons.Rounded.GroupAdd, "Añadir a un equipo")
-                    }
-                },
-            )
+    val ctx = LocalContext.current
+    val favoritos = Favoritos.de(ctx)
+    val favs by favoritos.pokemon.collectAsState()
+    val esFavorito = favs.any { it.id == p.id || it.nombre == p.nombre }
+    var guardarSet by remember { mutableStateOf<SetSugerido?>(null) }
+
+    Pantalla(
+        f?.nombre ?: p.nombre, nav = nav, grande = false,
+        subtitulo = "#${p.dex.toString().padStart(4, '0')} · Gen ${p.generacion}",
+        acciones = {
+            IconButton(onClick = {
+                favoritos.marcar(p, !esFavorito)
+                Toast.makeText(ctx, if (esFavorito) "Quitado de Favoritos" else "Añadido a Favoritos", Toast.LENGTH_SHORT).show()
+            }) {
+                Icon(
+                    if (esFavorito) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    if (esFavorito) "Quitar de favoritos" else "Añadir a favoritos",
+                    tint = if (esFavorito) Parte.FAVORITOS.color else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = { anadir = Miembro(p.id, nombre = p.nombre, habilidad = p.habilidades.firstOrNull()?.nombre) }) {
+                Icon(Icons.Rounded.GroupAdd, "Añadir a un equipo")
+            }
         },
     ) { relleno ->
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = relleno.calculateTopPadding(), bottom = relleno.calculateBottomPadding() + 24.dp)) {
             item {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Sprite(f?.sprite ?: p.sprite, tam = 180.dp)
-                    Text("#${p.dex.toString().padStart(4, '0')} · Gen ${p.generacion}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.size(200.dp).clip(CircleShape).background(colorTipo(tipos.first()).copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+                        Sprite(f?.sprite ?: p.sprite, tam = 180.dp)
+                    }
+                    Spacer(Modifier.height(10.dp))
                     FilaTipos(tipos)
                     if (p.megas.isNotEmpty()) {
                         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -105,7 +121,7 @@ fun PantallaFicha(pokemonId: Int, nav: Navegador) {
 
             item { Seccion("Estadísticas base") }
             item {
-                Column {
+                Tarjeta(Modifier.fillMaxWidth(), relleno = PaddingValues(14.dp)) {
                     Row(Modifier.fillMaxWidth()) {
                         Spacer(Modifier.weight(1f))
                         Text("a nivel ${Champions.NIVEL}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
@@ -128,11 +144,11 @@ fun PantallaFicha(pokemonId: Int, nav: Navegador) {
             }
 
             item { Seccion("Defensas") }
-            item { TablaDefensas(tipos) }
+            item { Tarjeta(Modifier.fillMaxWidth(), relleno = PaddingValues(14.dp)) { TablaDefensas(tipos) } }
 
             item { Seccion("Habilidades") }
             items(habilidades) { h ->
-                Column(Modifier.padding(vertical = 4.dp)) {
+                Tarjeta(Modifier.fillMaxWidth().padding(vertical = 4.dp), relleno = PaddingValues(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(d.nombreHabilidad(h.nombre), fontWeight = FontWeight.SemiBold)
                         if (d.nombreHabilidad(h.nombre) != h.nombre) Text("  ${h.nombre}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -145,7 +161,7 @@ fun PantallaFicha(pokemonId: Int, nav: Navegador) {
             val sets = d.sets[p.id].orEmpty()
             if (sets.isNotEmpty()) {
                 item { Seccion("Sets sugeridos") }
-                items(sets) { s -> TarjetaSet(p, s) { anadir = miembroDeSet(p, s, d) } }
+                items(sets) { s -> TarjetaSet(p, s, alGuardar = { guardarSet = s }) { anadir = miembroDeSet(p, s, d) } }
             }
 
             item {
@@ -164,6 +180,15 @@ fun PantallaFicha(pokemonId: Int, nav: Navegador) {
     }
 
     anadir?.let { m -> DialogoAnadirAEquipo(m, nav) { anadir = null } }
+    guardarSet?.let { s ->
+        DialogoNombre("Guardar en favoritos", s.nombre, "Guardar") { nombre ->
+            guardarSet = null
+            if (nombre != null) {
+                favoritos.guardarSet(SetGuardado(nombre = nombre, miembro = miembroDeSet(p, s, d)), p)
+                Toast.makeText(ctx, "Guardado en Favoritos", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 }
 
 private fun naturalezaQueSube(s: Stat) = Naturalezas.todas.firstOrNull { Naturalezas.efecto(it)?.first == s } ?: "Hardy"
@@ -234,12 +259,13 @@ fun TablaDefensas(tipos: List<String>) {
 }
 
 @Composable
-fun TarjetaSet(p: Pokemon, s: SetSugerido, alAnadir: () -> Unit) {
+fun TarjetaSet(p: Pokemon, s: SetSugerido, alGuardar: () -> Unit, alAnadir: () -> Unit) {
     val d = LocalDatos.current
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    Tarjeta(Modifier.fillMaxWidth().padding(vertical = 4.dp), relleno = PaddingValues(0.dp)) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(s.nombre, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconButton(onClick = alGuardar) { Icon(Icons.Rounded.StarBorder, "Guardar en favoritos", tint = Parte.FAVORITOS.color) }
                 FilledTonalButton(onClick = alAnadir, contentPadding = PaddingValues(horizontal = 12.dp)) {
                     Icon(Icons.Rounded.Add, null)
                     Text("Equipo")

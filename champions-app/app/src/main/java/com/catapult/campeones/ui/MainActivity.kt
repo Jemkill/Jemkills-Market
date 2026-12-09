@@ -7,11 +7,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CatchingPokemon
-import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -41,6 +45,15 @@ sealed interface Ruta {
     data class Miembro(val equipoId: String, val hueco: Int) : Ruta
     /** Elegir el Pokémon de un hueco del equipo. */
     data class Elegir(val equipoId: String, val hueco: Int) : Ruta
+    /** Editar un set guardado en Favoritos. */
+    data class Set(val setId: String) : Ruta
+}
+
+/** Parte de la app a la que pertenece cada pantalla (para pintarla con su color). */
+private fun parteDe(r: Ruta, pestana: Parte): Parte = when (r) {
+    is Ruta.Ficha -> if (pestana == Parte.FAVORITOS) Parte.FAVORITOS else Parte.POKEDEX
+    is Ruta.Set -> Parte.FAVORITOS
+    is Ruta.Equipo, is Ruta.Miembro, is Ruta.Elegir -> Parte.EQUIPOS
 }
 
 class Navegador(private val pila: MutableList<Ruta>) {
@@ -85,50 +98,70 @@ private fun Raiz(textoRecibido: androidx.compose.runtime.MutableState<String?>) 
     CompositionLocalProvider(LocalDatos provides d) { Contenido(textoRecibido) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Contenido(textoRecibido: androidx.compose.runtime.MutableState<String?>) {
-    var pestana by rememberSaveable { mutableStateOf(0) }
+    var pestana by rememberSaveable { mutableStateOf(Parte.POKEDEX) }
     val pila = remember { mutableStateListOf<Ruta>() }
     val nav = remember { Navegador(pila) }
+    // La búsqueda y la posición de la Pokédex se guardan aquí para no perderlas al abrir una ficha.
+    val filtroPokedex = remember { Filtro() }
+    val filtroElegir = remember { Filtro().apply { verFiltros = true } }
+    val rejilla = rememberLazyGridState()
     BackHandler(enabled = pila.isNotEmpty()) { nav.volver() }
+    BackHandler(enabled = pila.isEmpty() && pestana != Parte.POKEDEX) { pestana = Parte.POKEDEX }
 
     // Un equipo compartido desde otra app se abre en la pestaña de equipos, en el diálogo de importar.
     val recibido = textoRecibido.value
     LaunchedEffect(recibido) {
         if (recibido != null) {
-            pestana = 1
+            pestana = Parte.EQUIPOS
             pila.clear()
         }
     }
 
     val arriba = pila.lastOrNull()
     if (arriba != null) {
-        when (arriba) {
-            is Ruta.Ficha -> PantallaFicha(arriba.pokemonId, nav)
-            is Ruta.Equipo -> PantallaEquipo(arriba.equipoId, nav)
-            is Ruta.Miembro -> PantallaMiembro(arriba.equipoId, arriba.hueco, nav)
-            is Ruta.Elegir -> PantallaElegirPokemon(arriba.equipoId, arriba.hueco, nav)
+        TemaParte(parteDe(arriba, pestana)) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                when (arriba) {
+                    is Ruta.Ficha -> PantallaFicha(arriba.pokemonId, nav)
+                    is Ruta.Equipo -> PantallaEquipo(arriba.equipoId, nav)
+                    is Ruta.Miembro -> PantallaMiembro(arriba.equipoId, arriba.hueco, nav)
+                    is Ruta.Elegir -> PantallaElegirPokemon(arriba.equipoId, arriba.hueco, nav, filtroElegir)
+                    is Ruta.Set -> PantallaSet(arriba.setId, nav)
+                }
+            }
         }
         return
     }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = pestana == 0, onClick = { pestana = 0 },
-                    icon = { Icon(Icons.Rounded.CatchingPokemon, null) }, label = { Text("Pokédex") },
-                )
-                NavigationBarItem(
-                    selected = pestana == 1, onClick = { pestana = 1 },
-                    icon = { Icon(Icons.Rounded.Groups, null) }, label = { Text("Equipos") },
-                )
+    TemaParte(pestana) {
+        Scaffold(
+            bottomBar = {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                    Parte.entries.forEach { p ->
+                        NavigationBarItem(
+                            selected = pestana == p, onClick = { pestana = p },
+                            icon = { Icon(p.icono, null) }, label = { Text(p.titulo) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = p.color.copy(alpha = .22f),
+                                selectedIconColor = p.color,
+                                selectedTextColor = p.color,
+                            ),
+                        )
+                    }
+                }
+            },
+        ) { relleno ->
+            // Solo se descuenta lo de abajo (la barra de pestañas): la barra de estado la gestiona cada pantalla.
+            val m = Modifier.fillMaxSize().padding(bottom = relleno.calculateBottomPadding())
+                .consumeWindowInsets(PaddingValues(bottom = relleno.calculateBottomPadding()))
+            when (pestana) {
+                Parte.POKEDEX -> PantallaPokedex(filtroPokedex, rejilla, m) { nav.abrir(Ruta.Ficha(it.id)) }
+                Parte.FAVORITOS -> PantallaFavoritos(nav, irAPokedex = { pestana = Parte.POKEDEX }, modifier = m)
+                Parte.EQUIPOS -> PantallaEquipos(nav, textoRecibido.value, m) { textoRecibido.value = null }
             }
-        },
-    ) { relleno ->
-        Box(Modifier.padding(relleno)) {
-            if (pestana == 0) PantallaPokedex(alElegir = { nav.abrir(Ruta.Ficha(it.id)) })
-            else PantallaEquipos(nav, textoRecibido.value) { textoRecibido.value = null }
         }
     }
 }

@@ -1,6 +1,16 @@
 package com.catapult.campeones.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,29 +69,92 @@ fun EtiquetaRegulacion(modifier: Modifier = Modifier) {
         )
         Icon(Icons.Rounded.Info, "Detalles", Modifier.padding(start = 4.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
     }
-    if (abierto) {
-        AlertDialog(
-            onDismissRequest = { abierto = false },
-            title = { Text("Regulación ${reg.codigo ?: ""}") },
-            text = {
-                Column {
-                    reg.temporada?.let { Text(it, fontWeight = FontWeight.SemiBold) }
-                    Spacer(Modifier.height(6.dp))
-                    Text("Temporada: ${fecha(reg.inicio)} – ${fecha(reg.finTemporada)}", fontSize = 14.sp)
-                    Text("La regulación dura hasta el ${fecha(reg.finRegulacion)}", fontSize = 14.sp)
-                    if (reg.reglas.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
-                        Text("Reglas", fontWeight = FontWeight.SemiBold)
-                        reg.reglas.forEach { Text("• ${traducirRegla(it)}", fontSize = 14.sp) }
-                    }
+    if (abierto) DialogoRegulacion { abierto = false }
+}
+
+@Composable
+fun DialogoRegulacion(alCerrar: () -> Unit) {
+    val reg = LocalDatos.current.regulacion ?: return
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        title = { Text("Regulación ${reg.codigo ?: ""}") },
+        text = {
+            Column {
+                reg.temporada?.let { Text(it, fontWeight = FontWeight.SemiBold) }
+                Spacer(Modifier.height(6.dp))
+                Text("Temporada: ${fecha(reg.inicio)} – ${fecha(reg.finTemporada)}", fontSize = 14.sp)
+                Text("La regulación dura hasta el ${fecha(reg.finRegulacion)}", fontSize = 14.sp)
+                if (reg.reglas.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))
-                    TextoSecundario(
-                        "Datos sacados de championslab.xyz el ${fecha(reg.actualizado)}. Cuando salga una regulación " +
-                            "nueva, se actualizan desde GitHub › Actions › «Campeones – actualizar datos» y llega un APK nuevo.",
+                    Text("Reglas", fontWeight = FontWeight.SemiBold)
+                    reg.reglas.forEach { Text("• ${traducirRegla(it)}", fontSize = 14.sp) }
+                }
+                Spacer(Modifier.height(10.dp))
+                TextoSecundario(
+                    "Datos sacados de championslab.xyz el ${fecha(reg.actualizado)}. Cuando salga una regulación " +
+                        "nueva, se actualizan desde GitHub › Actions › «Campeones – actualizar datos» y llega un APK nuevo.",
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = alCerrar) { Text("Cerrar") } },
+    )
+}
+
+/** Cabecera de la Pokédex con la temporada y la regulación, como la de la web. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TarjetaRegulacion() {
+    val d = LocalDatos.current
+    val reg = d.regulacion ?: return
+    var abierto by remember { mutableStateOf(false) }
+    Tarjeta(Modifier.fillMaxWidth(), alPulsar = { abierto = true }, relleno = PaddingValues(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.Shield, null, tint = MaterialTheme.colorScheme.onPrimaryContainer) }
+            Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                Text(reg.temporada ?: "Regulación ${reg.codigo}", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                TextoSecundario("Desde el ${fecha(reg.inicio)}")
+            }
+            Icon(Icons.Rounded.Info, "Detalles", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Dato("Fin de temporada", fecha(reg.finTemporada), Modifier.weight(1f))
+            Dato("Regulación hasta", fecha(reg.finRegulacion), Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Dato("Pokémon", "${d.pokemon.size} en el roster", Modifier.weight(1f))
+            Dato("Megaevoluciones", "${d.pokemon.sumOf { it.megas.size }} disponibles", Modifier.weight(1f))
+        }
+        if (reg.reglas.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Etiqueta("REGLAS")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                reg.reglas.forEach { r ->
+                    Text(
+                        traducirRegla(r),
+                        Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.secondaryContainer)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }
-            },
-            confirmButton = { TextButton(onClick = { abierto = false }) { Text("Cerrar") } },
-        )
+            }
+        }
+    }
+    if (abierto) DialogoRegulacion { abierto = false }
+}
+
+@Composable
+private fun Dato(titulo: String, valor: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(titulo.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(valor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

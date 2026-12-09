@@ -11,8 +11,13 @@ La app no pide ningún permiso.
 
 ## Qué hace
 
-- **Pokédex** con los 288 Pokémon del formato (temporada M-9, regulación M-D): buscar por nombre, tipo,
-  habilidad o movimiento (en español o inglés), filtrar por tipo, generación y megas, ordenar por cualquier stat.
+Tres partes, cada una con su color (Pokédex verde azulado, Favoritos ámbar, Equipos rojo), con el mismo
+estilo que P\*\*\* TUS y Mi dieta: barra de título grande con el icono de la parte y tarjetas con borde fino.
+
+- **Pokédex** con los 287 Pokémon del formato, como en la web: cabecera con la temporada, la regulación y sus
+  reglas, y rejilla de tarjetas. Buscador por nombre, tipo, nº, habilidad o movimiento (en español o inglés),
+  botón «Filtros» (tipo, megas, favoritos, rol, generación y estadística base mínima) y desplegable para ordenar.
+  Los roles se calculan como en el creador de la web (stats base y movimientos de sus sets más usados).
 - **Ficha**: stats base y rango a nivel 50, megas (se cambia de forma con un toque), tabla de debilidades,
   habilidades, sets sugeridos y todos los movimientos que aprende en Champions (con descripción).
 - **Equipos** (se guardan en el móvil, `equipos.json` dentro de la app): 6 huecos, dobles o individual.
@@ -20,6 +25,11 @@ La app no pide ningún permiso.
   mucho por stat, cada punto suma 1 a nivel 50) con la estadística final calculada (y la de la mega).
   Avisos de las reglas (especie u objeto repetido, movimientos que no aprende, puntos sin repartir…),
   tabla de debilidades del equipo, cobertura ofensiva y orden de velocidad.
+- **Favoritos** (`favoritos.json`): Pokémon marcados con la estrella (en la ficha) y sets guardados de cada
+  uno. Un set se guarda desde los sets sugeridos de la ficha, desde un hueco de un equipo (estrella arriba),
+  creándolo en Favoritos o importándolo en formato Showdown, y se edita con el mismo editor que los equipos.
+  Desde Favoritos se mete en un equipo con un toque, y al elegir el Pokémon de un hueco hay una pestaña
+  «Mis sets».
 - **Importar / exportar** en formato Showdown (copiar, compartir o recibir desde otra app con «Compartir»).
   Los puntos se escriben en una línea `SPs:`; al importar se aceptan también `EVs:` (si son EVs de siempre
   se pasan a puntos, 8 EVs ≈ 1 punto).

@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -68,16 +69,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 val LocalDatos = staticCompositionLocalOf<Datos> { error("Datos sin cargar") }
-
-@Composable
-fun TemaCampeones(contenido: @Composable () -> Unit) {
-    val oscuro = isSystemInDarkTheme()
-    val ctx = LocalContext.current
-    val esquema: ColorScheme = if (android.os.Build.VERSION.SDK_INT >= 31) {
-        if (oscuro) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-    } else if (oscuro) darkColorScheme(primary = Color(0xFFFF8A80)) else lightColorScheme(primary = Color(0xFFC62828))
-    MaterialTheme(colorScheme = esquema, content = contenido)
-}
 
 /** Imágenes de los Pokémon, leídas de assets/sprites y guardadas en memoria. */
 object Sprites {
@@ -195,13 +186,18 @@ fun CampoBusqueda(texto: String, alCambiar: (String) -> Unit, pista: String, mod
         value = texto,
         onValueChange = alCambiar,
         modifier = modifier.fillMaxWidth(),
-        placeholder = { Text(pista) },
+        placeholder = { Text(pista, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Rounded.Search, null) },
         trailingIcon = {
             if (texto.isNotEmpty()) IconButton(onClick = { alCambiar("") }) { Icon(Icons.Rounded.Close, "Borrar") }
         },
         singleLine = true,
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        ),
     )
 }
 

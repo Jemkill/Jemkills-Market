@@ -1,7 +1,13 @@
 package com.catapult.campeones.ui
 
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
@@ -30,16 +35,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -110,7 +112,6 @@ fun avisos(e: Equipo, d: Datos): List<String> {
     return r
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaEquipo(equipoId: String, nav: Navegador) {
     val ctx = LocalContext.current
@@ -124,12 +125,10 @@ fun PantallaEquipo(equipoId: String, nav: Navegador) {
     var exportar by remember { mutableStateOf(false) }
     val calc = remember(e) { e.miembros.map { m -> m?.let { Calculado(it, d) } } }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(e.nombre, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { renombrar = true }) },
-                navigationIcon = { IconButton(onClick = nav::volver) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver") } },
-                actions = {
+    Pantalla(
+        e.nombre, nav = nav, grande = false, alPulsarTitulo = { renombrar = true },
+        subtitulo = "${e.llenos.size}/6 · ${if (e.dobles) "Dobles" else "Individual"}",
+        acciones = {
                     IconButton(onClick = {
                         val i = Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_SUBJECT, e.nombre)
@@ -151,14 +150,12 @@ fun PantallaEquipo(equipoId: String, nav: Navegador) {
                         }
                     }
                 },
-            )
-        },
     ) { relleno ->
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = relleno.calculateTopPadding(), bottom = relleno.calculateBottomPadding() + 32.dp)) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = e.dobles, onClick = { equipos.guardar(e.copy(dobles = true)) }, label = { Text("Dobles (VGC)") })
-                    FilterChip(selected = !e.dobles, onClick = { equipos.guardar(e.copy(dobles = false)) }, label = { Text("Individual") })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                    Pildora("Dobles (VGC)", e.dobles) { equipos.guardar(e.copy(dobles = true)) }
+                    Pildora("Individual", !e.dobles) { equipos.guardar(e.copy(dobles = false)) }
                 }
             }
             items(3) { fila ->
@@ -195,22 +192,27 @@ fun PantallaEquipo(equipoId: String, nav: Navegador) {
                 item {
                     Column {
                         Seccion("Debilidades del equipo")
+                        Tarjeta(Modifier.fillMaxWidth(), relleno = PaddingValues(14.dp)) {
                         TextoSecundario("Para cada tipo de ataque: cuántos son débiles (rojo) y cuántos lo resisten o son inmunes (verde). Con megapiedra se cuenta la mega.")
                         Spacer(Modifier.height(8.dp))
                         TablaEquipoDefensa(llenos)
+                        }
                     }
                 }
                 item {
                     Column {
                         Seccion("Cobertura ofensiva")
+                        Tarjeta(Modifier.fillMaxWidth(), relleno = PaddingValues(14.dp)) {
                         TextoSecundario("Cuántos Pokémon del equipo tienen un ataque supereficaz contra cada tipo.")
                         Spacer(Modifier.height(8.dp))
                         TablaCobertura(llenos, d)
+                        }
                     }
                 }
                 item {
                     Column {
                         Seccion("Velocidad")
+                        Tarjeta(Modifier.fillMaxWidth(), relleno = PaddingValues(14.dp)) {
                         val orden = llenos.sortedByDescending { (it.statsMega ?: it.stats)[Stat.VEL] }
                         orden.forEach { c ->
                             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -223,6 +225,7 @@ fun PantallaEquipo(equipoId: String, nav: Navegador) {
                             }
                         }
                         TextoSecundario("Velocidad real a nivel 50 con sus puntos y naturaleza (sin Viento Afín, Espacio Raro ni objetos).", Modifier.padding(top = 4.dp))
+                        }
                     }
                 }
             }
@@ -270,7 +273,11 @@ private fun TarjetaHueco(c: Calculado?, modifier: Modifier, alPulsar: () -> Unit
     val d = LocalDatos.current
     Card(
         modifier.heightIn(min = 150.dp).clickable(onClick = alPulsar),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (c == null) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest,
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         if (c == null) {
             Box(Modifier.fillMaxWidth().heightIn(min = 150.dp), contentAlignment = Alignment.Center) {
@@ -291,7 +298,9 @@ private fun TarjetaHueco(c: Calculado?, modifier: Modifier, alPulsar: () -> Unit
         }
         Column(Modifier.padding(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Sprite(c.sprite, tam = 52.dp)
+                Box(Modifier.size(52.dp).clip(CircleShape).background(colorTipo(c.tipos.first()).copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+                    Sprite(c.sprite, tam = 50.dp)
+                }
                 Column(Modifier.padding(start = 6.dp)) {
                     Text(c.m.mote ?: c.nombre, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     FilaTipos(c.tipos, pequeno = true)
