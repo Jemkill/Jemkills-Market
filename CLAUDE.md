@@ -143,5 +143,11 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   `campeones-datos.yml` (Actions › «Campeones – actualizar datos»), que hace lo mismo y compila el APK.
   Si el script falla, la web ha cambiado la forma de algún dato: ajustar la función `buscar_…` que diga el
   error. Detalles en su README. **Sin probar en el móvil.**
+- `dexteca-app/` → app **Dexteca** (paquete `com.catapult.dexteca`, workflow `dexteca-apk.yml`, release
+  «Dexteca (build N)», `dexteca-N.apk`): WikiDex sin conexión **solo de videojuegos**. El usuario quiere las
+  páginas **tal cual, con todas las fotos**, quitando solo anime, manga, películas y JCC. Como son varios GB, el
+  APK no lleva contenido: el **móvil lo descarga** una vez (WorkManager, 1 página/s porque WikiDex da 429 si se
+  va más rápido; ~2 h) y «Actualizar» solo baja lo cambiado. Estilo de Pokimon Shampions. Detalles en su
+  README. **Sin probar en el móvil.**
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.

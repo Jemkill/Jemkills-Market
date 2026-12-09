@@ -131,7 +131,7 @@ object Limpieza {
                 siguienteNivel = 0
                 continue
             }
-            if (siguienteNivel != 0 && siguienteNivel <= n) quitar += e else siguienteNivel = n
+            if (siguienteNivel != 0 && siguienteNivel <= n) quitar.add(e) else siguienteNivel = n
         }
         quitar.forEach { it.remove() }
     }

@@ -193,7 +193,7 @@ class Almacen private constructor(private val ctx: Context) : SQLiteOpenHelper(c
     fun archivoImagen(url: String) = File(dirImagenes, sha1(android.net.Uri.decode(url)))
 
     /** Espacio ocupado por lo descargado, en bytes. */
-    fun ocupado(): Long = (dirPaginas.listFiles().orEmpty() + dirImagenes.listFiles().orEmpty()).sumOf { it.length() }
+    fun ocupado(): Long = listOf(dirPaginas, dirImagenes).sumOf { d -> d.listFiles()?.sumOf { it.length() } ?: 0L }
 
     /** Borra todo lo descargado (el índice incluido). */
     fun borrarTodo() {
