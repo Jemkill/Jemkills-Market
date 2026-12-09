@@ -60,8 +60,8 @@ Qué hace el script:
 - Enseña además **todas las apps de terceros instaladas de fábrica** (Facebook, juegos, etc., aunque no
   estén en la lista) y deja elegir: todas, una a una o ninguna.
 - Nunca toca la lista de protegidos (pantalla de inicio, Play Store, servicios de Google, Seguridad,
-  instalador de paquetes, teclado, ajustes, teléfono, Temas, cuenta Xiaomi…), ni Catapult ni las demás
-  apps del repositorio.
+  instalador de paquetes, teclado, ajustes, teléfono, Temas, cuenta Xiaomi…), ni las apps del
+  repositorio que se instalen en el POCO (paquetes `com.catapult.*`).
 - Apunta todo lo quitado en `registro/desinstaladas.txt`.
 
 ## Paso 3. Terminar la configuración
@@ -97,17 +97,6 @@ Errores típicos:
 | No aparece el móvil | Cable solo de carga, o falta activar «Depuración USB» |
 | `Failure [DELETE_FAILED_INTERNAL_ERROR]` | Esa app no se deja quitar así: déjala |
 | `Failure [not installed for 0]` | Ya estaba quitada |
-
-## Opcional: Catapult en el móvil nuevo
-
-Si instalas Catapult, con el móvil conectado y **«Depuración USB (ajustes de seguridad)»** activada (pide
-cuenta Xiaomi; en el Redmi hizo falta reiniciar tras activarla):
-
-```powershell
-adb shell pm grant com.atajosbotones.app android.permission.WRITE_SECURE_SETTINGS
-```
-
-(usa `.\poco-c95\platform-tools\adb.exe` si `adb` no está en el PATH).
 
 ---
 
