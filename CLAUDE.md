@@ -131,7 +131,7 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   planificador con un transbordo y cuenta atrás de 60 min, saldo de la tarjeta (0,40 € por billete). Sin apartado
   «Más» (recarga, tarifas, objetos perdidos): el usuario no lo quiere, para eso usa la oficial.
   Detalles en su README. **Sin probar en el móvil.**
-- `champions-app/` → app **Campeones** (paquete `com.catapult.campeones`, workflow `campeones-apk.yml`, release
+- `champions-app/` → app **Campeones**, que en el móvil se llama **Pokimon Shampions** (así la quiere el usuario; nombre en `strings.xml`) (paquete `com.catapult.campeones`, workflow `campeones-apk.yml`, release
   «Campeones (build N)», `campeones-N.apk`): Pokédex y creador de equipos de Pokémon Champions sin conexión, a
   partir de championslab.xyz (el usuario no quiere estadísticas de uso ni nada web; el tamaño del APK le da
   igual). Datos e imágenes en `app/src/main/assets`, generados con `scripts/extraer_datos.py`. Reglas: nivel
