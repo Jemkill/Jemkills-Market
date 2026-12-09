@@ -41,7 +41,7 @@ cancelarse a sí mismo.
 - Los horarios programados (`programacionTUS_horariosLineas`) están vacíos en el portal, por eso no hay horarios.
 - El tiempo dentro del autobús del planificador es una estimación: distancia del recorrido a 13 km/h.
 
-Mapas: OpenStreetMap con osmdroid (sin clave de Google). Ubicación: `LocationManager`, sin Play Services.
+Mapas: vectoriales con MapLibre (13.0.x, la última con kotlin-stdlib 2.0) y estilos de OpenFreeMap, gratis y sin clave; estilo elegible en Ajustes. (Probado y descartado: CARTO, que ahora pide clave y sirve una imagen «API KEY REQUIRED».) Ubicación: `LocationManager`, sin Play Services.
 
 ## Sin probar
 

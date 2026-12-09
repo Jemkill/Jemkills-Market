@@ -20,6 +20,8 @@ android {
         targetSdk = 36
         versionCode = numeroCompilacion
         versionName = "1.0.$numeroCompilacion"
+        // El mapa trae código nativo: solo las arquitecturas de los móviles de verdad, para que el APK no engorde.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // En GitHub Actions se firma siempre con la misma clave (secreto ANDROID_DEBUG_KEYSTORE), para
@@ -82,5 +84,6 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.1")
 
     // Mapas de OpenStreetMap, sin clave ni Google Play Services.
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // Mapa vectorial: nítido a cualquier zoom. 13.0.x es la última que usa la biblioteca de Kotlin 2.0.
+    implementation("org.maplibre.gl:android-sdk:13.0.2")
 }
