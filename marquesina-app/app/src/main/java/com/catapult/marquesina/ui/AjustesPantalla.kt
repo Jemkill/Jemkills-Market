@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.catapult.marquesina.datos.Ajustes
+import com.catapult.marquesina.datos.EstiloMapa
 import com.catapult.marquesina.datos.ModoTema
 import com.catapult.marquesina.datos.Preferencias
 import com.catapult.marquesina.datos.Repositorio
@@ -107,6 +108,13 @@ fun AjustesPantalla(nav: Navegador, ajustes: Ajustes) {
             item {
                 Interruptor("Negro puro en modo oscuro", "Ahorra batería en pantallas OLED", ajustes.negroPuro) {
                     guardar(ajustes.copy(negroPuro = it))
+                }
+            }
+
+            item {
+                Elegir("Estilo del mapa", EstiloMapa.entries, ajustes.estiloMapa, { it.nombre },
+                    detalle = "«Según el tema» usa el oscuro cuando la app está en modo oscuro") {
+                    guardar(ajustes.copy(estiloMapa = it))
                 }
             }
 
@@ -177,7 +185,7 @@ fun AjustesPantalla(nav: Navegador, ajustes: Ajustes) {
             item {
                 Text(
                     "App no oficial. Datos abiertos del Ayuntamiento de Santander (datos.santander.es). " +
-                        "Mapas © colaboradores de OpenStreetMap. Versión ${com.catapult.marquesina.BuildConfig.VERSION_NAME}.",
+                        "Mapas © colaboradores de OpenStreetMap, estilos © CARTO. Versión ${com.catapult.marquesina.BuildConfig.VERSION_NAME}.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),

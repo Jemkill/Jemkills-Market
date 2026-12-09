@@ -14,7 +14,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.osmdroid.events.MapEventsReceiver
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.catapult.marquesina.datos.Ajustes
+import com.catapult.marquesina.datos.EstiloMapa
+import com.catapult.marquesina.datos.Preferencias
+import org.osmdroid.tileprovider.tilesource.ITileSource
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.MapTileIndex
+import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
@@ -45,7 +54,8 @@ val CENTRO_SANTANDER = 43.4623 to -3.8100
 fun Mapa(
     modifier: Modifier,
     marcadores: List<MarcadorMapa>,
-    @Suppress("UNUSED_PARAMETER") oscuro: Boolean,
+    /** Solo cuenta con el estilo «Según el tema». */
+    oscuro: Boolean,
     trazos: List<TrazoMapa> = emptyList(),
     centro: Pair<Double, Double> = CENTRO_SANTANDER,
     zoom: Double = 15.0,
@@ -61,10 +71,12 @@ fun Mapa(
     val pulsar = rememberUpdatedState(alPulsarMarcador)
     val pulsarMapa = rememberUpdatedState(alPulsarMapa)
     val estado = remember { object { var clave: Any? = Unit } }
+    val ajustes by Preferencias.ajustes(context).collectAsStateWithLifecycle(initialValue = Ajustes())
+    val fuente = fuenteTeselas(ajustes.estiloMapa, oscuro)
 
     val mapa = remember {
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            setTileSource(fuente)
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             isTilesScaledToDpi = true
@@ -94,6 +106,7 @@ fun Mapa(
     AndroidView(factory = { mapa }, modifier = modifier) { m ->
         // El mapa se ve siempre con sus colores normales, también en modo oscuro (invertido no se leía bien).
         m.overlayManager.tilesOverlay.setColorFilter(null)
+        if (m.tileProvider.tileSource.name() != fuente.name()) m.setTileSource(fuente)
         m.overlays.clear()
         // Va el primero: así los marcadores, que se dibujan encima, reciben antes los toques.
         m.overlays.add(MapEventsOverlay(object : MapEventsReceiver {
@@ -134,6 +147,7 @@ fun Mapa(
                 setOnMarkerClickListener { _, _ -> true }
             })
         }
+        m.overlays.add(CopyrightOverlay(context).apply { setTextSize(9) })
         if (estado.clave != claveEncuadre) {
             estado.clave = claveEncuadre
             if (encuadre.size >= 2) {
@@ -154,4 +168,32 @@ private fun circulo(color: Color, tam: Int, borde: Int) = GradientDrawable().app
     setColor(color.toArgb())
     setStroke(borde, android.graphics.Color.WHITE)
     setSize(tam, tam)
+}
+
+/**
+ * Teselas de CARTO a doble resolución (512 px). Se declaran de 256 px para que el mapa conserve el tamaño de
+ * letra y de calles de siempre, pero cada una trae el doble de detalle: en vez de estirar una imagen pequeña
+ * (lo que se veía borroso), se pinta una grande algo reducida.
+ */
+private class TeselasCarto(nombre: String, private val ruta: String) : OnlineTileSourceBase(
+    nombre, 1, 20, 256, ".png",
+    arrayOf("https://a.basemaps.cartocdn.com/", "https://b.basemaps.cartocdn.com/",
+        "https://c.basemaps.cartocdn.com/", "https://d.basemaps.cartocdn.com/"),
+    "© OpenStreetMap © CARTO",
+) {
+    override fun getTileURLString(indice: Long): String =
+        baseUrl + ruta + "/" + MapTileIndex.getZoom(indice) + "/" + MapTileIndex.getX(indice) + "/" +
+            MapTileIndex.getY(indice) + "@2x.png"
+}
+
+private val cartoVoyager = TeselasCarto("CartoVoyager2x", "rastertiles/voyager")
+private val cartoClaro = TeselasCarto("CartoClaro2x", "light_all")
+private val cartoOscuro = TeselasCarto("CartoOscuro2x", "dark_all")
+
+private fun fuenteTeselas(estilo: EstiloMapa, oscuro: Boolean): ITileSource = when (estilo) {
+    EstiloMapa.VOYAGER -> cartoVoyager
+    EstiloMapa.CLARO -> cartoClaro
+    EstiloMapa.OSCURO -> cartoOscuro
+    EstiloMapa.AUTOMATICO -> if (oscuro) cartoOscuro else cartoVoyager
+    EstiloMapa.OSM -> TileSourceFactory.MAPNIK
 }

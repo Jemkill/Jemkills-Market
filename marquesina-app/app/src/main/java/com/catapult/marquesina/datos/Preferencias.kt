@@ -27,6 +27,15 @@ data class Favorito(
 
 enum class ModoTema { SISTEMA, CLARO, OSCURO }
 
+/** Aspecto del mapa. Los de CARTO se piden a doble resolución, así que se ven nítidos en pantallas densas. */
+enum class EstiloMapa(val nombre: String) {
+    VOYAGER("Moderno"),
+    CLARO("Claro sencillo"),
+    OSCURO("Oscuro"),
+    AUTOMATICO("Según el tema"),
+    OSM("OpenStreetMap clásico"),
+}
+
 data class Ajustes(
     val tema: ModoTema = ModoTema.SISTEMA,
     val colorDinamico: Boolean = true,
@@ -44,6 +53,7 @@ data class Ajustes(
     /** Distancia máxima para cambiar de parada a pie en un transbordo. */
     val metrosTransbordo: Int = 250,
     val minutosTransbordo: Int = 60,
+    val estiloMapa: EstiloMapa = EstiloMapa.VOYAGER,
 )
 
 enum class TipoMovimiento { PAGO, TRANSBORDO, RECARGA, AJUSTE }
@@ -73,6 +83,7 @@ object Preferencias {
     private val HORA = booleanPreferencesKey("hora_llegada")
     private val METROS_TRANSBORDO = intPreferencesKey("metros_transbordo")
     private val MINUTOS_TRANSBORDO = intPreferencesKey("minutos_transbordo")
+    private val ESTILO_MAPA = stringPreferencesKey("estilo_mapa")
     private val SALDO = intPreferencesKey("saldo")
     private val PRECIO = intPreferencesKey("precio")
     private val TARJETA_LISTA = booleanPreferencesKey("tarjeta_configurada")
@@ -145,6 +156,7 @@ object Preferencias {
             horaLlegada = p[HORA] ?: d.horaLlegada,
             metrosTransbordo = p[METROS_TRANSBORDO] ?: d.metrosTransbordo,
             minutosTransbordo = p[MINUTOS_TRANSBORDO] ?: d.minutosTransbordo,
+            estiloMapa = p[ESTILO_MAPA]?.let { runCatching { EstiloMapa.valueOf(it) }.getOrNull() } ?: d.estiloMapa,
         )
     }
 
@@ -161,6 +173,7 @@ object Preferencias {
             p[HORA] = a.horaLlegada
             p[METROS_TRANSBORDO] = a.metrosTransbordo
             p[MINUTOS_TRANSBORDO] = a.minutosTransbordo
+            p[ESTILO_MAPA] = a.estiloMapa.name
         }
     }
 

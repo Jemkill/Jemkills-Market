@@ -41,7 +41,7 @@ cancelarse a sí mismo.
 - Los horarios programados (`programacionTUS_horariosLineas`) están vacíos en el portal, por eso no hay horarios.
 - El tiempo dentro del autobús del planificador es una estimación: distancia del recorrido a 13 km/h.
 
-Mapas: OpenStreetMap con osmdroid (sin clave de Google). Ubicación: `LocationManager`, sin Play Services.
+Mapas: osmdroid (sin clave de Google) con teselas de CARTO a doble resolución (@2x, declaradas de 256 px para que se vean nítidas); estilo elegible en Ajustes (Moderno/Voyager, Claro, Oscuro, Según el tema u OpenStreetMap clásico). Ubicación: `LocationManager`, sin Play Services.
 
 ## Sin probar
 
