@@ -113,7 +113,7 @@ class ModuloBarra(private val s: AccessibilityService) {
 
     private fun actualizarPronto() {
         principal.removeCallbacks(evaluar)
-        principal.postDelayed(evaluar, 80)
+        principal.postDelayed(evaluar, 40)
     }
 
     // ------------------------------------------------------------------ qué hay en pantalla
@@ -177,7 +177,7 @@ class ModuloBarra(private val s: AccessibilityService) {
         destinoGiro = destino
         animGiro?.cancel()
         animGiro = ValueAnimator.ofFloat(giroAtras, destino).apply {
-            duration = 180
+            duration = 90
             interpolator = DecelerateInterpolator()
             addUpdateListener {
                 giroAtras = it.animatedValue as Float
