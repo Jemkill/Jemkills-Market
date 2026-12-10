@@ -208,7 +208,7 @@ lateral › **Iconos** › «Nuevo icono»:
 Al editar un icono guardado se cambian a la vez todos sus widgets y su acceso directo. Código en `iconos/`
 (`Iconos` guarda la lista en SharedPreferences `iconos` y las imágenes en `files/iconos/`: `<id>.png` el icono
 final y `<id>_origen.png` la foto para poder reencuadrarla; `w_<widgetId>` enlaza cada widget con su icono).
-**Sin probar en el móvil.**
+Probado en el móvil.
 
 ## Buscador
 

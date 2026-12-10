@@ -47,7 +47,7 @@ detalle; esto es el resumen.
   por `TemaAtajos`. `Paleta`/`EditorPaleta` vienen de Tesela y los usa el widget de los AirPods.
 - **Iconos** (`iconos/`): iconos con imagen propia (galería, encuadre, forma, nombre) que abren una app o un
   atajo, como «Añadir a pantalla de inicio» de Atajos de iOS. Se colocan como widget 1×1 `WidgetIcono` o como
-  acceso directo fijado. SharedPreferences `iconos`, imágenes en `files/iconos/`. **Sin probar.**
+  acceso directo fijado. SharedPreferences `iconos`, imágenes en `files/iconos/`. **Probado en el móvil**: funciona.
 - **Escudo** (`escudo/`): bloqueo de anuncios por VPN local solo de DNS.
 - **Buscador** (`buscador/`): estilo Spotlight, sin sugerencias al abrir; en el mejor resultado de una app,
   «Abrir» y «Abrir en Ajustes»; pulsación larga → «Añadir a la pantalla de inicio» / «Desinstalar».
