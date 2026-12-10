@@ -15,7 +15,7 @@ encima sin perder permisos. Workflow: `.github/workflows/atajos-botones-apk.yml`
 detalle; esto es el resumen.
 
 - **Kotlin + Compose**, minSdk 29, target/compile 36. Room (KSP), DataStore.
-- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Shh, LED, Auriculares, Barra, Escudo,
+- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Iconos, Shh, LED, Auriculares, Barra, Escudo,
   Buscador, Permisos, Ajustes. Escudo y Buscador son actividades con Views (sin Compose) que se abren a pantalla completa.
 - **Un único servicio de accesibilidad** (`servicio/ServicioAtajos.kt`): botones de volumen, rutinas, el
   gesto del Buscador (`buscador/ModuloGesto.kt`) y la barra de navegación (`barra/ModuloBarra.kt`). Se unificaron las apps para que la accesibilidad no se
@@ -43,6 +43,9 @@ detalle; esto es el resumen.
   barra de estado) y bloqueo. SharedPreferences `barra`. **Sin probar**; pensada para navegación con botones.
 - **Tema** (`tema/`): Ajustes › Apariencia (`TemaApp`: modo, Material You o color propio, negro puro), usado
   por `TemaAtajos`. `Paleta`/`EditorPaleta` vienen de Tesela y los usa el widget de los AirPods.
+- **Iconos** (`iconos/`): iconos con imagen propia (galería, encuadre, forma, nombre) que abren una app o un
+  atajo, como «Añadir a pantalla de inicio» de Atajos de iOS. Se colocan como widget 1×1 `WidgetIcono` o como
+  acceso directo fijado. SharedPreferences `iconos`, imágenes en `files/iconos/`. **Sin probar.**
 - **Escudo** (`escudo/`): bloqueo de anuncios por VPN local solo de DNS.
 - **Buscador** (`buscador/`): estilo Spotlight, sin sugerencias al abrir; en el mejor resultado de una app,
   «Abrir» y «Abrir en Ajustes»; pulsación larga → «Añadir a la pantalla de inicio» / «Desinstalar».

@@ -190,6 +190,26 @@ No lo vuelve a arrancar hasta que lo desactivas y lo activas a mano. Para evitar
 Aun así, revisa los ajustes de Xiaomi de la sección siguiente: inicio automático, batería «Sin
 restricciones» y candado en recientes.
 
+## Iconos (imagen propia en la pantalla de inicio)
+
+Como la opción de Atajos de iOS de añadir a la pantalla de inicio con la imagen que quieras. En el menú
+lateral › **Iconos** › «Nuevo icono»:
+
+- **Qué abre**: una app o uno de tus atajos de Catapult.
+- **Imagen**: de la galería (selector de fotos de Android, sin permisos). Se encuadra pellizcando y
+  arrastrando la vista previa o con la barra «Tamaño». Si no eliges ninguna, se usa el icono de la app.
+- **Forma**: redondeado, círculo, cuadrado o sin recortar (para PNG con transparencia).
+- **Nombre**, y si se muestra debajo en el widget.
+- **Dónde**: «Añadir como widget» (widget 1×1 «Icono», solo la imagen, sin marcas de Catapult; no entra en
+  carpetas) o «Añadir como acceso directo» (icono normal que sí entra en carpetas; en Xiaomi necesita el
+  permiso «Accesos directos en la pantalla de inicio»). Si el launcher no deja colocar el widget desde la app,
+  se pone a mano: mantener pulsado el inicio › Widgets › Catapult › «Icono».
+
+Al editar un icono guardado se cambian a la vez todos sus widgets y su acceso directo. Código en `iconos/`
+(`Iconos` guarda la lista en SharedPreferences `iconos` y las imágenes en `files/iconos/`: `<id>.png` el icono
+final y `<id>_origen.png` la foto para poder reencuadrarla; `w_<widgetId>` enlaza cada widget con su icono).
+**Sin probar en el móvil.**
+
 ## Buscador
 
 Buscador para Android al estilo de Spotlight de iOS: apps, contactos, documentos, ajustes del teléfono,
@@ -458,6 +478,7 @@ app/src/main/java/com/atajosbotones/app/
 ├── barra/                       Barra de navegación propia: ajustes, pictogramas, ModuloBarra (ventana) y pantalla
 ├── auriculares/                 AirPods: ecualizador y pantalla
 ├── tema/                        Tema de la app (TemaApp) y paleta/editor de colores de widgets (de Tesela)
+├── iconos/                      Iconos con imagen propia: editor, widget 1×1 y accesos directos
 ├── widget/                      Widget y su pantalla de configuración
 └── ui/                          MainActivity con el menú lateral y pantallas Compose: atajos, rutinas, editor de pasos,
                                  permisos, ajustes, EjecutarActivity (pide el desbloqueo

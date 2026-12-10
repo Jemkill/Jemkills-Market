@@ -274,6 +274,32 @@
                 android:resource="@xml/widget_atajo" />
         </receiver>
 
+        <!-- Iconos personalizados: widget 1×1 con imagen propia y su editor. -->
+        <receiver
+            android:name=".iconos.WidgetIcono"
+            android:exported="true"
+            android:label="@string/widget_icono_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_icono" />
+        </receiver>
+
+        <receiver
+            android:name=".iconos.ReceptorIconoFijado"
+            android:exported="false" />
+
+        <activity
+            android:name=".iconos.EditorIconoActivity"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- ============================ Buscador ============================ -->
 
         <!-- Segundo icono en el cajón de apps: abre directamente el buscador. -->

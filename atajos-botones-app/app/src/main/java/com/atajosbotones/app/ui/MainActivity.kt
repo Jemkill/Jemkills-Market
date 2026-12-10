@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.DrawerValue
@@ -58,6 +59,7 @@ import com.atajosbotones.app.escudo.EscudoActivity
 import com.atajosbotones.app.auriculares.Auriculares
 import com.atajosbotones.app.auriculares.PantallaAuriculares
 import com.atajosbotones.app.barra.PantallaBarra
+import com.atajosbotones.app.iconos.PantallaIconos
 import com.atajosbotones.app.led.PantallaLed
 import com.atajosbotones.app.logica.MotorRutinas
 import com.atajosbotones.app.shh.ui.LocalAbrirMenu
@@ -94,6 +96,7 @@ class MainActivity : ComponentActivity() {
 enum class Seccion(val titulo: String, val icono: ImageVector, val externa: Boolean = false) {
     ATAJOS("Atajos", Icons.Filled.Home),
     RUTINAS("Rutinas", Icons.Filled.Refresh),
+    ICONOS("Iconos", Icons.Filled.Face),
     SHH("Shh", Icons.Filled.Notifications),
     LED("LED", Icons.Filled.Star),
     AURICULARES("Auriculares", Icons.Filled.Favorite),
@@ -234,6 +237,7 @@ fun AppRaiz(destino: MutableState<String?>) {
                     Seccion.SHH -> CompositionLocalProvider(
                         LocalAbrirMenu provides { alcance.launch { menu.open() } },
                     ) { ShhRaiz(destino) }
+                    Seccion.ICONOS -> PantallaIconos()
                     Seccion.LED -> PantallaLed()
                     Seccion.AURICULARES -> PantallaAuriculares()
                     Seccion.BARRA -> PantallaBarra()

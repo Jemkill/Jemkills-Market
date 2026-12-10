@@ -8,4 +8,6 @@
     <string name="tile_3">Atajo 3</string>
     <string name="widget_nombre">Atajo</string>
     <string name="widget_descripcion">Un botón que ejecuta uno de tus atajos</string>
+    <string name="widget_icono_nombre">Icono</string>
+    <string name="widget_icono_descripcion">Un icono con la imagen que quieras que abre una app o un atajo</string>
 </resources>
