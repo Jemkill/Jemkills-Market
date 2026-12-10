@@ -40,7 +40,9 @@ detalle; esto es el resumen.
   juegos de pictogramas dibujados con código (`Pictogramas`: Clásico, Relleno, Líneas finas, Burbujas, Puntos,
   Píxel; cada `BotonBarra` puede llevar su propio juego), orden por defecto de Xiaomi (Recientes, Inicio, Atrás),
   colores, alto; con el fondo al 0 % se usa una ventana por botón para que los toques entre ellos pasen a la app; se esconde en horizontal, pantalla completa (heurística: desaparece la ventana de la
-  barra de estado) y bloqueo. SharedPreferences `barra`. **Sin probar**; pensada para navegación con botones.
+  barra de estado) y bloqueo. SharedPreferences `barra`. «Encima de los botones del sistema»: el servicio mide los
+  botones de la barra de SystemUI y pone los suyos encima (`centros_sistema`). **Probada en el móvil (build 31)** con
+  fondo transparente y navegación con botones: el usuario la da por buena.
 - **Tema** (`tema/`): Ajustes › Apariencia (`TemaApp`: modo, Material You o color propio, negro puro), usado
   por `TemaAtajos`. `Paleta`/`EditorPaleta` vienen de Tesela y los usa el widget de los AirPods.
 - **Iconos** (`iconos/`): iconos con imagen propia (galería, encuadre, forma, nombre) que abren una app o un
