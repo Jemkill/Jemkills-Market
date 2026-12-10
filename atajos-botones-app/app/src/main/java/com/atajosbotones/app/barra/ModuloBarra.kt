@@ -19,6 +19,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -143,7 +144,14 @@ class ModuloBarra(private val s: AccessibilityService) {
         if (barra) barraEstadoVista = true
         barraEstadoPresente = barra
         tecladoDelante = teclado
-        girarAtras(if (teclado && ajustes.atrasConTeclado) -90f else 0f)
+        // Tras tocar Atrás con el teclado abierto, la flecha ya ha vuelto: la ventana del teclado sigue un
+        // momento mientras se esconde y no debe volver a girarla.
+        val ahora = SystemClock.uptimeMillis()
+        if (teclado && ahora < ignorarTecladoHasta) {
+            principal.postDelayed(evaluar, ignorarTecladoHasta - ahora + 20)
+        } else {
+            girarAtras(if (teclado && ajustes.atrasConTeclado) -90f else 0f)
+        }
     }
 
     /** Centros de los botones de la barra del sistema (fracción del ancho), de izquierda a derecha. */
@@ -177,7 +185,8 @@ class ModuloBarra(private val s: AccessibilityService) {
         destinoGiro = destino
         animGiro?.cancel()
         animGiro = ValueAnimator.ofFloat(giroAtras, destino).apply {
-            duration = 90
+            // A la ida acompaña al teclado; a la vuelta casi de golpe, que el teclado ya se va.
+            duration = if (destino == 0f) 50 else 90
             interpolator = DecelerateInterpolator()
             addUpdateListener {
                 giroAtras = it.animatedValue as Float
@@ -188,6 +197,9 @@ class ModuloBarra(private val s: AccessibilityService) {
     }
 
     private var destinoGiro = 0f
+
+    /** Hasta cuándo no se hace caso a la ventana del teclado (se está cerrando). */
+    private var ignorarTecladoHasta = 0L
 
     private fun debeVerse(): Boolean {
         val a = ajustes
@@ -281,6 +293,11 @@ class ModuloBarra(private val s: AccessibilityService) {
     // ------------------------------------------------------------------ acciones
 
     private fun ejecutar(accion: AccionBarra, larga: Boolean) {
+        if (accion == AccionBarra.ATRAS && !larga && tecladoDelante && destinoGiro != 0f) {
+            // Atrás cierra el teclado: la flecha vuelve ya, sin esperar a que desaparezca su ventana.
+            ignorarTecladoHasta = SystemClock.uptimeMillis() + 500
+            girarAtras(0f)
+        }
         when {
             larga && accion == AccionBarra.INICIO -> ModuloGesto.instancia?.abrirBuscador(desdeGesto = true)
             larga && accion == AccionBarra.RECIENTES && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ->
