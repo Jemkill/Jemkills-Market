@@ -377,6 +377,10 @@ botones y pictogramas que quieras. **Sin probar todavía en el móvil.**
 - **Fondo transparente**: con la opacidad al 0 % la barra pasa a ser una ventanita por botón, así que los
   toques entre botones llegan a la app de debajo. Queda mejor con navegación por gestos y el indicador de
   gestos oculto.
+- **Encima de los botones del sistema** (activado por defecto): el servicio mira dónde quedan los botones
+  de la barra de navegación del sistema (solo su posición) y pone cada botón propio justo encima, para que
+  con fondo transparente no asomen los de debajo. Hace falta el mismo número de botones; si no, se usa la
+  «Separación» manual (parte del ancho que ocupan los botones juntos).
 - **Colores** de fondo y pictogramas, opacidad, alto (o el mismo que el sistema), tamaño de los pictogramas,
   botones juntos o repartidos y vibración.
 - **Se esconde** en horizontal, en pantalla completa (si desaparece la barra de estado) y, si se quiere,

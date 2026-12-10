@@ -35,8 +35,16 @@ object Pictogramas {
     /** Zona táctil de cada botón. */
     fun huecos(ancho: Float, alto: Float, a: AjustesBarra): List<RectF> {
         val n = a.botones.size.coerceAtLeast(1)
+        // Encima de los botones del sistema, si se sabe dónde están y hay tantos como en la nuestra.
+        val c = a.centrosSistema
+        if (a.alinearSistema && c.size == a.botones.size && c.size >= 2) {
+            val xs = c.sorted().map { it * ancho }
+            val paso = (1 until xs.size).minOf { xs[it] - xs[it - 1] }.coerceAtLeast(alto * 0.8f)
+            return xs.map { RectF(it - paso / 2f, 0f, it + paso / 2f, alto) }
+        }
         // «Juntos»: como la barra de Android, los botones ocupan el centro y dejan márgenes.
-        val usado = if (a.juntos) minOf(ancho, ancho * 0.7f + (n - 3).coerceAtLeast(0) * ancho * 0.1f) else ancho
+        val parte = a.separacion.coerceIn(20, 100) / 100f
+        val usado = if (a.juntos) minOf(ancho, ancho * parte + (n - 3).coerceAtLeast(0) * ancho * 0.1f) else ancho
         val x0 = (ancho - usado) / 2f
         val w = usado / n
         return List(a.botones.size) { i -> RectF(x0 + i * w, 0f, x0 + (i + 1) * w, alto) }

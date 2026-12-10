@@ -58,6 +58,15 @@ data class AjustesBarra(
     val tamano: Int = 55,
     /** Botones juntos en el centro (como Android) en vez de repartidos por todo el ancho. */
     val juntos: Boolean = true,
+    /** Con «juntos», parte del ancho que ocupan los botones, en %. */
+    val separacion: Int = 70,
+    /** Poner cada botón justo encima del botón de la barra del sistema (si se han encontrado). */
+    val alinearSistema: Boolean = true,
+    /**
+     * Centros de los botones de la barra del sistema, en fracciones del ancho de la pantalla. Los mide el
+     * servicio (ModuloBarra) y se guardan aparte: `guardar` no los toca.
+     */
+    val centrosSistema: List<Float> = emptyList(),
     val vibrar: Boolean = true,
     val ocultarHorizontal: Boolean = true,
     val ocultarPantallaCompleta: Boolean = true,
@@ -76,6 +85,13 @@ data class AjustesBarra(
 
 object PrefsBarra {
     const val ARCHIVO = "barra"
+    private const val CENTROS = "centros_sistema"
+
+    /** Guarda dónde están los botones de la barra del sistema (solo si ha cambiado). */
+    fun guardarCentros(c: Context, centros: List<Float>) {
+        val texto = centros.joinToString(",") { "%.4f".format(java.util.Locale.ROOT, it) }
+        if (p(c).getString(CENTROS, null) != texto) p(c).edit { putString(CENTROS, texto) }
+    }
 
     fun p(c: Context) = c.applicationContext.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
 
@@ -96,6 +112,12 @@ object PrefsBarra {
             altoDp = p.getInt("alto", d.altoDp),
             tamano = p.getInt("tamano", d.tamano),
             juntos = p.getBoolean("juntos", d.juntos),
+            separacion = p.getInt("separacion", d.separacion),
+            alinearSistema = p.getBoolean("alinear_sistema", d.alinearSistema),
+            centrosSistema = p.getString(CENTROS, null)
+                ?.split(',')
+                ?.mapNotNull { it.toFloatOrNull() }
+                ?: emptyList(),
             vibrar = p.getBoolean("vibrar", d.vibrar),
             ocultarHorizontal = p.getBoolean("ocultar_horizontal", d.ocultarHorizontal),
             ocultarPantallaCompleta = p.getBoolean("ocultar_completa", d.ocultarPantallaCompleta),
@@ -113,6 +135,8 @@ object PrefsBarra {
         putInt("alto", a.altoDp)
         putInt("tamano", a.tamano)
         putBoolean("juntos", a.juntos)
+        putInt("separacion", a.separacion)
+        putBoolean("alinear_sistema", a.alinearSistema)
         putBoolean("vibrar", a.vibrar)
         putBoolean("ocultar_horizontal", a.ocultarHorizontal)
         putBoolean("ocultar_completa", a.ocultarPantallaCompleta)

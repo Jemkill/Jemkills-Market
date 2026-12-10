@@ -24,6 +24,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.content.ContextCompat
 import com.atajosbotones.app.buscador.ModuloGesto
@@ -33,7 +34,8 @@ import com.atajosbotones.app.buscador.ModuloGesto
  * le pasa sus eventos. Pone una ventana de accesibilidad pegada al borde de abajo, encima de la barra
  * del sistema, y la quita cuando no conviene (horizontal, pantalla completa, bloqueo, teclado).
  *
- * Solo mira qué tipo de ventanas hay y dónde están; no lee el contenido de la pantalla.
+ * Solo mira qué tipo de ventanas hay y dónde están, y dónde quedan los botones de la barra del sistema
+ * para poner los suyos encima; no lee el contenido de la pantalla.
  */
 class ModuloBarra(private val s: AccessibilityService) {
     private val principal = Handler(Looper.getMainLooper())
@@ -110,7 +112,9 @@ class ModuloBarra(private val s: AccessibilityService) {
     // ------------------------------------------------------------------ qué hay en pantalla
 
     private fun mirarVentanas() {
-        val anchoPantalla = tamanoPantalla().first
+        val (anchoPantalla, altoPantalla) = tamanoPantalla()
+        val vertical = s.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        val altoNav = altoBarraSistema().coerceAtLeast(dp(24))
         val altoEstado = altoDimen("status_bar_height").coerceAtLeast(dp(16))
         var barra = false
         var teclado = false
@@ -122,12 +126,40 @@ class ModuloBarra(private val s: AccessibilityService) {
                     v.getBoundsInScreen(r)
                     // La barra de estado: ventana del sistema ancha, baja y pegada arriba.
                     if (r.top <= 0 && r.height() <= altoEstado * 2 && r.width() >= anchoPantalla * 0.8f) barra = true
+                    // La barra de navegación del sistema: ancha, baja y pegada abajo.
+                    else if (vertical && ajustes.alinearSistema && r.bottom >= altoPantalla - 2 &&
+                        r.height() <= altoNav * 2 && r.width() >= anchoPantalla * 0.8f
+                    ) botonesSistema(v, anchoPantalla)?.let { PrefsBarra.guardarCentros(s, it) }
                 }
             }
         }
         if (barra) barraEstadoVista = true
         barraEstadoPresente = barra
         tecladoDelante = teclado
+    }
+
+    /** Centros de los botones de la barra del sistema (fracción del ancho), de izquierda a derecha. */
+    private fun botonesSistema(v: AccessibilityWindowInfo, ancho: Int): List<Float>? {
+        val raiz = v.root ?: return null
+        val centros = mutableListOf<Float>()
+        val r = Rect()
+        fun recorrer(n: AccessibilityNodeInfo, profundidad: Int) {
+            if (profundidad > 15) return
+            if (n.isClickable && n.isVisibleToUser) {
+                n.getBoundsInScreen(r)
+                if (r.width() in 1 until ancho / 2) {
+                    centros += r.exactCenterX() / ancho
+                    return
+                }
+            }
+            for (i in 0 until n.childCount) n.getChild(i)?.let { recorrer(it, profundidad + 1) }
+        }
+        try {
+            recorrer(raiz, 0)
+        } catch (_: Exception) {
+            return null
+        }
+        return centros.sorted().takeIf { it.size in 2..AjustesBarra.MAX_BOTONES }
     }
 
     private fun debeVerse(): Boolean {

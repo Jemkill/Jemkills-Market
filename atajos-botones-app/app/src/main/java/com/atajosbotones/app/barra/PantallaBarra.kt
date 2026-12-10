@@ -243,7 +243,21 @@ fun PantallaBarra() {
                 paso = 4,
             ) { a = a.copy(altoDp = if (it in 1..23) 24 else it) }
             Deslizador("Pictogramas", a.tamano, 30..100, "${a.tamano} %") { a = a.copy(tamano = it) }
-            Interruptor("Botones juntos en el centro", a.juntos) { guardar(a.copy(juntos = it)) }
+            Interruptor("Encima de los botones del sistema", a.alinearSistema) { guardar(a.copy(alinearSistema = it)) }
+            val alineada = a.alinearSistema && a.centrosSistema.size == a.botones.size && a.centrosSistema.size >= 2
+            if (a.alinearSistema) {
+                TextoSecundario(
+                    when {
+                        alineada -> "✔ Cada botón va justo encima del del sistema, para que con el fondo transparente no asome."
+                        a.centrosSistema.isEmpty() -> "Aún no se ha podido ver dónde están los botones del sistema (hace falta el servicio activo y la navegación con botones). Mientras, se usa la separación de abajo."
+                        else -> "La barra del sistema tiene ${a.centrosSistema.size} botones y la tuya ${a.botones.size}: para colocarlos encima tiene que haber los mismos. Mientras, se usa la separación de abajo."
+                    },
+                )
+            }
+            if (!alineada) {
+                Interruptor("Botones juntos en el centro", a.juntos) { guardar(a.copy(juntos = it)) }
+                if (a.juntos) Deslizador("Separación", a.separacion, 30..100, "${a.separacion} %") { a = a.copy(separacion = it) }
+            }
             Interruptor("Vibrar al tocar", a.vibrar) { guardar(a.copy(vibrar = it)) }
         }
 
