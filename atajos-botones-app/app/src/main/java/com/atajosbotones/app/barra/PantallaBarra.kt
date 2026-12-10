@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.atajosbotones.app.led.Led
 import com.atajosbotones.app.servicio.ServicioAtajos
 import com.atajosbotones.app.ui.DialogoOpciones
 import com.atajosbotones.app.ui.Tarjeta
@@ -261,6 +262,8 @@ fun PantallaBarra() {
             Interruptor("Vibrar al tocar", a.vibrar) { guardar(a.copy(vibrar = it)) }
         }
 
+        TarjetaIndicadorGestos(alVolver)
+
         Tarjeta("Cuándo se esconde") {
             Interruptor("Con el móvil en horizontal", a.ocultarHorizontal) { guardar(a.copy(ocultarHorizontal = it)) }
             Interruptor("En pantalla completa (vídeos, juegos)", a.ocultarPantallaCompleta) { guardar(a.copy(ocultarPantallaCompleta = it)) }
@@ -320,5 +323,55 @@ private fun Interruptor(texto: String, valor: Boolean, alCambiar: (Boolean) -> U
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(texto, Modifier.weight(1f))
         Switch(checked = valor, onCheckedChange = alCambiar)
+    }
+}
+
+/** Ajuste oculto de HyperOS / MIUI que esconde la rayita de la navegación por gestos (1 = oculta). */
+private const val OCULTAR_RAYITA = "hide_gesture_line"
+
+private fun rayitaOculta(c: android.content.Context): Boolean? = try {
+    Settings.Global.getString(c.contentResolver, OCULTAR_RAYITA)?.let { it == "1" }
+} catch (_: Exception) {
+    null
+}
+
+/**
+ * Para usar la barra con la navegación por gestos (y conservar el deslizar desde el borde para volver):
+ * HyperOS no siempre enseña la opción de ocultar el indicador de gestos, pero el ajuste existe.
+ */
+@Composable
+private fun TarjetaIndicadorGestos(alVolver: Int) {
+    val contexto = LocalContext.current
+    val puede = remember(alVolver) { Led.puedeEscribirAjustes(contexto) }
+    var oculta by remember(alVolver) { mutableStateOf(rayitaOculta(contexto)) }
+    var aviso by remember { mutableStateOf<String?>(null) }
+
+    Tarjeta("Con navegación por gestos") {
+        TextoSecundario(
+            "Si pones el móvil en navegación por gestos, mantienes el deslizar desde el borde para volver atrás " +
+                "y esta barra te da los botones. Para que no se vea la rayita de abajo del sistema:",
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Ocultar el indicador de gestos", Modifier.weight(1f))
+            Switch(
+                checked = oculta == true,
+                enabled = puede,
+                onCheckedChange = { si ->
+                    aviso = try {
+                        Settings.Global.putString(contexto.contentResolver, OCULTAR_RAYITA, if (si) "1" else "0")
+                        oculta = rayitaOculta(contexto)
+                        if (oculta == si) null else "El sistema no ha aceptado el cambio."
+                    } catch (e: Exception) {
+                        "No se ha podido cambiar: ${e.message}"
+                    }
+                },
+            )
+        }
+        when {
+            !puede -> TextoSecundario("Hace falta el permiso especial que se da por ADB (el mismo que en Ajustes › «Si el servicio se para solo»).")
+            oculta == null -> TextoSecundario("Este móvil no tiene todavía el ajuste guardado; al activarlo se crea. Si la rayita sigue saliendo, prueba a reiniciar o a cambiar de botones a gestos y volver.")
+            else -> TextoSecundario("Solo tiene efecto con la navegación por gestos. Puede hacer falta salir y volver a entrar en una app para que se note.")
+        }
+        aviso?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
 }
