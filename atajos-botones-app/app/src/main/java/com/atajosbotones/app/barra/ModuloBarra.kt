@@ -19,6 +19,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
@@ -64,7 +65,28 @@ class ModuloBarra(private val s: AccessibilityService) {
     }
 
     private val receptorPantalla = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) = actualizarPronto()
+        override fun onReceive(c: Context, i: Intent) {
+            // Al encender o desbloquear, la pantalla de bloqueo tarda un poco en irse y luego no siempre llega
+            // otro evento: se mira varias veces seguidas hasta que la barra pueda salir.
+            finRevision = SystemClock.uptimeMillis() + 2000
+            principal.removeCallbacks(revisarBloqueo)
+            principal.post(revisarBloqueo)
+        }
+    }
+
+    private var finRevision = 0L
+
+    private val revisarBloqueo = object : Runnable {
+        override fun run() {
+            evaluar.run()
+            if (vistas.isNotEmpty() || !ajustes.activa) return
+            val bloqueado = s.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+            val encendida = s.getSystemService(PowerManager::class.java)?.isInteractive == true
+            // Mientras se ve la pantalla de bloqueo se sigue mirando (es solo una consulta, cada 200 ms).
+            if (encendida && (bloqueado || SystemClock.uptimeMillis() < finRevision)) {
+                principal.postDelayed(this, if (bloqueado) 200 else 100)
+            }
+        }
     }
 
     private val evaluar = Runnable {
