@@ -15,13 +15,16 @@ import android.graphics.RectF
 object Pictogramas {
 
     /** Dibuja la barra entera: fondo, cada botón y, si hay uno pulsado, su resalte. */
-    fun dibujarBarra(c: Canvas, ancho: Float, alto: Float, a: AjustesBarra, pulsado: Int = -1) {
+    fun dibujarBarra(c: Canvas, ancho: Float, alto: Float, a: AjustesBarra, pulsado: Int = -1, giroAtras: Float = 0f) {
         c.drawColor(a.fondoFinal, android.graphics.PorterDuff.Mode.SRC)
-        huecos(ancho, alto, a).forEachIndexed { i, r -> dibujarBoton(c, r, a, i, i == pulsado) }
+        huecos(ancho, alto, a).forEachIndexed { i, r -> dibujarBoton(c, r, a, i, i == pulsado, giroAtras) }
     }
 
-    /** Un botón en su hueco `r` (también se usa para las ventanas sueltas de cada botón). */
-    fun dibujarBoton(c: Canvas, r: RectF, a: AjustesBarra, i: Int, pulsado: Boolean) {
+    /**
+     * Un botón en su hueco `r` (también se usa para las ventanas sueltas de cada botón). [giroAtras] gira
+     * el pictograma de Atrás (en grados; -90 = hacia abajo, como con el teclado abierto en Android).
+     */
+    fun dibujarBoton(c: Canvas, r: RectF, a: AjustesBarra, i: Int, pulsado: Boolean, giroAtras: Float = 0f) {
         val boton = a.botones.getOrNull(i) ?: return
         val alto = r.height()
         if (pulsado) {
@@ -29,7 +32,13 @@ object Pictogramas {
             c.drawCircle(r.centerX(), r.centerY(), minOf(r.width(), alto) * 0.42f, p)
         }
         val lado = alto * a.tamano.coerceIn(30, 100) / 100f
+        val girar = boton.accion == AccionBarra.ATRAS && giroAtras != 0f
+        if (girar) {
+            c.save()
+            c.rotate(giroAtras, r.centerX(), r.centerY())
+        }
         dibujar(c, boton.juego ?: a.juego, boton.accion, r.centerX(), r.centerY(), lado, a.colorIcono, a.colorFondo)
+        if (girar) c.restore()
     }
 
     /** Zona táctil de cada botón. */

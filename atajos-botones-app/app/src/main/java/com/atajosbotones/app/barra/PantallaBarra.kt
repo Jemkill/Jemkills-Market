@@ -265,6 +265,9 @@ fun PantallaBarra() {
             Interruptor("Con el móvil en horizontal", a.ocultarHorizontal) { guardar(a.copy(ocultarHorizontal = it)) }
             Interruptor("En pantalla completa (vídeos, juegos)", a.ocultarPantallaCompleta) { guardar(a.copy(ocultarPantallaCompleta = it)) }
             Interruptor("Con el teclado abierto", a.ocultarTeclado) { guardar(a.copy(ocultarTeclado = it)) }
+            if (!a.ocultarTeclado) {
+                Interruptor("Con el teclado, Atrás apunta hacia abajo", a.atrasConTeclado) { guardar(a.copy(atrasConTeclado = it)) }
+            }
             TextoSecundario("En la pantalla de bloqueo no sale nunca.")
         }
     }

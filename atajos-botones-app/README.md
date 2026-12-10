@@ -383,6 +383,8 @@ botones y pictogramas que quieras. **Sin probar todavía en el móvil.**
   «Separación» manual (parte del ancho que ocupan los botones juntos).
 - **Colores** de fondo y pictogramas, opacidad, alto (o el mismo que el sistema), tamaño de los pictogramas,
   botones juntos o repartidos y vibración.
+- **Teclado**: como en la barra del sistema, con el teclado abierto la flecha de Atrás gira hacia abajo (y
+  al tocarla se cierra el teclado). Se puede desactivar.
 - **Se esconde** en horizontal, en pantalla completa (si desaparece la barra de estado) y, si se quiere,
   con el teclado. En la pantalla de bloqueo no sale.
 - Conviene poner HyperOS en **navegación con botones** (Ajustes › Pantalla de inicio › Navegación del

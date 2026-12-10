@@ -71,6 +71,8 @@ data class AjustesBarra(
     val ocultarHorizontal: Boolean = true,
     val ocultarPantallaCompleta: Boolean = true,
     val ocultarTeclado: Boolean = false,
+    /** Como la barra del sistema: con el teclado abierto, la flecha de Atrás apunta hacia abajo. */
+    val atrasConTeclado: Boolean = true,
 ) {
     /** Color de fondo con la opacidad aplicada. */
     val fondoFinal: Int
@@ -122,6 +124,7 @@ object PrefsBarra {
             ocultarHorizontal = p.getBoolean("ocultar_horizontal", d.ocultarHorizontal),
             ocultarPantallaCompleta = p.getBoolean("ocultar_completa", d.ocultarPantallaCompleta),
             ocultarTeclado = p.getBoolean("ocultar_teclado", d.ocultarTeclado),
+            atrasConTeclado = p.getBoolean("atras_teclado", d.atrasConTeclado),
         )
     }
 
@@ -141,5 +144,6 @@ object PrefsBarra {
         putBoolean("ocultar_horizontal", a.ocultarHorizontal)
         putBoolean("ocultar_completa", a.ocultarPantallaCompleta)
         putBoolean("ocultar_teclado", a.ocultarTeclado)
+        putBoolean("atras_teclado", a.atrasConTeclado)
     }
 }

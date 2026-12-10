@@ -1,6 +1,8 @@
 package com.atajosbotones.app.barra
 
 import android.accessibilityservice.AccessibilityService
+import android.animation.ValueAnimator
+import android.view.animation.DecelerateInterpolator
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
@@ -51,6 +53,10 @@ class ModuloBarra(private val s: AccessibilityService) {
     private var barraEstadoPresente = true
     private var tecladoDelante = false
 
+    /** Giro actual de la flecha de Atrás (0 normal, -90 hacia abajo con el teclado). */
+    private var giroAtras = 0f
+    private var animGiro: ValueAnimator? = null
+
     private val alCambiarPrefs = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         ajustes = PrefsBarra.leer(s)
         actualizar()
@@ -90,6 +96,7 @@ class ModuloBarra(private val s: AccessibilityService) {
         } catch (_: Exception) {
         }
         principal.removeCallbacksAndMessages(null)
+        animGiro?.cancel()
         quitar()
     }
 
@@ -136,6 +143,7 @@ class ModuloBarra(private val s: AccessibilityService) {
         if (barra) barraEstadoVista = true
         barraEstadoPresente = barra
         tecladoDelante = teclado
+        girarAtras(if (teclado && ajustes.atrasConTeclado) -90f else 0f)
     }
 
     /** Centros de los botones de la barra del sistema (fracción del ancho), de izquierda a derecha. */
@@ -161,6 +169,25 @@ class ModuloBarra(private val s: AccessibilityService) {
         }
         return centros.sorted().takeIf { it.size in 2..AjustesBarra.MAX_BOTONES }
     }
+
+    /** Gira la flecha de Atrás con una animación corta, como la barra del sistema. */
+    private fun girarAtras(destino: Float) {
+        val enMarcha = animGiro?.isRunning == true
+        if ((enMarcha && destinoGiro == destino) || (!enMarcha && giroAtras == destino)) return
+        destinoGiro = destino
+        animGiro?.cancel()
+        animGiro = ValueAnimator.ofFloat(giroAtras, destino).apply {
+            duration = 180
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                giroAtras = it.animatedValue as Float
+                vistas.forEach { v -> v.invalidate() }
+            }
+            start()
+        }
+    }
+
+    private var destinoGiro = 0f
 
     private fun debeVerse(): Boolean {
         val a = ajustes
@@ -312,9 +339,9 @@ class ModuloBarra(private val s: AccessibilityService) {
 
         override fun onDraw(canvas: Canvas) {
             if (indice == null) {
-                Pictogramas.dibujarBarra(canvas, width.toFloat(), height.toFloat(), ajustes, pulsado)
+                Pictogramas.dibujarBarra(canvas, width.toFloat(), height.toFloat(), ajustes, pulsado, giroAtras)
             } else {
-                Pictogramas.dibujarBoton(canvas, RectF(0f, 0f, width.toFloat(), height.toFloat()), ajustes, indice, pulsado == indice)
+                Pictogramas.dibujarBoton(canvas, RectF(0f, 0f, width.toFloat(), height.toFloat()), ajustes, indice, pulsado == indice, giroAtras)
             }
         }
 
