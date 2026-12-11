@@ -260,6 +260,14 @@
             android:name=".servicio.ReceptorVigilante"
             android:exported="false" />
 
+        <!-- Shh › Apps sin notificaciones: inicio y fin de cada horario. -->
+        <receiver
+            android:name=".shh.logica.ReceptorBloqueoApps"
+            android:exported="false" />
+        <activity
+            android:name=".shh.ui.BloqueoAppsActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".servicio.ReceptorHorario"
             android:exported="false" />

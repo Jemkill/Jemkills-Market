@@ -26,6 +26,8 @@ import com.atajosbotones.app.datos.Rutina
 import com.atajosbotones.app.servicio.ServicioAtajos
 import com.atajosbotones.app.ui.EjecutarActivity
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -255,6 +257,12 @@ class Ejecutor(private val app: AtajosApp) {
             is Paso.Esperar -> delay(paso.ms)
 
             is Paso.Vibrar -> vibrar(paso.ms)
+
+            is Paso.Conexion -> withContext(Dispatchers.IO) { Poderes.conexion(app, paso.tipo, paso.modo) }
+                ?.let { aviso("«${paso.descripcion}»: $it") }
+
+            is Paso.ControlApp -> withContext(Dispatchers.IO) { Poderes.controlApp(app, paso.accion, paso.paquete) }
+                ?.let { aviso("«${paso.descripcion}»: $it") }
 
             Paso.Detener -> throw Detener()
         }

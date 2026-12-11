@@ -67,6 +67,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.atajosbotones.app.app
+import com.atajosbotones.app.datos.AccionApp
 import com.atajosbotones.app.datos.AccionMultimedia
 import com.atajosbotones.app.datos.AccionSistema
 import com.atajosbotones.app.datos.Condicion
@@ -77,6 +78,7 @@ import com.atajosbotones.app.datos.ModoSonido
 import com.atajosbotones.app.datos.OpcionMenu
 import com.atajosbotones.app.datos.Paso
 import com.atajosbotones.app.datos.TODOS_LOS_DIAS
+import com.atajosbotones.app.datos.TipoConexion
 import com.atajosbotones.app.datos.PENDIENTE
 import com.atajosbotones.app.datos.formatearSegundos
 import com.atajosbotones.app.datos.hhmm
@@ -105,6 +107,8 @@ enum class TipoPaso(val texto: String, val grupo: GrupoPaso) {
     BRILLO("Brillo", GrupoPaso.MOVIL),
     MULTIMEDIA("Música y vídeo", GrupoPaso.MOVIL),
     SISTEMA("Acción del sistema (bloquear, captura…)", GrupoPaso.MOVIL),
+    CONEXION("Datos, wifi, avión, Bluetooth o ubicación (Shizuku)", GrupoPaso.MOVIL),
+    CONTROL_APP("Cerrar o congelar una app (Shizuku)", GrupoPaso.MOVIL),
     NOTIFICACION("Mostrar un aviso", GrupoPaso.AVISOS),
     CONFIRMAR("Preguntar Sí / No", GrupoPaso.AVISOS),
     MENU("Elegir de un menú", GrupoPaso.AVISOS),
@@ -245,6 +249,8 @@ fun EditorPasos(pasos: SnapshotStateList<Paso>, modifier: Modifier = Modifier) {
             DialogoOpciones("Música y vídeo", AccionMultimedia.entries, { it.texto }, { anadir(Paso.Multimedia(it)) }, cerrar)
         TipoPaso.SISTEMA ->
             DialogoOpciones("Acción del sistema", AccionSistema.entries, { it.texto }, { anadir(Paso.Sistema(it)) }, cerrar)
+        TipoPaso.CONEXION -> DialogoConexion(alAceptar = anadir, alCerrar = cerrar)
+        TipoPaso.CONTROL_APP -> DialogoControlApp(alAceptar = anadir, alCerrar = cerrar)
         TipoPaso.NOTIFICACION -> DialogoAviso(alAceptar = anadir, alCerrar = cerrar)
         TipoPaso.CONFIRMAR -> DialogoTexto(
             titulo = "Preguntar Sí / No",
@@ -683,6 +689,30 @@ private fun DialogoTipoPaso(alElegir: (TipoPaso) -> Unit, alCerrar: () -> Unit) 
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+/** Primero qué conexión y luego qué hacer con ella. */
+@Composable
+private fun DialogoConexion(alAceptar: (Paso) -> Unit, alCerrar: () -> Unit) {
+    var tipo by remember { mutableStateOf<TipoConexion?>(null) }
+    val t = tipo
+    if (t == null) {
+        DialogoOpciones("¿Qué conexión?", TipoConexion.entries, { it.texto }, { tipo = it }, alCerrar)
+    } else {
+        DialogoOpciones(t.texto, Modo.entries, { it.texto }, { alAceptar(Paso.Conexion(t, it)) }, alCerrar)
+    }
+}
+
+/** Primero qué hacer y luego con qué app. */
+@Composable
+private fun DialogoControlApp(alAceptar: (Paso) -> Unit, alCerrar: () -> Unit) {
+    var accion by remember { mutableStateOf<AccionApp?>(null) }
+    val a = accion
+    if (a == null) {
+        DialogoOpciones("¿Qué hacer con la app?", AccionApp.entries, { it.texto }, { accion = it }, alCerrar)
+    } else {
+        DialogoApps(alElegir = { paquete, etiqueta -> alAceptar(Paso.ControlApp(a, paquete, etiqueta)) }, alCerrar = alCerrar)
+    }
+}
+
 @Composable
 private fun DialogoVolumen(alAceptar: (Paso) -> Unit, alCerrar: () -> Unit) {
     var flujo by remember { mutableStateOf(Flujo.MULTIMEDIA) }

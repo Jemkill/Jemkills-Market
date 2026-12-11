@@ -164,7 +164,7 @@ fun PantallaAjustes() {
             fontFamily = FontFamily.Monospace,
         )
         TextoSecundario(
-            if (Vigilante.puedeReactivarSola(contexto)) "✔ Concedido: se reactiva sola." else "No concedido (no es obligatorio).",
+            if (Vigilante.puedeReactivarSola(contexto)) "✔ Concedido: se reactiva sola." else "No concedido (no es obligatorio). Con Shizuku en marcha, Catapult se lo da solo.",
         )
         var error by remember { mutableStateOf(RegistroErrores.ultimo(contexto)) }
         error?.let { (cuando, fatal, traza) ->

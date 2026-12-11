@@ -1,6 +1,7 @@
 package com.atajosbotones.app.logica
 
 import android.Manifest
+import com.atajosbotones.app.diablo.Consola
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.ComponentName
@@ -49,9 +50,23 @@ object Vigilante {
         ContextCompat.checkSelfPermission(contexto, Manifest.permission.WRITE_SECURE_SETTINGS) ==
             PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Si falta el permiso de ADB (por ejemplo, tras reinstalar Catapult) y Shizuku está en marcha,
+     * Catapult se lo concede a sí mismo: ya no hace falta el PC. Bloquea un momento. Devuelve si lo tiene.
+     */
+    fun concederPermisoConShizuku(contexto: Context): Boolean {
+        if (puedeReactivarSola(contexto)) return true
+        if (!Consola.listo(contexto)) return false
+        try {
+            Consola.ejecutar("pm grant ${contexto.packageName} ${Manifest.permission.WRITE_SECURE_SETTINGS}")
+        } catch (_: Throwable) {
+        }
+        return puedeReactivarSola(contexto)
+    }
+
     /** Quita y vuelve a poner el servicio en la lista de Ajustes, para que Android lo arranque. */
     fun reactivar(contexto: Context): Boolean {
-        if (!puedeReactivarSola(contexto)) return false
+        if (!concederPermisoConShizuku(contexto)) return false
         return try {
             val resolver = contexto.contentResolver
             val nuestro = ComponentName(contexto, ServicioAtajos::class.java)

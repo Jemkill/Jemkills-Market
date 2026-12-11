@@ -23,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import android.content.Intent
 import com.atajosbotones.app.escudomas.EscudoMas
+import com.atajosbotones.app.shh.logica.BloqueoApps
 import com.atajosbotones.app.escudomas.HerramientasEscudoActivity
 import rikka.shizuku.Shizuku
 
@@ -59,7 +60,14 @@ class AtajosApp : Application() {
         }
         try {
             Shizuku.addBinderReceivedListenerSticky {
-                alcance.launch(Dispatchers.IO) { EscudoMas.reaplicar(this@AtajosApp) }
+                alcance.launch(Dispatchers.IO) {
+                    EscudoMas.reaplicar(this@AtajosApp)
+                    BloqueoApps.revisar(this@AtajosApp)
+                    // Si a Catapult le falta el permiso de ADB, se lo da él mismo y repasa la accesibilidad.
+                    if (!Vigilante.puedeReactivarSola(this@AtajosApp) && Vigilante.concederPermisoConShizuku(this@AtajosApp)) {
+                        Vigilante.comprobar(this@AtajosApp)
+                    }
+                }
             }
         } catch (_: Throwable) {
         }

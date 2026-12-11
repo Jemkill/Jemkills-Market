@@ -57,6 +57,17 @@ fun PantallaAjustes(alConfiguracion: () -> Unit, alHorarios: () -> Unit) {
             }
             item {
                 TarjetaPaso(
+                    "Apps sin notificaciones",
+                    "Corta todas las notificaciones de una app a ciertas horas y se las devuelve después (con Shizuku).",
+                    null,
+                ) {
+                    Button(onClick = {
+                        contexto.startActivity(android.content.Intent(contexto, BloqueoAppsActivity::class.java))
+                    }) { Text("Elegir apps") }
+                }
+            }
+            item {
+                TarjetaPaso(
                     "Centro de control",
                     "Añade el icono de Shh (la cara mandando callar) para activar o desactivar el modo desde la cortina de ajustes rápidos.",
                     null,

@@ -117,6 +117,23 @@ enum class AccionSistema(val texto: String, val global: Int) {
     ATRAS("Atrás", AccessibilityService.GLOBAL_ACTION_BACK),
 }
 
+/** Conexiones que Android no deja tocar a las apps normales: se cambian con Shizuku. */
+enum class TipoConexion(val texto: String) {
+    DATOS("Datos móviles"),
+    WIFI("Wi‑Fi"),
+    AVION("Modo avión"),
+    BLUETOOTH("Bluetooth"),
+    UBICACION("Ubicación"),
+}
+
+/** Lo que se le puede hacer a otra app con Shizuku. */
+enum class AccionApp(val texto: String) {
+    CERRAR("Cerrar"),
+    CONGELAR("Congelar"),
+    DESCONGELAR("Descongelar"),
+    ALTERNAR("Congelar / descongelar"),
+}
+
 enum class Flujo(val texto: String, val stream: Int) {
     MULTIMEDIA("Multimedia", AudioManager.STREAM_MUSIC),
     TONO("Tono de llamada", AudioManager.STREAM_RING),
@@ -249,6 +266,16 @@ sealed interface Paso {
         override val descripcion get() = accion.texto
     }
 
+    /** Necesita Shizuku. */
+    data class Conexion(val tipo: TipoConexion, val modo: Modo) : Paso {
+        override val descripcion get() = "${tipo.texto}: ${modo.texto.lowercase()}"
+    }
+
+    /** Necesita Shizuku. Congelar = desactivar la app sin desinstalarla (desaparece hasta descongelarla). */
+    data class ControlApp(val accion: AccionApp, val paquete: String, val etiqueta: String) : Paso {
+        override val descripcion get() = "${accion.texto} $etiqueta"
+    }
+
     data class Notificacion(val titulo: String, val texto: String, val enlace: String?) : Paso {
         override val descripcion get() = "Mostrar aviso «$titulo»"
     }
@@ -369,6 +396,9 @@ object CodecPasos {
             is Paso.Brillo -> o.put("tipo", "brillo").put("porcentaje", p.porcentaje)
             is Paso.Multimedia -> o.put("tipo", "multimedia").put("accion", p.accion.name)
             is Paso.Sistema -> o.put("tipo", "sistema").put("accion", p.accion.name)
+            is Paso.Conexion -> o.put("tipo", "conexion").put("conexion", p.tipo.name).put("modo", p.modo.name)
+            is Paso.ControlApp -> o.put("tipo", "controlapp").put("accion", p.accion.name).put("paquete", p.paquete)
+                .put("etiqueta", p.etiqueta)
             is Paso.Notificacion -> o.put("tipo", "aviso").put("titulo", p.titulo).put("texto", p.texto)
                 .put("enlace", p.enlace ?: "")
             is Paso.Confirmar -> o.put("tipo", "confirmar").put("pregunta", p.pregunta)
@@ -405,6 +435,12 @@ object CodecPasos {
                 "brillo" -> Paso.Brillo(o.getInt("porcentaje"))
                 "multimedia" -> Paso.Multimedia(AccionMultimedia.valueOf(o.getString("accion")))
                 "sistema" -> Paso.Sistema(AccionSistema.valueOf(o.getString("accion")))
+                "conexion" -> Paso.Conexion(TipoConexion.valueOf(o.getString("conexion")), Modo.valueOf(o.getString("modo")))
+                "controlapp" -> Paso.ControlApp(
+                    AccionApp.valueOf(o.getString("accion")),
+                    o.getString("paquete"),
+                    o.optString("etiqueta", o.getString("paquete")),
+                )
                 "aviso" -> Paso.Notificacion(
                     o.getString("titulo"),
                     o.optString("texto"),

@@ -49,6 +49,9 @@ detalle; esto es el resumen.
 - **Iconos** (`iconos/`): iconos con imagen propia (galería, encuadre, forma, nombre) que abren una app o un
   atajo, como «Añadir a pantalla de inicio» de Atajos de iOS. Se colocan como widget 1×1 `WidgetIcono` o como
   acceso directo fijado. SharedPreferences `iconos`, imágenes en `files/iconos/`. **Probado en el móvil**: funciona.
+- **Más Shizuku**: pasos de rutinas para datos/wifi/avión/Bluetooth/ubicación y cerrar o congelar apps
+  (`logica/Poderes.kt`); Catapult se concede solo `WRITE_SECURE_SETTINGS` si tiene Shizuku; Shh › «Apps sin
+  notificaciones» por horario (`shh/logica/BloqueoApps.kt`). **Sin probar en el móvil.**
 - **Escudo** (`escudo/`): bloqueo de anuncios por VPN local solo de DNS.
   En Catapult, «Herramientas avanzadas» (`escudomas/`, con Shizuku): cortafuegos por app, DNS privado del
   sistema y apagar los servicios de anuncios de Xiaomi. **Sin probar en el móvil.**

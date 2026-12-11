@@ -377,6 +377,19 @@ quitó el 2026-12-11 porque el usuario ya no la usaba; el código está en el hi
 ocultó el indicador de gestos (`global hide_gesture_line` = `1`), sigue oculto: se vuelve a enseñar con
 `adb shell settings put global hide_gesture_line 0` o desde las opciones de pantalla completa de HyperOS.
 
+## Más cosas con Shizuku
+
+- **Pasos nuevos de rutinas y atajos** (`logica/Poderes.kt`): «Datos, wifi, avión, Bluetooth o ubicación»
+  (`svc data`, `cmd wifi set-wifi-enabled` con respaldo `svc wifi`, `cmd connectivity airplane-mode`,
+  `svc bluetooth`, `cmd location set-location-enabled`; encender, apagar o alternar) y «Cerrar o congelar una
+  app» (`am force-stop`, `pm disable-user` / `pm enable`). Sin Shizuku en marcha, el paso avisa y sigue.
+- **Permiso de ADB sin PC**: si a Catapult le falta `WRITE_SECURE_SETTINGS` (p. ej. tras reinstalar) y Shizuku
+  está en marcha, `Vigilante.concederPermisoConShizuku` hace `pm grant` él mismo (también al arrancar Shizuku).
+- **Shh › Apps sin notificaciones** (`shh/logica/BloqueoApps.kt`, Android 13+): reglas app + horario + días.
+  Durante el horario `appops set <app> POST_NOTIFICATION ignore`; al terminar, el modo que tenía. Alarma exacta
+  en cada inicio y fin (`ReceptorBloqueoApps`) y repaso al arrancar Shizuku. SharedPreferences `shh_bloqueo_apps`.
+  **Sin probar en el móvil.**
+
 ## Escudo › Herramientas avanzadas (solo Catapult, con Shizuku)
 
 Fila «Herramientas avanzadas» en Escudo (`escudomas/`, fuera de `escudo/` para que Calladito siga compilando:
