@@ -127,12 +127,24 @@ class ModuloGesto(private val s: AccessibilityService) {
         when (e.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 val inicio = paqueteInicio()
+                val estabaInicio = inicioDelante
                 if (pkg != "com.android.systemui" && pkg != s.packageName) ultimoPaquete = pkg
                 if (pkg == inicio) {
                     claseInicio = e.className?.toString().orEmpty()
                     ultimoInicio = SystemClock.uptimeMillis()
-                } else if (pkg in BUSCADORES_SISTEMA && sustituir() &&
-                    SystemClock.uptimeMillis() - ultimoInicio < 4000 && inicioDelante
+                    // Se pone la franja ya, sin esperar a que acabe la animación de cerrar la app (en
+                    // HyperOS 4 dura bastante); la evaluación de las ventanas la corrige si hace falta.
+                    if (!claseInicio.contains("recents", true) && !inicioDelante) {
+                        inicioDelante = true
+                        actualizarZona()
+                    }
+                } else if (inicioDelante && pkg != "com.android.systemui" && pkg != s.packageName && pkg !in teclados) {
+                    // Se abre otra app: la franja se quita ya, para no tapar sus primeros toques.
+                    inicioDelante = false
+                    actualizarZona()
+                }
+                if (pkg in BUSCADORES_SISTEMA && sustituir() &&
+                    SystemClock.uptimeMillis() - ultimoInicio < 4000 && estabaInicio
                 ) {
                     // Se ha abierto el buscador de HyperOS desde el launcher: lo cerramos y abrimos el nuestro.
                     s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
@@ -155,17 +167,29 @@ class ModuloGesto(private val s: AccessibilityService) {
         return cls.contains("EditText") || cls.contains("SearchView") || cls.contains("AutoCompleteTextView")
     }
 
+    private val evaluarOtraVez = Runnable { evaluarVentanas() }
     private val evaluarTarde = Runnable { evaluarVentanas() }
 
+    private val teclados: Set<String> by lazy {
+        try {
+            s.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                .enabledInputMethodList.map { it.packageName }.toSet()
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
     /**
-     * Mira las ventanas enseguida y otra vez al acabar las animaciones: en HyperOS 4 (Android 16) la
-     * lista de ventanas a veces llega a medias al volver al inicio y la franja no se ponía.
+     * Mira las ventanas en cuanto el sistema avisa y otra vez a los 200 y 750 ms: en HyperOS 4
+     * (Android 16) las animaciones son más largas y la lista de ventanas cambia por el camino.
      */
     fun evaluarPronto() {
         principal.removeCallbacks(evaluar)
+        principal.removeCallbacks(evaluarOtraVez)
         principal.removeCallbacks(evaluarTarde)
-        principal.postDelayed(evaluar, 60)
-        principal.postDelayed(evaluarTarde, 450)
+        principal.post(evaluar)
+        principal.postDelayed(evaluarOtraVez, 200)
+        principal.postDelayed(evaluarTarde, 750)
     }
 
     /** ¿Está el launcher delante y sin nada encima (panel de notificaciones, recientes…)? */
@@ -178,16 +202,29 @@ class ModuloGesto(private val s: AccessibilityService) {
             val arriba = apps.maxByOrNull { it.layer }
             // Si la ventana aún no da su contenido, vale la última app que se puso delante.
             val paquete = arriba?.root?.packageName?.toString() ?: arriba?.let { ultimoPaquete }
+            // Al volver al inicio, el inicio recibe el foco antes de que desaparezca la ventana de la app
+            // que se cierra (que sigue encima mientras dura la animación): con eso basta.
+            val enfocada = apps.firstOrNull { it.isFocused }
+            val paqueteEnfocada = enfocada?.root?.packageName?.toString()
+            val ventanaInicio = when {
+                paquete == inicio -> arriba
+                enfocada != null && paqueteEnfocada == inicio -> enfocada
+                else -> null
+            }
             val altoPantalla = resources.displayMetrics.heightPixels
-            val sistemaGrande = ventanas.any { v ->
-                v.type == AccessibilityWindowInfo.TYPE_SYSTEM && v.layer > (arriba?.layer ?: -1) &&
+            val sistemaGrande = ventanaInicio != null && ventanas.any { v ->
+                v.type == AccessibilityWindowInfo.TYPE_SYSTEM && v.layer > ventanaInicio.layer &&
                     android.graphics.Rect().also { v.getBoundsInScreen(it) }.height() > altoPantalla / 3
             }
             // HyperOS 4 deja ventanas del sistema grandes y transparentes encima del inicio (isla, fondos
             // desenfocados…). Solo cuenta como tapado si el inicio ha perdido el foco, que es lo que pasa
             // cuando de verdad se abre el panel o los recientes.
-            val tapado = sistemaGrande && arriba?.isFocused != true
-            delante = paquete != null && paquete == inicio && !tapado && !claseInicio.contains("recents", true)
+            val tapado = sistemaGrande && ventanaInicio?.isFocused != true
+            delante = ventanaInicio != null && !tapado && !claseInicio.contains("recents", true)
+            // Justo después de que el inicio avise de que vuelve, se mantiene la franja aunque la app que
+            // se cierra siga encima (y con el foco), mientras no se haya puesto delante otra app después.
+            val reciente = SystemClock.uptimeMillis() - ultimoInicio < 700 && !claseInicio.contains("recents", true)
+            if (!delante && reciente && ultimoPaquete == inicio) delante = true
         } catch (_: Exception) {
         }
         inicioDelante = delante

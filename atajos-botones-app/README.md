@@ -242,7 +242,10 @@ el tema y el desenfoque, y dar los permisos de contactos y archivos.
 o el centro de control. La franja ahora (1) se vuelve a evaluar al acabar las animaciones y no da por tapado
 el inicio por ventanas del sistema transparentes si el inicio sigue con el foco, y (2) si el sistema le roba
 el gesto a mitad (`ACTION_CANCEL`) y ya iba hacia abajo, abre el Buscador igualmente y sube el panel con
-`GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE`. **Sin probar en el móvil.**
+`GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE`. Probado (build 39): el problema real era que la franja tardaba
+en aparecer al volver al inicio, porque la ventana de la app que se cierra sigue encima toda la animación.
+Desde la build 40 la franja se pone en cuanto el launcher avisa (`TYPE_WINDOW_STATE_CHANGED`) o recibe el
+foco, y se quita en cuanto otra app se pone delante.
 
 **Límites**: ninguna app puede leer los gestos del launcher de HyperOS sin ser el launcher, por eso se
 usa la franja invisible. Dentro de ella, mantener pulsado y arrastrar iconos no funciona igual. El
