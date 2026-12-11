@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -55,6 +56,7 @@ import com.atajosbotones.app.shh.datos.ContactoSilenciado
 import com.atajosbotones.app.shh.datos.EstadoModo
 import com.atajosbotones.app.shh.datos.Perfil
 import com.atajosbotones.app.shh.datos.listaNumeros
+import com.atajosbotones.app.shh.logica.ModoSolo
 import com.atajosbotones.app.shh.logica.ControlModo
 import com.atajosbotones.app.shh.logica.Notificaciones
 import com.atajosbotones.app.shh.logica.Permisos
@@ -73,6 +75,11 @@ fun PantallaPrincipal(
     val perfiles by repo.perfiles.collectAsStateWithLifecycle(initialValue = emptyList())
     val contactos by repo.contactosActuales.collectAsStateWithLifecycle(initialValue = emptyList())
     val perfilActual = perfiles.firstOrNull { it.id == estado.perfilId }
+    var solo by remember(estado.perfilId) { mutableStateOf(ModoSolo.activo(contexto, estado.perfilId)) }
+    fun cambiarSolo(valor: Boolean) {
+        solo = valor
+        ModoSolo.poner(contexto, estado.perfilId, valor)
+    }
 
     var revision by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { revision++ }
@@ -139,12 +146,38 @@ fun PantallaPrincipal(
                     activo = estado.activo,
                     perfil = perfilActual?.nombre ?: "",
                     numContactos = contactos.size,
+                    solo = solo,
                     alCambiar = { activar ->
                         ambito.launch {
                             if (activar) ControlModo.activar(contexto) else ControlModo.desactivar(contexto)
                         }
                     },
                 )
+            }
+
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Qué hace este perfil", style = MaterialTheme.typography.titleMedium)
+                        Row(Modifier.fillMaxWidth().clickable { cambiarSolo(false) }, verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = !solo, onClick = { cambiarSolo(false) })
+                            Text("Silenciar a estos contactos")
+                        }
+                        Row(Modifier.fillMaxWidth().clickable { cambiarSolo(true) }, verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = solo, onClick = { cambiarSolo(true) })
+                            Text("Silenciar a todos menos a estos")
+                        }
+                        if (solo) {
+                            Text(
+                                "Solo suenan las llamadas y los mensajes (WhatsApp, Telegram y SMS) de la lista. El resto, " +
+                                    "incluidos números desconocidos y ocultos, entra en silencio y se guarda en la bandeja. " +
+                                    "Las notificaciones de otras apps no se tocan.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
 
             if (faltanPermisos) {
@@ -161,7 +194,7 @@ fun PantallaPrincipal(
 
             item {
                 Text(
-                    "Contactos silenciados (${contactos.size})",
+                    if (solo) "Contactos que sí suenan (${contactos.size})" else "Contactos silenciados (${contactos.size})",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(top = 8.dp),
                 )
@@ -232,7 +265,7 @@ fun PantallaPrincipal(
 }
 
 @Composable
-private fun TarjetaInterruptor(activo: Boolean, perfil: String, numContactos: Int, alCambiar: (Boolean) -> Unit) {
+private fun TarjetaInterruptor(activo: Boolean, perfil: String, numContactos: Int, solo: Boolean, alCambiar: (Boolean) -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable { alCambiar(!activo) },
         colors = CardDefaults.cardColors(
@@ -248,7 +281,11 @@ private fun TarjetaInterruptor(activo: Boolean, perfil: String, numContactos: In
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "${Notificaciones.textoContactos(numContactos)} en «$perfil»",
+                    if (solo) {
+                        "Todos en silencio menos ${Notificaciones.textoContactos(numContactos).lowercase()} en «$perfil»"
+                    } else {
+                        "${Notificaciones.textoContactos(numContactos)} en «$perfil»"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

@@ -5,6 +5,7 @@ import android.telecom.CallScreeningService
 import android.telecom.CallScreeningService.CallResponse
 import com.atajosbotones.app.shh.datos.EventoSilenciado
 import com.atajosbotones.app.shh.logica.Coincidencia
+import com.atajosbotones.app.shh.logica.ModoSolo
 import com.atajosbotones.app.shh.logica.Origen
 import com.atajosbotones.app.shh.repo
 import kotlinx.coroutines.CoroutineScope
@@ -30,19 +31,24 @@ class FiltroLlamadasService : CallScreeningService() {
         val numero = callDetails.handle?.schemeSpecificPart
         val repo = applicationContext.repo
         ambito.launch {
-            val contacto = try {
+            // Nombre con el que se apunta en la bandeja, o null para dejar sonar la llamada.
+            val silenciarA: String? = try {
                 withTimeoutOrNull(3_000) {
                     val estado = repo.estado.first()
-                    if (!estado.activo || numero.isNullOrBlank()) {
-                        null
+                    if (!estado.activo) return@withTimeoutOrNull null
+                    val lista = repo.db.contactos().listaDePerfil(estado.perfilId)
+                    val contacto = if (numero.isNullOrBlank()) null else Coincidencia.buscar(lista, emptyList(), listOf(numero))
+                    if (ModoSolo.activo(applicationContext, estado.perfilId)) {
+                        // «Solo estos»: suena solo si es de la lista; desconocidos y ocultos, en silencio.
+                        if (contacto != null) null else (numero?.takeIf { it.isNotBlank() } ?: "Número oculto")
                     } else {
-                        Coincidencia.buscar(repo.db.contactos().listaDePerfil(estado.perfilId), emptyList(), listOfNotNull(numero))
+                        contacto?.nombre
                     }
                 }
             } catch (_: Exception) {
                 null
             }
-            if (contacto == null) {
+            if (silenciarA == null) {
                 respondToCall(callDetails, permitir)
                 return@launch
             }
@@ -58,8 +64,8 @@ class FiltroLlamadasService : CallScreeningService() {
                 EventoSilenciado(
                     origen = Origen.LLAMADA.name,
                     paquete = "",
-                    remitente = numero ?: contacto.nombre,
-                    contacto = contacto.nombre,
+                    remitente = numero ?: silenciarA,
+                    contacto = silenciarA,
                     numero = numero,
                     texto = "Llamada entrante silenciada",
                     hora = System.currentTimeMillis(),

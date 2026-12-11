@@ -377,6 +377,14 @@ quitó el 2026-12-11 porque el usuario ya no la usaba; el código está en el hi
 ocultó el indicador de gestos (`global hide_gesture_line` = `1`), sigue oculto: se vuelve a enseñar con
 `adb shell settings put global hide_gesture_line 0` o desde las opciones de pantalla completa de HyperOS.
 
+## Shh: «Silenciar a todos menos a estos»
+
+En la pantalla principal de Shh, «Qué hace este perfil»: además de lo normal (silenciar a los contactos de la
+lista) un perfil puede estar en modo **solo estos** (`shh/logica/ModoSolo.kt`, SharedPreferences `shh_solo`,
+sin tocar Room). Entonces solo suenan las llamadas y mensajes (WhatsApp, Telegram, SMS) de la lista; el resto,
+incluidos números desconocidos y ocultos, se silencia y va a la bandeja. Las notificaciones de otras apps no se
+tocan (para eso, «Apps sin notificaciones»). **Sin probar en el móvil.**
+
 ## Más cosas con Shizuku
 
 - **Pasos nuevos de rutinas y atajos** (`logica/Poderes.kt`): «Datos, wifi, avión, Bluetooth o ubicación»

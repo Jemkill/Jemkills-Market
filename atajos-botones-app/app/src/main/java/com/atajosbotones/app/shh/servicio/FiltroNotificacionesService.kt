@@ -9,6 +9,7 @@ import com.atajosbotones.app.shh.datos.EventoSilenciado
 import com.atajosbotones.app.shh.datos.listaNumeros
 import com.atajosbotones.app.shh.logica.Apps
 import com.atajosbotones.app.shh.logica.Coincidencia
+import com.atajosbotones.app.shh.logica.ModoSolo
 import com.atajosbotones.app.shh.logica.ExtractorRemitente
 import com.atajosbotones.app.shh.repo
 import kotlinx.coroutines.CoroutineScope
@@ -51,13 +52,15 @@ class FiltroNotificacionesService : NotificationListenerService() {
         val repo = applicationContext.repo
         vigilancia = ambito.launch {
             combine(
-                repo.estado.map { it.activo }.distinctUntilChanged(),
+                repo.estado.map { it.activo to it.perfilId }.distinctUntilChanged(),
                 repo.contactosActuales,
             ) { a, c -> a to c }.collectLatest { (a, c) ->
                 contactos = c
-                activo = a
+                activo = a.first
+                perfilId = a.second
+                solo = ModoSolo.activo(this@FiltroNotificacionesService, perfilId)
                 // Al activar el modo (o cambiar la lista) se limpian también las que ya estaban.
-                if (a) revisarActivas()
+                if (activo) revisarActivas()
             }
         }
     }
@@ -110,7 +113,17 @@ class FiltroNotificacionesService : NotificationListenerService() {
         activas.forEach { procesar(it) }
     }
 
-    /** Devuelve true si la ha quitado (era de un contacto silenciado). */
+    @Volatile private var perfilId = 0L
+
+    /** Perfil en modo «solo estos»: se quita todo lo que NO sea de los contactos de la lista. */
+    @Volatile private var solo = false
+
+    fun alCambiarModoSolo() {
+        solo = ModoSolo.activo(this, perfilId)
+        if (activo) revisarActivas()
+    }
+
+    /** Devuelve true si la ha quitado (era de un contacto silenciado, o de otro en modo «solo estos»). */
     private fun procesar(sbn: StatusBarNotification): Boolean {
         // Nunca tocar las notificaciones de esta misma app (la fija del modo, el resumen…).
         if (sbn.packageName == packageName) return false
@@ -120,7 +133,13 @@ class FiltroNotificacionesService : NotificationListenerService() {
         if (sbn.isOngoing) return false
 
         val datos = ExtractorRemitente.extraer(sbn)
-        val contacto = Coincidencia.buscar(contactos, datos.nombres, datos.numeros) ?: return false
+        val contacto = Coincidencia.buscar(contactos, datos.nombres, datos.numeros)
+        if (solo) {
+            if (contacto != null) return false
+        } else if (contacto == null) {
+            return false
+        }
+        val nombre = contacto?.nombre ?: datos.remitente.ifBlank { "Desconocido" }
 
         try {
             cancelNotification(sbn.key)
@@ -128,7 +147,7 @@ class FiltroNotificacionesService : NotificationListenerService() {
         }
         limpiarResumenHuerfano(sbn)
 
-        val clave = "${sbn.packageName}|${contacto.id}|${datos.texto}"
+        val clave = "${sbn.packageName}|${contacto?.id ?: nombre}|${datos.texto}"
         val ahora = System.currentTimeMillis()
         synchronized(recientes) {
             val previo = recientes[clave]
@@ -139,9 +158,9 @@ class FiltroNotificacionesService : NotificationListenerService() {
         val evento = EventoSilenciado(
             origen = origen.name,
             paquete = sbn.packageName,
-            remitente = datos.remitente.ifBlank { contacto.nombre },
-            contacto = contacto.nombre,
-            numero = datos.numeros.firstOrNull() ?: contacto.listaNumeros().firstOrNull(),
+            remitente = datos.remitente.ifBlank { nombre },
+            contacto = nombre,
+            numero = datos.numeros.firstOrNull() ?: contacto?.listaNumeros()?.firstOrNull(),
             texto = datos.texto,
             hora = sbn.postTime.takeIf { it > 0 } ?: ahora,
         )
