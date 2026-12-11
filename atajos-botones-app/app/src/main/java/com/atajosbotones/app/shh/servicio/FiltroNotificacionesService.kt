@@ -45,6 +45,7 @@ class FiltroNotificacionesService : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         conectado = true
+        instancia = this
         Led.alConectar(this)
         vigilancia?.cancel()
         val repo = applicationContext.repo
@@ -63,14 +64,30 @@ class FiltroNotificacionesService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         conectado = false
+        if (instancia === this) instancia = null
         Led.alDesconectar(this)
         vigilancia?.cancel()
         super.onListenerDisconnected()
     }
 
     override fun onDestroy() {
+        if (instancia === this) instancia = null
         ambito.cancel()
         super.onDestroy()
+    }
+
+    companion object {
+        /** El lector conectado, para que otras partes (la pantalla de Reposo) lean las notificaciones. */
+        @Volatile
+        var instancia: FiltroNotificacionesService? = null
+            private set
+
+        /** Notificaciones que hay ahora en el panel, o lista vacía si el lector no está conectado. */
+        fun activas(): List<StatusBarNotification> = try {
+            instancia?.activeNotifications?.toList().orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {

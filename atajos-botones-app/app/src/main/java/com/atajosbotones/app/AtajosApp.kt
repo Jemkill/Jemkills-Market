@@ -14,6 +14,7 @@ import com.atajosbotones.app.escudo.Enlaces
 import com.atajosbotones.app.auriculares.Auriculares
 import com.atajosbotones.app.led.Led
 import com.atajosbotones.app.diablo.ModoDiablo
+import com.atajosbotones.app.reposo.Reposo
 import com.atajosbotones.app.shh.Shh
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,7 @@ class AtajosApp : Application() {
         Led.iniciar(this)
         Auriculares.iniciar(this)
         ModoDiablo.iniciar(this)
+        Reposo.iniciar(this)
         // La Barra de navegación propia se quitó (2026-12-11): fuera sus opciones guardadas.
         deleteSharedPreferences("barra")
         Avisos.crearCanales(this)

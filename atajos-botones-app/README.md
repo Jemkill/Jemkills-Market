@@ -7,7 +7,7 @@
 
 App Android nativa (Kotlin + Jetpack Compose) que junta cuatro herramientas en una sola app, con
 **un único servicio de accesibilidad**. Cada una es un apartado del **menú lateral** (botón ☰ arriba
-a la izquierda): *Atajos*, *Rutinas*, *Shh*, *LED*, *Ecualizador*, *#ModoDiablo*, *Escudo*, *Buscador*, *Permisos* y *Ajustes*. Cada
+a la izquierda): *Atajos*, *Rutinas*, *Shh*, *LED*, *Ecualizador*, *#ModoDiablo*, *Reposo*, *Escudo*, *Buscador*, *Permisos* y *Ajustes*. Cada
 apartado se abre a pantalla completa.
 
 1. **Atajos de botones y rutinas**: asigna **combinaciones de los botones de volumen** a acciones que
@@ -376,6 +376,30 @@ Hubo una barra de navegación propia encima de la del sistema (paquete `barra/`,
 quitó el 2026-12-11 porque el usuario ya no la usaba; el código está en el historial de git. Si con ella se
 ocultó el indicador de gestos (`global hide_gesture_line` = `1`), sigue oculto: se vuelve a enseñar con
 `adb shell settings put global hide_gesture_line 0` o desde las opciones de pantalla completa de HyperOS.
+
+## Reposo (como el StandBy de iOS)
+
+Sección **Reposo** (paquete `reposo/`): con el móvil **cargando, en horizontal, quieto y bloqueado** (pantalla
+apagada o en la de bloqueo), se enciende a pantalla completa un reloj grande encima del bloqueo.
+
+- **Detección** (`Reposo.kt`): receptor de carga en tiempo de ejecución; solo mientras carga y con la opción
+  encendida se escucha el acelerómetro, con un `WakeLock` parcial para que funcione con la pantalla apagada
+  (enchufado, el gasto da igual). «Horizontal» = gravedad en el eje X (`|x| > 6`, `|y| < 3.5`, `|z| < 8`: de
+  lado, de pie o algo inclinado, no tumbado), 2,5 s sin moverse. La pantalla se abre desde el servicio de
+  accesibilidad (excepción a la prohibición de abrir actividades desde segundo plano).
+- **Pantalla** (`ReposoActivity` + `VistaReposo`, Canvas sin Compose): `showWhenLocked`, `turnScreenOn`,
+  pantalla siempre encendida, horizontal. Un toque la quita y pide desbloquear; no vuelve hasta cambiar de
+  postura o reenchufar. Desenchufar o girar el móvil la cierra. «Probar ahora» la abre sin condiciones.
+- **Diseños**: Clásico (reloj a la izquierda, columna con alarma, agenda y notificaciones), Centrado, Mínimo y
+  Píxel (cifras de 3×5 cuadraditos). Colores del reloj y de los textos a elegir; fondo negro (OLED).
+- **Datos**: próxima alarma (`AlarmManager.nextAlarmClock`), eventos de las próximas 36 h (`READ_CALENDAR`,
+  `CalendarContract.Instances`) y notificaciones pendientes del lector de Shh
+  (`FiltroNotificacionesService.activas()`), con opción de ocultar el contenido.
+- **Mascotas pixel art** originales (`Sprites.kt`: gato, fantasmita, slime, pajarito, llamita o todas): dos
+  fotogramas cada una, van y vienen por abajo a ~12 imágenes/s.
+- **Cuidado de la pantalla**: todo se desplaza unos píxeles cada minuto. **Modo noche** (23–7 h): rojo tenue y
+  brillo al mínimo; las mascotas también se tiñen de rojo.
+- Opciones en SharedPreferences `reposo`. **Sin probar en el móvil.**
 
 ## #ModoDiablo (todo para el juego)
 

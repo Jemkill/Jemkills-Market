@@ -15,7 +15,7 @@ encima sin perder permisos. Workflow: `.github/workflows/atajos-botones-apk.yml`
 detalle; esto es el resumen.
 
 - **Kotlin + Compose**, minSdk 29, target/compile 36. Room (KSP), DataStore.
-- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Iconos, Shh, LED, Ecualizador, #ModoDiablo, Escudo,
+- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Iconos, Shh, LED, Ecualizador, #ModoDiablo, Reposo, Escudo,
   Buscador, Permisos, Ajustes. Escudo y Buscador son actividades con Views (sin Compose) que se abren a pantalla completa.
 - **Un único servicio de accesibilidad** (`servicio/ServicioAtajos.kt`): botones de volumen, rutinas, el
   gesto del Buscador (`buscador/ModuloGesto.kt`). Se unificaron las apps para que la accesibilidad no se
@@ -41,6 +41,9 @@ detalle; esto es el resumen.
   y se enciende solo con los juegos elegidos (el usuario lo quiere para Pokémon GO y Pokémon Champions).
   Probado a medias en el móvil (build 41: el juego iba peor por el «rendimiento fijo», quitado en la 42).
   Detalles en el README.
+- **Reposo** (`reposo/`): como el StandBy de iOS. Cargando + horizontal + quieto + bloqueado → reloj a pantalla
+  completa encima del bloqueo, con alarma, agenda y notificaciones, 4 diseños, colores, modo noche rojo y
+  mascotas pixel art **originales** (no personajes de nadie). Detalles en el README. **Sin probar en el móvil.**
 - **Tema** (`tema/`): Ajustes › Apariencia (`TemaApp`: modo, Material You o color propio, negro puro), usado
   por `TemaAtajos`. `Paleta`/`EditorPaleta` vienen de Tesela y los usa el widget de los AirPods.
 - **Iconos** (`iconos/`): iconos con imagen propia (galería, encuadre, forma, nombre) que abren una app o un

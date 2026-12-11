@@ -22,6 +22,10 @@
         tools:ignore="QueryAllPackagesPermission" />
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Reposo: próximos eventos del calendario y seguir leyendo el acelerómetro con la pantalla apagada
+         mientras carga. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
@@ -451,6 +455,20 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- ============================ Reposo ============================ -->
+
+        <!-- Reloj a pantalla completa encima de la pantalla de bloqueo, en horizontal. -->
+        <activity
+            android:name=".reposo.ReposoActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.AtajosBotones.Reposo"
+            android:turnScreenOn="true" />
 
         <!-- ============================ #ModoDiablo ============================ -->
 
