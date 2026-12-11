@@ -135,6 +135,18 @@ fun PantallaDiablo() {
             }
         }
 
+        ModoDiablo.registro(contexto)?.let { r ->
+            var verRegistro by remember { mutableStateOf(false) }
+            Tarjeta("Último encendido") {
+                TextoSecundario(
+                    "Si un juego falla con el modo puesto, aquí está lo que se tocó: añade la app sospechosa a " +
+                        "«Apps que no se tocan».",
+                )
+                if (verRegistro) Text(r, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { verRegistro = !verRegistro }) { Text(if (verRegistro) "Ocultar" else "Ver qué se tocó") }
+            }
+        }
+
         Tarjeta("Shizuku", destacada = shizuku != Consola.Estado.LISTO) {
             when (shizuku) {
                 Consola.Estado.NO_INSTALADO -> {
@@ -187,7 +199,8 @@ fun PantallaDiablo() {
 
         Tarjeta("Encender solo") {
             TextoSecundario(
-                "Al abrir uno de estos juegos el modo se enciende solo (con Shizuku en marcha), y se apaga solo si " +
+                "Al abrir uno de estos juegos el modo se enciende solo a los 20 segundos (para no cortarle la carga " +
+                    "ni el inicio de sesión), con Shizuku en marcha, y se apaga solo si " +
                     "pasas 30 segundos fuera del juego. Bajar el centro de control no cuenta como salir.",
             )
             juegosAuto.sortedBy { ModoDiablo.nombreDe(contexto, it).lowercase() }.forEach { p ->

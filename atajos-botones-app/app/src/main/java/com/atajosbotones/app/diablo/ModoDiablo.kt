@@ -84,6 +84,13 @@ object ModoDiablo {
     const val K_JUEGOS_AUTO = "juegos_auto"
     private const val K_AUTO = "encendido_solo"
     private const val ESPERA_APAGADO_MS = 30_000L
+    /**
+     * En automático no se enciende hasta pasados estos segundos con el juego delante: mientras carga se
+     * conecta a sus servidores e inicia sesión, y cerrar decenas de apps a la vez justo entonces le
+     * cortaba la carga (Pokémon Champions se quedaba en la pantalla de título).
+     */
+    private const val ESPERA_ENCENDIDO_MS = 20_000L
+    private const val K_REGISTRO = "registro"
 
     /** Del sistema y que se abren desde el cajón, pero no conviene tocar (llamadas, alarmas, SIM…). */
     private val SISTEMA = setOf(
@@ -239,15 +246,29 @@ object ModoDiablo {
         if (ordenes.isNotEmpty()) Consola.ejecutar(ordenes.joinToString("; "))
 
         // 3. Fuera las tarjetas de la multitarea, menos la del juego.
+        var quitadas: List<Pair<Int, String>> = emptyList()
         val tarjetas = if (opcion(contexto, K_TARJETAS)) {
             try {
-                Consola.quitarTareas(tarjetasAQuitar(contexto, juego))
+                quitadas = tarjetasAQuitar(contexto, juego, protegidas)
+                Consola.quitarTareas(quitadas.map { it.first })
             } catch (_: Throwable) {
                 0
             }
         } else {
             0
         }
+
+        // Registro para la pantalla: qué se ha tocado, por si un juego falla y hay que excluir algo.
+        val registro = buildString {
+            append("Juego: ${nombreDe(contexto, juego)} ($juego)\n")
+            append("Frenadas (${candidatas.size}): ")
+            append(candidatas.joinToString(", ") { nombreDe(contexto, it) })
+            if (quitadas.isNotEmpty()) {
+                append("\nTarjetas quitadas: ")
+                append(quitadas.joinToString(", ") { nombreDe(contexto, it.second) })
+            }
+        }
+        prefs(contexto).edit().putString(K_REGISTRO, registro).apply()
 
         mostrarAviso(contexto)
         val extra = if (tarjetas > 0) " y $tarjetas tarjetas fuera" else ""
@@ -294,14 +315,23 @@ object ModoDiablo {
      * `dumpsys activity recents`: «Recent #0: Task{3c1b1a4 #9832 type=standard A=10245:com.whatsapp}»
      * (A = afinidad, que suele ser el paquete; si no hay, I = la actividad).
      */
-    private fun tarjetasAQuitar(contexto: Context, juego: String): List<Int> {
-        val salida = Consola.ejecutar("dumpsys activity recents | grep 'Recent #'")
-        val respetar = setOf(juego, contexto.packageName, Consola.PAQUETE_SHIZUKU) + launchers(contexto)
-        return Regex("""Task\{\S+ #(\d+) type=(\w+) [AI]=(?:\d+:)?([^\s}/]+)""").findAll(salida)
-            .filter { it.groupValues[2] == "standard" }
-            .filter { m -> respetar.none { m.groupValues[3] == it || m.groupValues[3].startsWith("$it:") } }
-            .mapNotNull { it.groupValues[1].toIntOrNull() }
-            .toList()
+    private fun tarjetasAQuitar(contexto: Context, juego: String, protegidas: Set<String>): List<Pair<Int, String>> {
+        val salida = Consola.ejecutar("dumpsys activity recents")
+        val respetar = protegidas + setOf(juego, contexto.packageName, Consola.PAQUETE_SHIZUKU) + launchers(contexto)
+        val cabecera = Regex("""Task\{\S+ #(\d+) type=(\w+) [AI]=(?:\d+:)?([^\s}/]+)""")
+        val actividad = Regex("""(?:realActivity|origActivity|mActivityComponent)=\{?([A-Za-z0-9_.]+)/""")
+        // Cada tarjeta es un bloque «* Recent #N: Task{…}» con más líneas debajo (realActivity, visible…).
+        return salida.split("* Recent #").drop(1).mapNotNull { bloque ->
+            val m = cabecera.find(bloque) ?: return@mapNotNull null
+            if (m.groupValues[2] != "standard") return@mapNotNull null
+            val paquetes = buildSet {
+                add(m.groupValues[3].substringBefore(':'))
+                actividad.findAll(bloque).forEach { add(it.groupValues[1]) }
+            }
+            // Nunca la que se está viendo, ni ninguna del juego (aunque tenga otra afinidad) o protegida.
+            if ("visible=true" in bloque || paquetes.any { it in respetar }) return@mapNotNull null
+            m.groupValues[1].toIntOrNull()?.let { it to paquetes.first() }
+        }
     }
 
     // --- Automático: se enciende al abrir uno de los juegos elegidos ---
@@ -312,6 +342,18 @@ object ModoDiablo {
         val c = contextoApp ?: return@Runnable
         if (_estado.value.activo && prefs(c).getBoolean(K_AUTO, false)) alternar(c, juegoAuto = null)
     }
+
+    private var juegoPendiente: String? = null
+    private val encenderPorJuego = Runnable {
+        val c = contextoApp ?: return@Runnable
+        val juego = juegoPendiente ?: return@Runnable
+        juegoPendiente = null
+        val e = _estado.value
+        if (!e.activo && !e.trabajando && ServicioAtajos.instancia?.appEnPrimerPlano == juego) alternar(c, juegoAuto = juego)
+    }
+
+    /** Lo que tocó el último encendido (para la pantalla). */
+    fun registro(contexto: Context): String? = prefs(contexto).getString(K_REGISTRO, null)
 
     fun juegosAuto(contexto: Context): Set<String> =
         prefs(contexto).getStringSet(K_JUEGOS_AUTO, emptySet())!!.toSet()
@@ -331,8 +373,17 @@ object ModoDiablo {
         val e = _estado.value
         if (paquete in juegos) {
             principal.removeCallbacks(apagarPorSalida)
-            if (!e.activo && !e.trabajando && Consola.listo(c)) alternar(c, juegoAuto = paquete)
-        } else if (e.activo && prefs(c).getBoolean(K_AUTO, false) && paquete != c.packageName) {
+            if (!e.activo && !e.trabajando && Consola.listo(c)) {
+                principal.removeCallbacks(encenderPorJuego)
+                juegoPendiente = paquete
+                principal.postDelayed(encenderPorJuego, ESPERA_ENCENDIDO_MS)
+            }
+        } else if (paquete != c.packageName && juegoPendiente != null) {
+            // Se ha salido del juego antes de que dé tiempo a encender: no se enciende.
+            principal.removeCallbacks(encenderPorJuego)
+            juegoPendiente = null
+        }
+        if (paquete !in juegos && e.activo && prefs(c).getBoolean(K_AUTO, false) && paquete != c.packageName) {
             // Fuera del juego: se apaga si no se vuelve en 30 s (da tiempo a contestar un mensaje).
             principal.removeCallbacks(apagarPorSalida)
             principal.postDelayed(apagarPorSalida, ESPERA_APAGADO_MS)
@@ -388,6 +439,20 @@ object ModoDiablo {
         } catch (_: Throwable) {
         }
         s += launchers(contexto)
+        // Apps de VPN o DNS (bloqueadores, WARP…): cerrarlas deja al juego sin red mientras se conecta.
+        try {
+            contexto.packageManager.queryIntentServices(Intent("android.net.VpnService"), 0)
+                .forEach { s += it.serviceInfo.packageName }
+        } catch (_: Exception) {
+        }
+        // El navegador por defecto: muchos juegos inician sesión (cuenta de Nintendo, de Pokémon…) con él.
+        try {
+            contexto.packageManager.resolveActivity(
+                Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://example.com")),
+                PackageManager.MATCH_DEFAULT_ONLY,
+            )?.activityInfo?.packageName?.takeIf { it != "android" }?.let { s += it }
+        } catch (_: Exception) {
+        }
         try {
             contexto.getSystemService(TelecomManager::class.java)?.defaultDialerPackage?.let { s += it }
         } catch (_: Exception) {

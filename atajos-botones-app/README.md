@@ -438,6 +438,11 @@ tenía antes, uno a uno, y lo demás a como estaba; las apps cerradas arrancan c
   vez que cambia la app de delante. Al abrir uno de los juegos elegidos se enciende; si se encendió así y
   pasan 30 s fuera del juego, se apaga. SystemUI y el teclado no cuentan como salir. Tocar 😈 a mano quita
   la marca de «encendido solo».
+- **Pokémon Champions se quedaba en la pantalla de título** con el modo (build 44). Cambios: en automático
+  espera 20 s con el juego delante antes de encender (mientras carga se conecta e inicia sesión); se protegen
+  las apps de VPN/DNS (las que declaran `android.net.VpnService`) y el navegador por defecto (inicios de
+  sesión); las tarjetas se leen por bloques de `dumpsys activity recents` y nunca se quita la visible, ni una
+  del juego aunque tenga otra afinidad, ni una de app protegida. Tarjeta «Último encendido» con lo que se tocó.
 
 ## Apariencia
 
