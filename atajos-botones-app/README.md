@@ -543,8 +543,36 @@ Room 2.7.2 y Compose BOM 2025.06.00, con JDK 21 en el runner.
 En local, con JDK 17+ y el Android SDK instalados:
 
 ```powershell
-cd atajos-botones-app; .\gradlew.bat assembleDebug
+cd atajos-botones-app; .\gradlew.bat assembleCompletaDebug
 ```
+
+### Build personalizada del POCO C95 Pro (versión «poco»)
+
+El mismo código se compila en dos versiones (*product flavors* de `app/build.gradle.kts`):
+
+| Versión | Paquete | Qué lleva | Workflow → Release |
+|---|---|---|---|
+| `completa` | `com.atajosbotones.app` | Todo (Catapult de siempre) | `atajos-botones-apk.yml` → «Atajos de botones (build N)» |
+| `poco` | `com.atajosbotones.app.poco` | Solo Atajos, Rutinas, Iconos y Escudo | `catapult-poco-apk.yml` → «Catapult POCO (build N)», `catapult-poco-N.apk` |
+
+Cada *push* que toca `atajos-botones-app/` compila las dos. En la versión `poco`:
+
+- El menú lateral solo enseña Atajos, Rutinas, Iconos, Escudo, Permisos y Ajustes (`Seccion.extra` en
+  `ui/MainActivity.kt`).
+- Al arrancar no se inician Shh, LED, Ecualizador, #ModoDiablo, Reposo ni el Buscador, y el servicio de
+  accesibilidad no conecta el gesto del Buscador ni avisa al #ModoDiablo (`logica/Funciones.kt`).
+- `app/src/poco/AndroidManifest.xml` quita sus servicios, actividades y receptores (lector de
+  notificaciones, filtro de llamadas, asistente, segundo icono del Buscador, mosaicos de Shh y #ModoDiablo,
+  pantalla de Reposo) y los permisos que solo usaban ellos (contactos, archivos, calendario, audio,
+  desinstalar apps). Shizuku se queda: lo usan las Herramientas avanzadas de Escudo y algunos pasos de las
+  rutinas.
+- El código de esas funciones sigue compilándose porque lo comparten otras partes (Iconos usa el catálogo
+  de apps del Buscador; Rutinas y Escudo usan la consola de Shizuku de `diablo/`). Si se añade algo nuevo
+  que abra una de esas pantallas desde Atajos, Rutinas, Iconos o Escudo, hay que esconderlo con
+  `Funciones.extras`.
+
+Al tener otro paquete, se puede instalar a la vez que Catapult, y el permiso de ADB se concede con
+`adb shell pm grant com.atajosbotones.app.poco android.permission.WRITE_SECURE_SETTINGS`.
 
 ### Instalar actualizaciones encima (misma firma)
 

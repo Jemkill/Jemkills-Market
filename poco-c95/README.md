@@ -89,7 +89,8 @@ preguntas de opción múltiple (AskUserQuestion), por grupos de hasta 4 apps.
    Google, socios). Busca en `apps-sistema-*.txt` bloatware que **no** esté en la lista (Xiaomi, Google o
    socios, no protegido): explica qué es cada uno y pregunta. Lo que acepte, añádelo a `bloatware.txt`; lo
    que quiera conservar de la lista, coméntalo con `#`. Decisiones ya tomadas: Game Center se conserva,
-   Notas se quita (usa Keep), Catapult no se instala en este móvil.
+   Notas se quita (usa Keep). En este móvil va la build personalizada **Catapult POCO**
+   (`com.atajosbotones.app.poco`: solo Atajos, Rutinas, Iconos y Escudo), no la Catapult completa.
 5. **Apps de terceros.** En `apps-terceros-*.txt` están **mezcladas las de fábrica y las que el usuario
    copió del Redmi**. Clasifícalas: de fábrica claras (Facebook, Amazon, Netflix, juegos de relleno tipo
    `com.block.*`, apps de la tienda…), suyas probables, y dudosas. Pregunta por las de fábrica y las dudosas;
@@ -150,4 +151,4 @@ Las apps de terceros que se quitaron del todo se reinstalan desde Play Store.
 
 El script nunca toca: pantalla de inicio, Play Store, servicios de Google, Seguridad, instalador de
 paquetes, teclado, ajustes, teléfono, Temas, cuenta Xiaomi, Buscar dispositivo, ni las apps del
-repositorio (`com.catapult.*`).
+repositorio (`com.catapult.*` y `com.atajosbotones.*`).

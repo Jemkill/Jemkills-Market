@@ -65,6 +65,7 @@ import com.atajosbotones.app.reposo.Reposo
 import androidx.compose.material.icons.filled.DateRange
 import com.atajosbotones.app.iconos.PantallaIconos
 import com.atajosbotones.app.led.PantallaLed
+import com.atajosbotones.app.logica.Funciones
 import com.atajosbotones.app.logica.MotorRutinas
 import com.atajosbotones.app.shh.ui.LocalAbrirMenu
 import com.atajosbotones.app.shh.ui.ShhDestinos
@@ -97,19 +98,30 @@ class MainActivity : ComponentActivity() {
  * Apartados del menú lateral. Escudo y el Buscador tienen sus propias pantallas (sin Compose), así que
  * al elegirlos se abren a pantalla completa por encima y al volver atrás se regresa aquí.
  */
-enum class Seccion(val titulo: String, val icono: ImageVector, val externa: Boolean = false) {
+enum class Seccion(
+    val titulo: String,
+    val icono: ImageVector,
+    val externa: Boolean = false,
+    /** No va en la build del POCO (ver [Funciones]). */
+    val extra: Boolean = false,
+) {
     ATAJOS("Atajos", Icons.Filled.Home),
     RUTINAS("Rutinas", Icons.Filled.Refresh),
     ICONOS("Iconos", Icons.Filled.Face),
-    SHH("Shh", Icons.Filled.Notifications),
-    LED("LED", Icons.Filled.Star),
-    AURICULARES("Ecualizador", Icons.Filled.Favorite),
-    DIABLO("#ModoDiablo", IconoDiablo),
-    REPOSO("Reposo", Icons.Filled.DateRange),
+    SHH("Shh", Icons.Filled.Notifications, extra = true),
+    LED("LED", Icons.Filled.Star, extra = true),
+    AURICULARES("Ecualizador", Icons.Filled.Favorite, extra = true),
+    DIABLO("#ModoDiablo", IconoDiablo, extra = true),
+    REPOSO("Reposo", Icons.Filled.DateRange, extra = true),
     ESCUDO("Escudo", Icons.Filled.Lock, externa = true),
-    BUSCADOR("Buscador", Icons.Filled.Search, externa = true),
+    BUSCADOR("Buscador", Icons.Filled.Search, externa = true, extra = true),
     PERMISOS("Permisos", Icons.Filled.CheckCircle),
-    AJUSTES("Ajustes", Icons.Filled.Settings),
+    AJUSTES("Ajustes", Icons.Filled.Settings);
+
+    companion object {
+        /** Las que salen en el menú de esta compilación. */
+        val visibles: List<Seccion> get() = entries.filter { !it.extra || Funciones.extras }
+    }
 }
 
 private fun abrirExterna(contexto: Context, s: Seccion) {
@@ -207,7 +219,7 @@ fun AppRaiz(destino: MutableState<String?>) {
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 20.dp),
                 )
-                Seccion.entries.forEach { s ->
+                Seccion.visibles.forEach { s ->
                     if (s == Seccion.PERMISOS) {
                         HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
                     }

@@ -24,6 +24,7 @@ import android.content.pm.ServiceInfo
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.atajosbotones.app.logica.Avisos
+import com.atajosbotones.app.logica.Funciones
 import com.atajosbotones.app.logica.RegistroErrores
 import com.atajosbotones.app.logica.Vigilante
 import com.atajosbotones.app.buscador.ModuloGesto
@@ -90,7 +91,8 @@ class ServicioAtajos : AccessibilityService() {
         pantallaEncendida = getSystemService(PowerManager::class.java)?.isInteractive ?: true
         vigilarPantalla()
         instancia = this
-        gesto = try {
+        // El gesto es del Buscador, que no va en la build del POCO.
+        gesto = if (!Funciones.extras) null else try {
             ModuloGesto(this).also { it.conectar() }
         } catch (e: Exception) {
             RegistroErrores.guardar(this, e, fatal = false)
@@ -266,7 +268,7 @@ class ServicioAtajos : AccessibilityService() {
         if (paquete in ignoradas || paquete == appActual) return
         val anterior = appActual
         appActual = paquete
-        try {
+        if (Funciones.extras) try {
             com.atajosbotones.app.diablo.ModoDiablo.alCambiarApp(this, paquete)
         } catch (e: Exception) {
             RegistroErrores.guardar(this, e, fatal = false)

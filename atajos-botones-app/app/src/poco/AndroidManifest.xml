@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Build personalizada del POCO C95 Pro: solo Atajos, Rutinas, Iconos y Escudo.
+    Se quitan del manifiesto principal los permisos y componentes de Shh, LED, Ecualizador, #ModoDiablo,
+    Reposo y Buscador, para que no aparezcan en el sistema (accesos a notificaciones, filtro de llamadas,
+    asistente, mosaicos, segundo icono…). El código sigue compilándose porque lo comparten otras partes.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Solo los usaban Buscador, Shh, LED, Reposo y el Ecualizador. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" tools:node="remove" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" tools:node="remove" />
+
+    <application>
+        <!-- Shh (y LED, que recibe las notificaciones a través de Shh) -->
+        <service android:name=".shh.servicio.FiltroNotificacionesService" tools:node="remove" />
+        <service android:name=".shh.servicio.FiltroLlamadasService" tools:node="remove" />
+        <service android:name=".shh.servicio.ModoTileService" tools:node="remove" />
+        <receiver android:name=".shh.servicio.ReceptorModo" tools:node="remove" />
+        <receiver android:name=".shh.servicio.ReceptorArranque" tools:node="remove" />
+        <receiver android:name=".shh.logica.ReceptorBloqueoApps" tools:node="remove" />
+        <activity android:name=".shh.ui.BloqueoAppsActivity" tools:node="remove" />
+
+        <!-- Buscador -->
+        <activity android:name=".buscador.SearchActivity" tools:node="remove" />
+        <activity android:name=".buscador.AjustesActivity" tools:node="remove" />
+        <activity android:name=".buscador.ErrorActivity" tools:node="remove" />
+        <service android:name=".buscador.AssistService" tools:node="remove" />
+        <service android:name=".buscador.AssistSessionService" tools:node="remove" />
+        <service android:name=".buscador.StubRecognitionService" tools:node="remove" />
+        <service android:name=".buscador.SearchTileService" tools:node="remove" />
+
+        <!-- Reposo -->
+        <activity android:name=".reposo.ReposoActivity" tools:node="remove" />
+
+        <!-- #ModoDiablo (Shizuku se queda: lo usan las Herramientas avanzadas de Escudo y algunos pasos
+             de las rutinas) -->
+        <service android:name=".diablo.MosaicoDiablo" tools:node="remove" />
+        <receiver android:name=".diablo.ReceptorDiablo" tools:node="remove" />
+    </application>
+</manifest>

@@ -7,6 +7,7 @@ import com.atajosbotones.app.datos.Preferencias
 import com.atajosbotones.app.datos.Repositorio
 import com.atajosbotones.app.logica.Avisos
 import com.atajosbotones.app.logica.Ejecutor
+import com.atajosbotones.app.logica.Funciones
 import com.atajosbotones.app.logica.RegistroErrores
 import com.atajosbotones.app.logica.Vigilante
 import com.atajosbotones.app.buscador.ErroresBuscador
@@ -43,12 +44,15 @@ class AtajosApp : Application() {
     override fun onCreate() {
         super.onCreate()
         RegistroErrores.instalar(this)
-        ErroresBuscador.instalar(this)
-        Shh.iniciar(this)
-        Led.iniciar(this)
-        Auriculares.iniciar(this)
-        ModoDiablo.iniciar(this)
-        Reposo.iniciar(this)
+        // En la build del POCO solo van Atajos, Rutinas, Iconos y Escudo: el resto ni se arranca.
+        if (Funciones.extras) {
+            ErroresBuscador.instalar(this)
+            Shh.iniciar(this)
+            Led.iniciar(this)
+            Auriculares.iniciar(this)
+            ModoDiablo.iniciar(this)
+            Reposo.iniciar(this)
+        }
         // La Barra de navegación propia se quitó (2026-12-11): fuera sus opciones guardadas.
         deleteSharedPreferences("barra")
         Avisos.crearCanales(this)
@@ -62,7 +66,7 @@ class AtajosApp : Application() {
             Shizuku.addBinderReceivedListenerSticky {
                 alcance.launch(Dispatchers.IO) {
                     EscudoMas.reaplicar(this@AtajosApp)
-                    BloqueoApps.revisar(this@AtajosApp)
+                    if (Funciones.extras) BloqueoApps.revisar(this@AtajosApp)
                     // Si a Catapult le falta el permiso de ADB, se lo da él mismo y repasa la accesibilidad.
                     if (!Vigilante.puedeReactivarSola(this@AtajosApp) && Vigilante.concederPermisoConShizuku(this@AtajosApp)) {
                         Vigilante.comprobar(this@AtajosApp)

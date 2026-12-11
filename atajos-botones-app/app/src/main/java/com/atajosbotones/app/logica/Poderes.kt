@@ -19,7 +19,7 @@ object Poderes {
     private val NOMBRE_PAQUETE = Regex("[A-Za-z0-9_.]+")
 
     private fun sinShizuku(c: Context): String? =
-        if (Consola.listo(c)) null else "hace falta Shizuku en marcha (mira la sección #ModoDiablo)"
+        if (Consola.listo(c)) null else "hace falta Shizuku en marcha (${Funciones.ayudaShizuku})"
 
     fun conexion(c: Context, tipo: TipoConexion, modo: Modo): String? {
         sinShizuku(c)?.let { return it }

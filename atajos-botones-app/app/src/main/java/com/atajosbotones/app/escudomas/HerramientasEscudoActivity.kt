@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.atajosbotones.app.diablo.Consola
 import com.atajosbotones.app.diablo.ModoDiablo
 import com.atajosbotones.app.escudo.EscudoVpn
+import com.atajosbotones.app.logica.Funciones
 import com.atajosbotones.app.ui.DialogoOpciones
 import com.atajosbotones.app.ui.Tarjeta
 import com.atajosbotones.app.ui.TemaAtajos
@@ -102,7 +103,8 @@ private fun PantallaHerramientas() {
         if (shizuku != Consola.Estado.LISTO) {
             Tarjeta("Shizuku", destacada = true) {
                 TextoSecundario(
-                    "El cortafuegos y los servicios de Xiaomi necesitan Shizuku en marcha (el mismo del #ModoDiablo). " +
+                    "El cortafuegos y los servicios de Xiaomi necesitan Shizuku en marcha " +
+                        (if (Funciones.extras) "(el mismo del #ModoDiablo). " else "(si no lo está, abre Shizuku e inícialo). ") +
                         "El DNS privado funciona también sin él.",
                 )
                 when (shizuku) {

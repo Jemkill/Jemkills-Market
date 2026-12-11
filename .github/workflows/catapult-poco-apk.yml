@@ -1,0 +1,86 @@
+name: Catapult POCO – APK Android
+
+# Build personalizada de Catapult para el POCO C95 Pro: mismo código que atajos-botones-app, versión
+# (flavor) «poco», con solo Atajos, Rutinas, Iconos y Escudo. Paquete com.atajosbotones.app.poco.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'atajos-botones-app/**'
+      - '.github/workflows/catapult-poco-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # necesario para crear la Release
+
+concurrency:
+  group: catapult-poco-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: atajos-botones-app
+    env:
+      APK_NAME: catapult-poco-${{ github.run_number }}.apk
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            atajos-botones-app/*.gradle.kts
+            atajos-botones-app/app/*.gradle.kts
+            atajos-botones-app/gradle/wrapper/gradle-wrapper.properties
+
+      # El runner ubuntu-latest ya trae el Android SDK (ANDROID_HOME) con las licencias aceptadas.
+      - name: Comprobar Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && test -d "$ANDROID_HOME"
+
+      - name: Clave de firma de debug
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            CLAVE="$RUNNER_TEMP/clicclac-debug.keystore"
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$CLAVE"
+            # app/build.gradle.kts firma con este archivo (Gradle no usa ~/.android en el runner).
+            echo "CLAVE_FIRMA_DEBUG=$CLAVE" >> "$GITHUB_ENV"
+            keytool -list -keystore "$CLAVE" -storepass android -alias androiddebugkey
+            echo "Usando la clave de debug guardada en el secreto ANDROID_DEBUG_KEYSTORE."
+          else
+            echo "::warning::No existe el secreto ANDROID_DEBUG_KEYSTORE: este APK se firma con una clave nueva y NO podrá instalarse encima de versiones anteriores (habrá que desinstalar primero)."
+          fi
+
+      - name: Compilar APK (debug firmado, versión poco)
+        run: |
+          chmod +x gradlew
+          ./gradlew assemblePocoDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/poco/debug/app-poco-debug.apk "$GITHUB_WORKSPACE/$APK_NAME"
+
+      - name: Subir como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: catapult-poco-apk
+          path: ${{ env.APK_NAME }}
+          if-no-files-found: error
+
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: catapult-poco-build-${{ github.run_number }}
+          name: Catapult POCO (build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          body: |
+            Build personalizada de Catapult para el POCO C95 Pro (paquete `com.atajosbotones.app.poco`), generada desde ${{ github.sha }}.
+            Solo lleva Atajos, Rutinas, Iconos y Escudo. Se puede tener instalada a la vez que Catapult.
+            Después de instalarla, sigue el apartado «Permisos» del menú lateral (accesibilidad y, en Xiaomi, ajustes restringidos).
+          files: ${{ env.APK_NAME }}
+          # Catapult completa sigue siendo la «Latest» del repositorio.
+          make_latest: false

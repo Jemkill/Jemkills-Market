@@ -23,6 +23,24 @@ android {
         versionName = "1.0.$numeroCompilacion"
     }
 
+    // Dos versiones del mismo código:
+    //  - completa: Catapult de siempre (paquete com.atajosbotones.app).
+    //  - poco: build personalizada para el POCO C95 Pro con solo Atajos, Rutinas, Iconos y Escudo.
+    //    Paquete propio (com.atajosbotones.app.poco); el resto de funciones se ocultan y sus servicios
+    //    se quitan del manifiesto (src/poco/AndroidManifest.xml). Ver logica/Funciones.kt.
+    flavorDimensions += "version"
+    productFlavors {
+        create("completa") {
+            dimension = "version"
+            isDefault = true
+        }
+        create("poco") {
+            dimension = "version"
+            applicationIdSuffix = ".poco"
+            versionNameSuffix = "-poco"
+        }
+    }
+
     // En GitHub Actions se firma siempre con la misma clave (secreto ANDROID_DEBUG_KEYSTORE), para
     // poder instalar cada APK nuevo encima del anterior sin desinstalar.
     System.getenv("CLAVE_FIRMA_DEBUG")?.takeIf { file(it).exists() }?.let { ruta ->

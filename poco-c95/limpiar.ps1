@@ -41,7 +41,7 @@ $protegidos = @(
     '^com\.android\.provision$', 'setupwizard', 'permissioncontroller', '^com\.android\.camera$',
     '^com\.qualcomm\.', '^com\.mediatek\.', '^com\.unisoc\.', '^com\.sprd\.',
     'launcher', 'settings', 'keyboard', 'inputmethod', '\.ims',
-    '^com\.catapult\.'
+    '^com\.catapult\.', '^com\.atajosbotones\.'
 )
 
 function Show-Titulo([string]$texto) {

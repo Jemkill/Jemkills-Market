@@ -15,6 +15,13 @@ encima sin perder permisos. Workflow: `.github/workflows/atajos-botones-apk.yml`
 detalle; esto es el resumen.
 
 - **Kotlin + Compose**, minSdk 29, target/compile 36. Room (KSP), DataStore.
+- **Dos versiones (product flavors)**: `completa` (Catapult, `com.atajosbotones.app`) y `poco` (build
+  personalizada para el POCO C95 Pro, `com.atajosbotones.app.poco`, workflow `catapult-poco-apk.yml` →
+  release «Catapult POCO (build N)», `catapult-poco-N.apk`, sin marcar como «Latest»). La `poco` solo lleva
+  Atajos, Rutinas, Iconos y Escudo: `logica/Funciones.kt` (`Funciones.extras`) apaga el resto y
+  `app/src/poco/AndroidManifest.xml` quita sus componentes y permisos. Si algo nuevo de esas cuatro
+  funciones abre Shh, LED, Ecualizador, #ModoDiablo, Reposo o Buscador, hay que esconderlo con
+  `Funciones.extras`. Detalles en el README («Build personalizada del POCO»).
 - **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Iconos, Shh, LED, Ecualizador, #ModoDiablo, Reposo, Escudo,
   Buscador, Permisos, Ajustes. Escudo y Buscador son actividades con Views (sin Compose) que se abren a pantalla completa.
 - **Un único servicio de accesibilidad** (`servicio/ServicioAtajos.kt`): botones de volumen, rutinas, el
@@ -68,7 +75,11 @@ detalle; esto es el resumen.
 **Móvil nuevo POCO C95 Pro** (2026-12-09): el usuario copia el Redmi por cable en el asistente y luego
 quiere que **Claude, desde el otro PC, quite el bloatware él solo por ADB**. Todo en `poco-c95/`: seguir las
 «Instrucciones para Claude» de su README (`limpiar.ps1 -SinPreguntas`, decisiones por el chat). La lista de
-paquetes no está comprobada en ese modelo. Catapult **no** se instalará en el POCO.
+paquetes no está comprobada en ese modelo. **Hecho (2026-12-11)**: bloatware quitado por ADB directamente
+(el PC aún no tenía `poco-c95/`); 56 apps quitadas y ShareMe, Notas y Facemoji desactivadas con
+`pm disable-user` porque HyperOS 3 da `Failure [-1000]` al quitarlas. El registro de esa limpieza se quedó en
+el otro PC, sin subir (el usuario no quiso). En el POCO **no** va la Catapult completa, sino la build
+personalizada **Catapult POCO** (ver abajo).
 
 **Todo lo que hay que hacer por ADB en el móvil está reunido en `TRASPASO-ADB.md`** (permiso de Catapult,
 LED, bloatware con instrucciones para preguntar al usuario app por app, y tema). Si el usuario viene a hacer
