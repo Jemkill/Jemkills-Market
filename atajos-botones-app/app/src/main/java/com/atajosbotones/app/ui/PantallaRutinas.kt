@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.atajosbotones.app.app
+import com.atajosbotones.app.datos.Contraria
 import com.atajosbotones.app.datos.DisparadorRutina
 import com.atajosbotones.app.datos.Paso
 import com.atajosbotones.app.datos.Plantillas
@@ -226,16 +227,19 @@ fun PantallaEditorRutina(id: Long, plantilla: Int, alCerrar: () -> Unit) {
     var editandoDisparador by remember { mutableStateOf(false) }
     var confirmarBorrar by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var avisosContraria by remember { mutableStateOf<List<String>?>(null) }
+    // Al crear la contraria, el borrador pasa a ser una rutina nueva (id 0): se guarda aparte.
+    val esNueva = (borrador?.id ?: id) == 0L
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (id == 0L) "Nueva rutina" else "Editar rutina") },
+                title = { Text(if (esNueva) "Nueva rutina" else "Editar rutina") },
                 navigationIcon = {
                     IconButton(onClick = alCerrar) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
                 },
                 actions = {
-                    if (id != 0L) {
+                    if (!esNueva) {
                         BotonCompartir {
                             compartirElementos(contexto, emptySet(), setOf(id), borrador?.nombre?.ifBlank { null } ?: "Rutina")
                         }
@@ -302,6 +306,22 @@ fun PantallaEditorRutina(id: Long, plantilla: Int, alCerrar: () -> Unit) {
             }
             FilaInterruptor("Activa", "Desactívala para conservarla sin que se ejecute.", b.activa) { b.activa = it }
 
+            if (b.disparador != null && b.pasos.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = {
+                        val c = Contraria.de(b.aRutina())
+                        borrador = BorradorRutina(c.rutina)
+                        error = null
+                        avisosContraria = c.avisos
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Crear rutina contraria") }
+                TextoSecundario(
+                    "Crea otra rutina que deshace esta: al revés el «cuándo» y los pasos. La original no cambia; " +
+                        "revisa la nueva y pulsa «Guardar».",
+                )
+            }
+
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -340,6 +360,22 @@ fun PantallaEditorRutina(id: Long, plantilla: Int, alCerrar: () -> Unit) {
                 editandoDisparador = false
             },
             alCerrar = { editandoDisparador = false },
+        )
+    }
+    avisosContraria?.let { avisos ->
+        AlertDialog(
+            onDismissRequest = { avisosContraria = null },
+            title = { Text("Rutina contraria creada") },
+            text = {
+                Text(
+                    if (avisos.isEmpty()) {
+                        "Revísala y pulsa «Guardar». La original sigue igual."
+                    } else {
+                        "Revísala antes de guardar:\n\n" + avisos.joinToString("\n") { "• $it" }
+                    },
+                )
+            },
+            confirmButton = { TextButton(onClick = { avisosContraria = null }) { Text("Vale") } },
         )
     }
     if (confirmarBorrar) {

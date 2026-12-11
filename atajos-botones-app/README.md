@@ -377,6 +377,14 @@ quitó el 2026-12-11 porque el usuario ya no la usaba; el código está en el hi
 ocultó el indicador de gestos (`global hide_gesture_line` = `1`), sigue oculto: se vuelve a enseñar con
 `adb shell settings put global hide_gesture_line 0` o desde las opciones de pantalla completa de HyperOS.
 
+## Rutinas: «Crear rutina contraria»
+
+Botón en el editor de una rutina (`datos/Contraria.kt`). El borrador pasa a ser una rutina nueva (id 0) con el
+«cuándo» al revés (llegar↔salir, conectar↔desconectar, enchufar↔desenchufar, abrir↔salir de una app) y los
+pasos deshechos en orden inverso: encender↔apagar (linterna, No molestar, conexiones), silencio/vibración →
+sonido, congelar↔descongelar. Lo que no tiene contrario (hora, batería baja, abrir apps, volumen, brillo,
+avisos…) se deja como está o fuera y se avisa en un diálogo. La original no se toca hasta pulsar «Guardar».
+
 ## Shh: «Silenciar a todos menos a estos»
 
 En la pantalla principal de Shh, «Qué hace este perfil»: además de lo normal (silenciar a los contactos de la
