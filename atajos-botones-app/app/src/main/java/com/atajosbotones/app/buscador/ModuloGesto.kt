@@ -59,6 +59,7 @@ class ModuloGesto(private val s: AccessibilityService) {
     private var inicioDelante = false
     private var ultimoInicio = 0L
     private var claseInicio = ""
+    private var ultimoPaquete: String? = null
     private var ultimaSustitucion = 0L
     private var reproduciendo = false
 
@@ -126,6 +127,7 @@ class ModuloGesto(private val s: AccessibilityService) {
         when (e.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 val inicio = paqueteInicio()
+                if (pkg != "com.android.systemui" && pkg != s.packageName) ultimoPaquete = pkg
                 if (pkg == inicio) {
                     claseInicio = e.className?.toString().orEmpty()
                     ultimoInicio = SystemClock.uptimeMillis()
@@ -153,9 +155,17 @@ class ModuloGesto(private val s: AccessibilityService) {
         return cls.contains("EditText") || cls.contains("SearchView") || cls.contains("AutoCompleteTextView")
     }
 
+    private val evaluarTarde = Runnable { evaluarVentanas() }
+
+    /**
+     * Mira las ventanas enseguida y otra vez al acabar las animaciones: en HyperOS 4 (Android 16) la
+     * lista de ventanas a veces llega a medias al volver al inicio y la franja no se ponía.
+     */
     fun evaluarPronto() {
         principal.removeCallbacks(evaluar)
+        principal.removeCallbacks(evaluarTarde)
         principal.postDelayed(evaluar, 60)
+        principal.postDelayed(evaluarTarde, 450)
     }
 
     /** ¿Está el launcher delante y sin nada encima (panel de notificaciones, recientes…)? */
@@ -166,12 +176,17 @@ class ModuloGesto(private val s: AccessibilityService) {
             val ventanas = s.windows
             val apps = ventanas.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
             val arriba = apps.maxByOrNull { it.layer }
-            val paquete = arriba?.root?.packageName?.toString()
+            // Si la ventana aún no da su contenido, vale la última app que se puso delante.
+            val paquete = arriba?.root?.packageName?.toString() ?: arriba?.let { ultimoPaquete }
             val altoPantalla = resources.displayMetrics.heightPixels
-            val tapado = ventanas.any { v ->
+            val sistemaGrande = ventanas.any { v ->
                 v.type == AccessibilityWindowInfo.TYPE_SYSTEM && v.layer > (arriba?.layer ?: -1) &&
                     android.graphics.Rect().also { v.getBoundsInScreen(it) }.height() > altoPantalla / 3
             }
+            // HyperOS 4 deja ventanas del sistema grandes y transparentes encima del inicio (isla, fondos
+            // desenfocados…). Solo cuenta como tapado si el inicio ha perdido el foco, que es lo que pasa
+            // cuando de verdad se abre el panel o los recientes.
+            val tapado = sistemaGrande && arriba?.isFocused != true
             delante = paquete != null && paquete == inicio && !tapado && !claseInicio.contains("recents", true)
         } catch (_: Exception) {
         }
@@ -194,6 +209,22 @@ class ModuloGesto(private val s: AccessibilityService) {
             )
         } catch (_: Exception) {
         }
+    }
+
+    /**
+     * Si el sistema ha bajado las notificaciones o el centro de control con el mismo deslizamiento, se
+     * suben (Android 12+). Si no hay panel abierto, no hace nada.
+     */
+    private fun cerrarPanelSistema() {
+        if (Build.VERSION.SDK_INT < 31) return
+        val cerrar = Runnable {
+            try {
+                s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+            } catch (_: Exception) {
+            }
+        }
+        principal.postDelayed(cerrar, 150)
+        principal.postDelayed(cerrar, 450)
     }
 
     // ------------------------------------------------------------------ zona de gesto
@@ -326,19 +357,33 @@ class ModuloGesto(private val s: AccessibilityService) {
                     puntos += floatArrayOf(ev.rawX, ev.rawY)
                     val dy = ev.rawY - y0
                     val dx = ev.rawX - x0
-                    if (!disparado && dy > umbral && dy > abs(dx) * 1.3f) {
-                        disparado = true
-                        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                        abrirBuscador(true)
-                    }
+                    if (!disparado && dy > umbral && dy > abs(dx) * 1.3f) disparar()
                 }
                 MotionEvent.ACTION_UP -> {
                     puntos += floatArrayOf(ev.rawX, ev.rawY)
                     if (!disparado) reproducir(ArrayList(puntos), ev.eventTime - t0)
                 }
-                MotionEvent.ACTION_CANCEL -> disparado = false
+                MotionEvent.ACTION_CANCEL -> {
+                    // HyperOS 4 se queda el deslizamiento hacia abajo para bajar las notificaciones y nos
+                    // manda CANCEL a mitad. Si ya iba claramente hacia abajo, era nuestro gesto. (Se mira el
+                    // último punto recibido: algunos sistemas mandan el CANCEL sin coordenadas.)
+                    val ultimo = puntos.lastOrNull() ?: floatArrayOf(x0, y0)
+                    val dy = ultimo[1] - y0
+                    val dx = ultimo[0] - x0
+                    if (!disparado && dy > umbralCorto && dy > abs(dx) * 1.3f) disparar()
+                    disparado = false
+                }
             }
             return true
+        }
+
+        private val umbralCorto = dp(10)
+
+        private fun disparar() {
+            disparado = true
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            abrirBuscador(true)
+            cerrarPanelSistema()
         }
     }
 }

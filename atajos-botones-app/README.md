@@ -238,6 +238,12 @@ actualizaciones* o nada). En Xiaomi, el acceso directo necesita que Catapult ten
 Sus ajustes (menú lateral › *Buscador*, o mantener pulsado su icono) permiten elegir qué se busca,
 el tema y el desenfoque, y dar los permisos de contactos y archivos.
 
+**HyperOS 4**: el sistema se queda el deslizamiento hacia abajo en el inicio para bajar las notificaciones
+o el centro de control. La franja ahora (1) se vuelve a evaluar al acabar las animaciones y no da por tapado
+el inicio por ventanas del sistema transparentes si el inicio sigue con el foco, y (2) si el sistema le roba
+el gesto a mitad (`ACTION_CANCEL`) y ya iba hacia abajo, abre el Buscador igualmente y sube el panel con
+`GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE`. **Sin probar en el móvil.**
+
 **Límites**: ninguna app puede leer los gestos del launcher de HyperOS sin ser el launcher, por eso se
 usa la franja invisible. Dentro de ella, mantener pulsado y arrastrar iconos no funciona igual. El
 desenfoque necesita Android 12+ con el desenfoque entre ventanas activado.
