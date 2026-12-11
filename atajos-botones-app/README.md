@@ -7,7 +7,7 @@
 
 App Android nativa (Kotlin + Jetpack Compose) que junta cuatro herramientas en una sola app, con
 **un único servicio de accesibilidad**. Cada una es un apartado del **menú lateral** (botón ☰ arriba
-a la izquierda): *Atajos*, *Rutinas*, *Shh*, *LED*, *Auriculares*, *Barra*, *Escudo*, *Buscador*, *Permisos* y *Ajustes*. Cada
+a la izquierda): *Atajos*, *Rutinas*, *Shh*, *LED*, *Ecualizador*, *#ModoDiablo*, *Escudo*, *Buscador*, *Permisos* y *Ajustes*. Cada
 apartado se abre a pantalla completa.
 
 1. **Atajos de botones y rutinas**: asigna **combinaciones de los botones de volumen** a acciones que
@@ -349,13 +349,15 @@ Pensado para el LED RGB trasero del Redmi 17 5G. **Sin probar todavía en el mó
 Límites: si HyperOS ignora el color que piden las apps y aplica su propia paleta, no hay forma de
 evitarlo sin root. La «luz de notificación» tiene que estar activada en los ajustes del móvil.
 
-## Auriculares (AirPods)
+## Ecualizador (antes Auriculares)
 
-Solo queda el **ecualizador** de 10 bandas con preajustes, con `DynamicsProcessing`, mientras los AirPods
-están conectados. Se aplica a la sesión global (todo el sonido) si el sistema lo permite y a las sesiones que
-anuncian los reproductores.
+**Ecualizador** de 10 bandas con preajustes, con `DynamicsProcessing`, para **todo el sonido del móvil**
+(altavoz, cable o Bluetooth; desde 2026-12-11 ya no hace falta tener los AirPods conectados). Se aplica a la
+sesión global (0) si el sistema lo permite y a las sesiones que anuncian los reproductores, y se vuelve a
+aplicar al cambiar de salida de audio. El paquete sigue llamándose `auriculares/` y las opciones
+SharedPreferences `auriculares`.
 
-**Quitado (2026-12-06)**: batería por el anuncio Bluetooth LE de Apple (proximity pairing, tipo `0x07`),
+Historial de los AirPods: **Quitado (2026-12-06)**: batería por el anuncio Bluetooth LE de Apple (proximity pairing, tipo `0x07`),
 widget «Batería AirPods», ventana al abrir el estuche, notificación y aviso de batería baja, y pausa al
 quitarse un auricular. Probado en el Redmi 17 5G con AirPods Pro: con un filtro solo por fabricante `0x004C`
 llegaban anuncios de Apple (de «Buscar» y AirPlay, lejanos), pero **ningún mensaje `0x07` de los AirPods**, ni
@@ -368,37 +370,12 @@ solo por fabricante. Se quitó también el permiso `BLUETOOTH_SCAN`.
 No se puede sin root: batería y sensores de oreja con estos AirPods, cambiar cancelación de ruido / modo
 ambiente, renombrarlos o cambiar gestos (protocolo privado AAP sobre L2CAP, que Android no deja abrir).
 
-## Barra de navegación
+## Barra de navegación (quitada)
 
-Apartado **Barra** del menú lateral: una barra propia que se pone **encima de la del sistema**, con los
-botones y pictogramas que quieras. **Sin probar todavía en el móvil.**
-
-- La dibuja el mismo servicio de accesibilidad (`barra/ModuloBarra.kt`) con una ventana
-  `TYPE_ACCESSIBILITY_OVERLAY` pegada abajo y sin márgenes de sistema (`fitInsetsTypes = 0`), así tapa la
-  barra de Android. Los botones usan las acciones globales del servicio: no pide permisos nuevos.
-- **Botones** (hasta 7, en el orden que quieras; por defecto el de Xiaomi: Recientes, Inicio, Atrás, y un
-  botón «Invertir»): Atrás, Inicio, Recientes, Notificaciones, Ajustes rápidos,
-  Captura, Bloquear, Buscador de Catapult o un hueco vacío. Pulsación larga: Inicio abre el Buscador y
-  Recientes, la pantalla dividida.
-- **Juegos de pictogramas** dibujados con código (`barra/Pictogramas.kt`, nítidos a cualquier tamaño):
-  Clásico (triángulo, círculo, cuadrado), Relleno, Líneas finas (estilo iOS), Burbujas, Puntos y Píxel. Se
-  elige uno para la barra y se puede **mezclar**: cada botón puede llevar el pictograma de otro juego.
-- **Fondo transparente**: con la opacidad al 0 % la barra pasa a ser una ventanita por botón, así que los
-  toques entre botones llegan a la app de debajo. Queda mejor con navegación por gestos y el indicador de
-  gestos oculto.
-- **Encima de los botones del sistema** (activado por defecto): el servicio mira dónde quedan los botones
-  de la barra de navegación del sistema (solo su posición) y pone cada botón propio justo encima, para que
-  con fondo transparente no asomen los de debajo. Hace falta el mismo número de botones; si no, se usa la
-  «Separación» manual (parte del ancho que ocupan los botones juntos).
-- **Colores** de fondo y pictogramas, opacidad, alto (o el mismo que el sistema), tamaño de los pictogramas,
-  botones juntos o repartidos y vibración.
-- **Teclado**: como en la barra del sistema, con el teclado abierto la flecha de Atrás gira hacia abajo (y
-  al tocarla se cierra el teclado). Se puede desactivar.
-- **Se esconde** en horizontal, en pantalla completa (si desaparece la barra de estado) y, si se quiere,
-  con el teclado. En la pantalla de bloqueo no sale.
-- Conviene poner HyperOS en **navegación con botones** (Ajustes › Pantalla de inicio › Navegación del
-  sistema): con gestos no hay barra que tapar y la nuestra taparía la parte de abajo de las apps.
-- Ajustes en SharedPreferences `barra`.
+Hubo una barra de navegación propia encima de la del sistema (paquete `barra/`, hasta la build 40). Se
+quitó el 2026-12-11 porque el usuario ya no la usaba; el código está en el historial de git. Si con ella se
+ocultó el indicador de gestos (`global hide_gesture_line` = `1`), sigue oculto: se vuelve a enseñar con
+`adb shell settings put global hide_gesture_line 0` o desde las opciones de pantalla completa de HyperOS.
 
 ## #ModoDiablo (todo para el juego)
 
@@ -422,7 +399,7 @@ tenía antes, uno a uno, y lo demás a como estaba; las apps cerradas arrancan c
   usuario añada en la sección. Las demás apps de mensajes (Telegram…) no avisan hasta apagar el modo.
 - Estado en SharedPreferences `diablo` (`restaurar` = `paquete=modo` de cada app tocada). Si el móvil se
   reinicia con el modo encendido, las apps **siguen frenadas** (los appops sobreviven al reinicio) hasta
-  arrancar Shizuku y apagarlo. Aviso fijo ID 930_001, canal `diablo`.
+  arrancar Shizuku y apagarlo. Aviso fijo ID 940_001, canal `diablo`.
 - **Sin probar en el móvil.**
 
 ## Apariencia
@@ -515,8 +492,7 @@ app/src/main/java/com/atajosbotones/app/
 ├── shh/                         Shh (antes Modo silencio): datos, filtros de notificaciones y
 │                                llamadas, mosaico y pantallas (ShhRaiz)
 ├── led/                         LED de colores: reglas, notificaciones «espejo» con luz y PantallaLed
-├── barra/                       Barra de navegación propia: ajustes, pictogramas, ModuloBarra (ventana) y pantalla
-├── auriculares/                 AirPods: ecualizador y pantalla
+├── auriculares/                 Ecualizador de todo el sonido y su pantalla
 ├── tema/                        Tema de la app (TemaApp) y paleta/editor de colores de widgets (de Tesela)
 ├── iconos/                      Iconos con imagen propia: editor, widget 1×1 y accesos directos
 ├── widget/                      Widget y su pantalla de configuración

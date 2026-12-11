@@ -62,7 +62,8 @@ object ModoDiablo {
     const val DESTINO = "diablo"
     private const val PREFS = "diablo"
     private const val CANAL = "diablo"
-    private const val ID_AVISO = 930_001
+    // No 930_001: ese lo borra Auriculares al arrancar (era un aviso antiguo suyo).
+    private const val ID_AVISO = 940_001
     const val ACCION_APAGAR = "com.atajosbotones.app.diablo.APAGAR"
 
     private const val K_ACTIVO = "activo"

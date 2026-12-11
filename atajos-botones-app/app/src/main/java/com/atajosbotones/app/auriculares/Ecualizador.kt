@@ -10,7 +10,8 @@ import androidx.core.content.ContextCompat
 import kotlin.math.sqrt
 
 /**
- * Ecualizador de 10 bandas con DynamicsProcessing (Android 9+), solo mientras están conectados los AirPods.
+ * Ecualizador de 10 bandas con DynamicsProcessing (Android 9+) para todo el sonido del móvil (altavoz,
+ * auriculares de cable o Bluetooth).
  *
  * Se engancha a la sesión global (0), que en muchos móviles afecta a todo lo que suena, y además a las
  * sesiones que anuncian los reproductores (Spotify, YouTube Music… emiten OPEN_AUDIO_EFFECT_CONTROL_SESSION).
@@ -71,11 +72,11 @@ object Ecualizador {
         receptor = r
     }
 
-    /** Pone o quita el ecualizador según las opciones y si los AirPods están conectados. */
+    /** Pone o quita el ecualizador según las opciones. */
     @Synchronized
     fun aplicar(contexto: Context) {
         val a = PrefsAuriculares.leer(contexto)
-        if (!a.ecualizador || !Auriculares.conectados(contexto)) {
+        if (!a.ecualizador) {
             liberarTodo()
             return
         }

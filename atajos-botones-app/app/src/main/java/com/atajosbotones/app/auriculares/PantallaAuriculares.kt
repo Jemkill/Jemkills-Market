@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.atajosbotones.app.ui.Tarjeta
 import com.atajosbotones.app.ui.TextoSecundario
 import com.atajosbotones.app.ui.rememberAlVolver
@@ -34,7 +33,6 @@ fun PantallaAuriculares() {
     val contexto = LocalContext.current
     val alVolver = rememberAlVolver()
     var a by remember(alVolver) { mutableStateOf(PrefsAuriculares.leer(contexto)) }
-    val conectados by Auriculares.conectadosFlujo.collectAsStateWithLifecycle()
 
     fun guardar(nuevo: AjustesAuriculares) {
         a = nuevo
@@ -47,12 +45,8 @@ fun PantallaAuriculares() {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Tarjeta("Ecualizador") {
-            Text(
-                if (conectados) "AirPods conectados." else "AirPods no conectados: el ecualizador se aplica al conectarlos.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Usar el ecualizador con los AirPods", Modifier.weight(1f))
+                Text("Usar el ecualizador", Modifier.weight(1f))
                 Switch(checked = a.ecualizador, onCheckedChange = { guardar(a.copy(ecualizador = it)) })
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -85,7 +79,7 @@ fun PantallaAuriculares() {
                 }
             }
             TextoSecundario(
-                "Solo se aplica con los AirPods conectados. Afecta a todo el sonido si HyperOS lo permite; si no, a las " +
+                "Se aplica a todo el sonido (altavoz y cualquier auricular) si HyperOS lo permite; si no, a las " +
                     "apps que lo anuncian (Spotify, YouTube Music…). HyperOS también trae su propio ecualizador en " +
                     "Ajustes › Sonido y vibración › Efectos de sonido: mejor no usar los dos a la vez.",
             )
@@ -96,18 +90,6 @@ fun PantallaAuriculares() {
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-        }
-
-        Tarjeta("Lo que no se puede") {
-            TextoSecundario(
-                "La batería, la ventana al abrir el estuche y la pausa al quitarte un auricular necesitan datos que " +
-                    "los AirPods solo mandan a dispositivos de Apple: en este móvil no llegan, ni por Bluetooth ni por " +
-                    "la conexión de llamadas. Sin root no hay forma de leerlos.",
-            )
-            TextoSecundario(
-                "Cambiar entre cancelación de ruido y modo ambiente, renombrarlos o cambiar los gestos usa un protocolo " +
-                    "privado de Apple que Android no deja abrir sin root. Se sigue haciendo con la pulsación larga.",
-            )
         }
     }
 }

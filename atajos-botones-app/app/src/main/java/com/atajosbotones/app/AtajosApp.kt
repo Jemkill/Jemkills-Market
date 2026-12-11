@@ -41,6 +41,8 @@ class AtajosApp : Application() {
         Led.iniciar(this)
         Auriculares.iniciar(this)
         ModoDiablo.iniciar(this)
+        // La Barra de navegación propia se quitó (2026-12-11): fuera sus opciones guardadas.
+        deleteSharedPreferences("barra")
         Avisos.crearCanales(this)
         Vigilante.programar(this)
         // Con Escudo encendido, su VPN revisa cada 30 s que la accesibilidad siga funcionando.

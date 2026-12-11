@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
@@ -58,7 +57,6 @@ import com.atajosbotones.app.buscador.AjustesActivity
 import com.atajosbotones.app.escudo.EscudoActivity
 import com.atajosbotones.app.auriculares.Auriculares
 import com.atajosbotones.app.auriculares.PantallaAuriculares
-import com.atajosbotones.app.barra.PantallaBarra
 import com.atajosbotones.app.diablo.IconoDiablo
 import com.atajosbotones.app.diablo.ModoDiablo
 import com.atajosbotones.app.diablo.PantallaDiablo
@@ -102,8 +100,7 @@ enum class Seccion(val titulo: String, val icono: ImageVector, val externa: Bool
     ICONOS("Iconos", Icons.Filled.Face),
     SHH("Shh", Icons.Filled.Notifications),
     LED("LED", Icons.Filled.Star),
-    AURICULARES("Auriculares", Icons.Filled.Favorite),
-    BARRA("Barra", Icons.AutoMirrored.Filled.ArrowBack),
+    AURICULARES("Ecualizador", Icons.Filled.Favorite),
     DIABLO("#ModoDiablo", IconoDiablo),
     ESCUDO("Escudo", Icons.Filled.Lock, externa = true),
     BUSCADOR("Buscador", Icons.Filled.Search, externa = true),
@@ -250,7 +247,6 @@ fun AppRaiz(destino: MutableState<String?>) {
                     Seccion.ICONOS -> PantallaIconos()
                     Seccion.LED -> PantallaLed()
                     Seccion.AURICULARES -> PantallaAuriculares()
-                    Seccion.BARRA -> PantallaBarra()
                     Seccion.DIABLO -> PantallaDiablo()
                     Seccion.PERMISOS -> PantallaPermisos()
                     Seccion.AJUSTES -> PantallaAjustes()

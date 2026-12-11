@@ -15,10 +15,10 @@ encima sin perder permisos. Workflow: `.github/workflows/atajos-botones-apk.yml`
 detalle; esto es el resumen.
 
 - **Kotlin + Compose**, minSdk 29, target/compile 36. Room (KSP), DataStore.
-- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Iconos, Shh, LED, Auriculares, Barra, #ModoDiablo, Escudo,
+- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Iconos, Shh, LED, Ecualizador, #ModoDiablo, Escudo,
   Buscador, Permisos, Ajustes. Escudo y Buscador son actividades con Views (sin Compose) que se abren a pantalla completa.
 - **Un único servicio de accesibilidad** (`servicio/ServicioAtajos.kt`): botones de volumen, rutinas, el
-  gesto del Buscador (`buscador/ModuloGesto.kt`) y la barra de navegación (`barra/ModuloBarra.kt`). Se unificaron las apps para que la accesibilidad no se
+  gesto del Buscador (`buscador/ModuloGesto.kt`). Se unificaron las apps para que la accesibilidad no se
   revoque.
 - **Vigilante** (`logica/Vigilante.kt`): alarma exacta cada 10 min (también en reposo) que repone la
   notificación fija y, si la accesibilidad se ha parado, la reactiva sola **si la app tiene
@@ -31,18 +31,10 @@ detalle; esto es el resumen.
   notificaciones le llegan del lector de Shh (`FiltroNotificacionesService` llama a `Led.alPublicar/alQuitar`).
   Opción de apagar el LED al cargar escribiendo un ajuste del sistema (receptor de carga registrado en
   `Led.iniciar`). DataStore `led_ajustes`. **Sin probar**: falta ver si HyperOS respeta el color de las apps.
-- **Auriculares** (`auriculares/`): **solo el ecualizador** `DynamicsProcessing` con los AirPods conectados.
-  Opciones en SharedPreferences `auriculares`. La batería, el widget, los avisos y la pausa al quitarse uno se
-  **quitaron** (2026-12-06): probado en el móvil, los AirPods Pro del usuario no mandan el anuncio BLE `0x07`
-  a Android ni la batería por HFP. Detalles en el README.
-- **Barra** (`barra/`): barra de navegación propia encima de la del sistema (ventana
-  `TYPE_ACCESSIBILITY_OVERLAY` abajo, `fitInsetsTypes = 0`). Botones configurables (acciones globales),
-  juegos de pictogramas dibujados con código (`Pictogramas`: Clásico, Relleno, Líneas finas, Burbujas, Puntos,
-  Píxel; cada `BotonBarra` puede llevar su propio juego), orden por defecto de Xiaomi (Recientes, Inicio, Atrás),
-  colores, alto; con el fondo al 0 % se usa una ventana por botón para que los toques entre ellos pasen a la app; se esconde en horizontal, pantalla completa (heurística: desaparece la ventana de la
-  barra de estado) y bloqueo. SharedPreferences `barra`. «Encima de los botones del sistema»: el servicio mide los
-  botones de la barra de SystemUI y pone los suyos encima (`centros_sistema`). **Probada en el móvil (build 31)** con
-  fondo transparente y navegación con botones: el usuario la da por buena.
+- **Ecualizador** (`auriculares/`, en el menú «Ecualizador»): `DynamicsProcessing` para **todo el sonido**,
+  sin necesidad de AirPods (2026-12-11). Opciones en SharedPreferences `auriculares`. La batería, el widget, los
+  avisos y la pausa de los AirPods se **quitaron** (2026-12-06): sus AirPods Pro no mandan el anuncio BLE `0x07`.
+- **Barra**: **quitada** (2026-12-11, ya no la usaba; estaba probada y funcionaba). Código en el historial de git.
 - **#ModoDiablo** (`diablo/`): mosaico 😈 (`ic_diablo`) que, con un juego delante, cierra y frena en segundo
   plano todas las demás apps salvo WhatsApp, llamadas, SMS y las imprescindibles; otro toque lo deshace.
   **Necesita Shizuku** (sin root no hay otra forma en Android 14+). Detalles en el README. **Sin probar en el móvil.**
