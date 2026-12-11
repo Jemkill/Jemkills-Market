@@ -165,9 +165,11 @@ fun PantallaDiablo() {
                 ModoDiablo.K_FORZAR,
             )
             Opcion(
-                "Modo rendimiento para el juego",
-                "Pide a Android el modo de juego «rendimiento» y el rendimiento fijo, si el móvil los admite.",
+                "Modo de juego «rendimiento» de Android",
+                "Solo si el móvil lo admite. En HyperOS puede chocar con su propio gestor de juegos: si el juego " +
+                    "va peor con esto encendido, déjalo apagado.",
                 ModoDiablo.K_RENDIMIENTO,
+                porDefecto = false,
             )
             Opcion(
                 "Quitar el ahorro de batería",
@@ -179,7 +181,9 @@ fun PantallaDiablo() {
         Tarjeta("Apps que no se tocan") {
             TextoSecundario(
                 "Siempre: el juego, Catapult, WhatsApp, Teléfono, Mensajes, el teclado, la pantalla de inicio, " +
-                    "los servicios de Google (traen los avisos de WhatsApp), Shizuku, Reloj y Calendario " +
+                    "Google Play, Play Juegos, WebView, ARCore y Google Fit (los usan los juegos, Pokémon GO incluido), " +
+                    "los servicios de Google (traen los avisos " +
+                    "de WhatsApp), Shizuku, Reloj y Calendario " +
                     "(alarmas y recordatorios) y las apps del sistema. Las demás (Telegram, Instagram…) no " +
                     "avisarán hasta que apagues el modo o las abras.",
             )
@@ -224,9 +228,9 @@ fun PantallaDiablo() {
 }
 
 @Composable
-private fun Opcion(titulo: String, explicacion: String, clave: String) {
+private fun Opcion(titulo: String, explicacion: String, clave: String, porDefecto: Boolean = true) {
     val contexto = LocalContext.current
-    var activa by remember { mutableStateOf(ModoDiablo.opcion(contexto, clave)) }
+    var activa by remember { mutableStateOf(ModoDiablo.opcion(contexto, clave, porDefecto)) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(titulo)

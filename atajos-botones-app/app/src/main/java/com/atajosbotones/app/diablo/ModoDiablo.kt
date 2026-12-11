@@ -46,9 +46,13 @@ data class EstadoDiablo(
  * 1. `cmd appops set <app> RUN_ANY_IN_BACKGROUND ignore`: no pueden hacer nada en segundo plano (ni
  *    servicios, ni trabajos programados, ni alarmas) hasta que se apague el modo.
  * 2. `am force-stop <app>` (opcional): se cierran las que ya estaban abiertas.
- * 3. Al juego, el modo rendimiento de Android (`cmd game mode performance`) y el modo de rendimiento
- *    fijo (`cmd power set-fixed-performance-mode-enabled`); y se quita el ahorro de batería. Las tres
- *    cosas son «si el móvil las admite»: si HyperOS las ignora, no pasa nada.
+ * 3. Se quita el ahorro de batería y, solo si el usuario lo activa, se pide para el juego el modo de
+ *    juego «rendimiento» de Android (`cmd game mode performance`; apagado por defecto porque en HyperOS
+ *    puede chocar con su propio gestor de juegos).
+ *
+ * Antes también ponía el «rendimiento fijo» (`cmd power set-fixed-performance-mode-enabled true`), pero
+ * eso fija el procesador a una velocidad estable y moderada (es para benchmarks): el juego iba peor. Se
+ * quitó en la build 42; al apagar se sigue desactivando por si quedó puesto de antes.
  *
  * Al apagar se devuelve a cada app el permiso de segundo plano que tenía antes (se guarda uno a uno)
  * y lo demás a como estaba. Las apps cerradas no se vuelven a abrir: arrancan cuando se usan.
@@ -72,7 +76,8 @@ object ModoDiablo {
     private const val K_AHORRO = "ahorro_previo"
     const val K_EXCEPCIONES = "excepciones"
     const val K_FORZAR = "forzar_cierre"
-    const val K_RENDIMIENTO = "rendimiento"
+    /** Clave nueva (antes «rendimiento», encendida por defecto) para que empiece apagada en todos. */
+    const val K_RENDIMIENTO = "modo_juego_android"
     const val K_QUITAR_AHORRO = "quitar_ahorro"
 
     /** Del sistema y que se abren desde el cajón, pero no conviene tocar (llamadas, alarmas, SIM…). */
@@ -107,6 +112,17 @@ object ModoDiablo {
         Consola.PAQUETE_SHIZUKU,
         "com.whatsapp",
         "com.whatsapp.w4b",
+        // Muchos juegos los usan por dentro: compras, licencia, descargas de datos, inicio de sesión y
+        // partidas guardadas en la nube.
+        "com.android.vending",
+        "com.google.android.play.games",
+        "com.google.android.webview",
+        "com.android.webview",
+        // Pokémon GO: realidad aumentada (AR+) y Sincroaventura (pasos de Google Fit / Health Connect).
+        "com.google.ar.core",
+        "com.google.android.apps.fitness",
+        "com.google.android.apps.healthdata",
+        "com.google.android.healthconnect.controller",
     )
 
     private val _estado = MutableStateFlow(EstadoDiablo())
@@ -135,7 +151,8 @@ object ModoDiablo {
     fun guardarExcepciones(contexto: Context, paquetes: Set<String>) =
         prefs(contexto).edit().putStringSet(K_EXCEPCIONES, paquetes).apply()
 
-    fun opcion(contexto: Context, clave: String) = prefs(contexto).getBoolean(clave, true)
+    fun opcion(contexto: Context, clave: String, porDefecto: Boolean = true) =
+        prefs(contexto).getBoolean(clave, porDefecto)
     fun guardarOpcion(contexto: Context, clave: String, valor: Boolean) =
         prefs(contexto).edit().putBoolean(clave, valor).apply()
 
@@ -207,10 +224,7 @@ object ModoDiablo {
             if (candidatas.isNotEmpty()) {
                 add("for p in $lista; do cmd appops set \$p RUN_ANY_IN_BACKGROUND ignore" + (if (forzar) "; am force-stop \$p" else "") + "; done")
             }
-            if (opcion(contexto, K_RENDIMIENTO)) {
-                add("cmd game mode performance $juego")
-                add("cmd power set-fixed-performance-mode-enabled true")
-            }
+            if (opcion(contexto, K_RENDIMIENTO, porDefecto = false)) add("cmd game mode performance $juego")
             if (ahorroPrevio && opcion(contexto, K_QUITAR_AHORRO)) add("cmd power set-mode 0")
         }
         if (ordenes.isNotEmpty()) Consola.ejecutar(ordenes.joinToString("; "))
@@ -297,6 +311,11 @@ object ModoDiablo {
     fun protegidasFijas(contexto: Context): Set<String> {
         val s = SISTEMA.toMutableSet()
         s += contexto.packageName
+        // El proveedor de WebView (en muchos móviles es Chrome): pinta los anuncios y menús web de los juegos.
+        try {
+            android.webkit.WebView.getCurrentWebViewPackage()?.packageName?.let { s += it }
+        } catch (_: Throwable) {
+        }
         s += launchers(contexto)
         try {
             contexto.getSystemService(TelecomManager::class.java)?.defaultDialerPackage?.let { s += it }

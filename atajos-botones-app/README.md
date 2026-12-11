@@ -400,7 +400,12 @@ tenía antes, uno a uno, y lo demás a como estaba; las apps cerradas arrancan c
 - Estado en SharedPreferences `diablo` (`restaurar` = `paquete=modo` de cada app tocada). Si el móvil se
   reinicia con el modo encendido, las apps **siguen frenadas** (los appops sobreviven al reinicio) hasta
   arrancar Shizuku y apagarlo. Aviso fijo ID 940_001, canal `diablo`.
-- **Sin probar en el móvil.**
+- **Build 42**: el usuario notó el juego **peor** con el modo encendido. Causa probable: el «rendimiento fijo»
+  (`cmd power set-fixed-performance-mode-enabled true`) fija el procesador a una velocidad estable y moderada
+  (es para benchmarks); se quitó. El modo de juego «rendimiento» de Android pasa a ser opcional y apagado por
+  defecto (clave `modo_juego_android`). Ahora se protegen también Play Store, Play Juegos, el proveedor de
+  WebView, ARCore y Google Fit / Health Connect, que usan los juegos. Lo usa para **Pokémon GO** y **Pokémon
+  Champions**.
 
 ## Apariencia
 
