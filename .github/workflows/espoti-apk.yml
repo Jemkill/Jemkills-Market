@@ -1,0 +1,79 @@
+name: Espoti – APK Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'espoti-app/**'
+      - '.github/workflows/espoti-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # necesario para crear la Release
+
+concurrency:
+  group: espoti-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: espoti-app
+    env:
+      APK_NAME: espoti-${{ github.run_number }}.apk
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            espoti-app/*.gradle.kts
+            espoti-app/app/*.gradle.kts
+            espoti-app/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Comprobar Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && test -d "$ANDROID_HOME"
+
+      - name: Clave de firma de debug
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            CLAVE="$RUNNER_TEMP/espoti-debug.keystore"
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$CLAVE"
+            echo "CLAVE_FIRMA_DEBUG=$CLAVE" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No existe el secreto ANDROID_DEBUG_KEYSTORE: este APK no podrá instalarse encima de versiones anteriores."
+          fi
+
+      - name: Compilar APK (debug firmado)
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/$APK_NAME"
+
+      - name: Subir como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: espoti-apk
+          path: ${{ env.APK_NAME }}
+          if-no-files-found: error
+
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: espoti-build-${{ github.run_number }}
+          name: Espoti (build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          body: |
+            Reproductor de la música del móvil que trae tus listas de Spotify (por cuenta o CSV) y las
+            busca entre tus canciones. Incluye informe de cierres en Ajustes.
+            Descarga el archivo `.apk` en el móvil Android y ábrelo para instalarlo.
+          files: ${{ env.APK_NAME }}
+          # La release «Latest» sigue siendo la de Catapult.
+          make_latest: false

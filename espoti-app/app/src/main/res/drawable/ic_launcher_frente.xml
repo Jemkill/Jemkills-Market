@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Disco de vinilo con una corchea, blanco, dentro de la zona segura del icono adaptable (108 dp, centro de 66 dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- disco -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,26 a28,28 0 1,0 0.01,0 Z" />
+    <!-- surcos -->
+    <path
+        android:strokeColor="#FF7C4DFF"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:pathData="M54,32 a22,22 0 1,0 0.01,0 Z M54,38 a16,16 0 1,0 0.01,0 Z" />
+    <!-- corchea en el centro -->
+    <group android:translateX="44" android:translateY="44" android:scaleX="0.85" android:scaleY="0.85">
+        <path
+            android:fillColor="#FF7C4DFF"
+            android:pathData="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z" />
+    </group>
+</vector>

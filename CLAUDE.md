@@ -159,5 +159,11 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   APK no lleva contenido: el **móvil lo descarga** una vez (WorkManager, 1 página/s porque WikiDex da 429 si se
   va más rápido; ~2 h) y «Actualizar» solo baja lo cambiado. Estilo de Pokimon Shampions. Detalles en su
   README. **Sin probar en el móvil.**
+- `espoti-app/` → app **Espoti** (paquete `com.catapult.espoti`, workflow `espoti-apk.yml`, release
+  «Espoti (build N)», `espoti-N.apk`): reproductor de la música del móvil que importa listas de Spotify
+  (API oficial con PKCE y *Client ID* propio del usuario, o CSV de Exportify) y las empareja con los archivos.
+  Hecha desde cero tras revisar **PixelMusic** (APK de terceros que se cerraba): Media3 lleva el servicio en
+  primer plano, el gestor de errores nunca se traga fallos, y Ajustes › «Informe de cierres» enseña
+  `ApplicationExitInfo`. No reproduce audio de Spotify ni de YouTube. Detalles en su README. **Sin probar en el móvil.**
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.
