@@ -8,4 +8,6 @@
     <!-- Cómo es su botón del Centro de control (en Calladito, el pato). -->
     <string name="escudo_icono">icono de un escudo</string>
     <string name="shh_nombre">Shh</string>
+    <!-- Botón 😈 del centro de control y sección del menú. -->
+    <string name="diablo_nombre">#ModoDiablo</string>
 </resources>

@@ -15,7 +15,7 @@ encima sin perder permisos. Workflow: `.github/workflows/atajos-botones-apk.yml`
 detalle; esto es el resumen.
 
 - **Kotlin + Compose**, minSdk 29, target/compile 36. Room (KSP), DataStore.
-- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Iconos, Shh, LED, Auriculares, Barra, Escudo,
+- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Iconos, Shh, LED, Auriculares, Barra, #ModoDiablo, Escudo,
   Buscador, Permisos, Ajustes. Escudo y Buscador son actividades con Views (sin Compose) que se abren a pantalla completa.
 - **Un único servicio de accesibilidad** (`servicio/ServicioAtajos.kt`): botones de volumen, rutinas, el
   gesto del Buscador (`buscador/ModuloGesto.kt`) y la barra de navegación (`barra/ModuloBarra.kt`). Se unificaron las apps para que la accesibilidad no se
@@ -43,6 +43,9 @@ detalle; esto es el resumen.
   barra de estado) y bloqueo. SharedPreferences `barra`. «Encima de los botones del sistema»: el servicio mide los
   botones de la barra de SystemUI y pone los suyos encima (`centros_sistema`). **Probada en el móvil (build 31)** con
   fondo transparente y navegación con botones: el usuario la da por buena.
+- **#ModoDiablo** (`diablo/`): mosaico 😈 (`ic_diablo`) que, con un juego delante, cierra y frena en segundo
+  plano todas las demás apps salvo WhatsApp, llamadas, SMS y las imprescindibles; otro toque lo deshace.
+  **Necesita Shizuku** (sin root no hay otra forma en Android 14+). Detalles en el README. **Sin probar en el móvil.**
 - **Tema** (`tema/`): Ajustes › Apariencia (`TemaApp`: modo, Material You o color propio, negro puro), usado
   por `TemaAtajos`. `Paleta`/`EditorPaleta` vienen de Tesela y los usa el widget de los AirPods.
 - **Iconos** (`iconos/`): iconos con imagen propia (galería, encuadre, forma, nombre) que abren una app o un

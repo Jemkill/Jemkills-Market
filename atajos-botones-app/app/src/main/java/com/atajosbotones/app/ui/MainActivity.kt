@@ -59,6 +59,9 @@ import com.atajosbotones.app.escudo.EscudoActivity
 import com.atajosbotones.app.auriculares.Auriculares
 import com.atajosbotones.app.auriculares.PantallaAuriculares
 import com.atajosbotones.app.barra.PantallaBarra
+import com.atajosbotones.app.diablo.IconoDiablo
+import com.atajosbotones.app.diablo.ModoDiablo
+import com.atajosbotones.app.diablo.PantallaDiablo
 import com.atajosbotones.app.iconos.PantallaIconos
 import com.atajosbotones.app.led.PantallaLed
 import com.atajosbotones.app.logica.MotorRutinas
@@ -101,6 +104,7 @@ enum class Seccion(val titulo: String, val icono: ImageVector, val externa: Bool
     LED("LED", Icons.Filled.Star),
     AURICULARES("Auriculares", Icons.Filled.Favorite),
     BARRA("Barra", Icons.AutoMirrored.Filled.ArrowBack),
+    DIABLO("#ModoDiablo", IconoDiablo),
     ESCUDO("Escudo", Icons.Filled.Lock, externa = true),
     BUSCADOR("Buscador", Icons.Filled.Search, externa = true),
     PERMISOS("Permisos", Icons.Filled.CheckCircle),
@@ -141,6 +145,12 @@ fun AppRaiz(destino: MutableState<String?>) {
                 editando = SIN_EDITOR
                 editandoRutina = SIN_EDITOR
                 seccion = Seccion.AJUSTES
+                destino.value = null
+            }
+            ModoDiablo.DESTINO -> {
+                editando = SIN_EDITOR
+                editandoRutina = SIN_EDITOR
+                seccion = Seccion.DIABLO
                 destino.value = null
             }
             Auriculares.DESTINO -> {
@@ -241,6 +251,7 @@ fun AppRaiz(destino: MutableState<String?>) {
                     Seccion.LED -> PantallaLed()
                     Seccion.AURICULARES -> PantallaAuriculares()
                     Seccion.BARRA -> PantallaBarra()
+                    Seccion.DIABLO -> PantallaDiablo()
                     Seccion.PERMISOS -> PantallaPermisos()
                     Seccion.AJUSTES -> PantallaAjustes()
                     // Se abren en su propia pantalla; aquí no se quedan nunca seleccionadas.

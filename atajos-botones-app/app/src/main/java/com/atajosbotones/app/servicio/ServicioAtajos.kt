@@ -221,6 +221,9 @@ class ServicioAtajos : AccessibilityService() {
 
     // --- App en primer plano ---
     private var appActual: String? = null
+
+    /** Última app que se ha puesto delante (sin contar SystemUI ni el teclado); la usa #ModoDiablo. */
+    val appEnPrimerPlano: String? get() = appActual
     private val ignoradas by lazy {
         val teclados = try {
             getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName }

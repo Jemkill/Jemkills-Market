@@ -391,6 +391,31 @@ botones y pictogramas que quieras. **Sin probar todavía en el móvil.**
   sistema): con gestos no hay barra que tapar y la nuestra taparía la parte de abajo de las apps.
 - Ajustes en SharedPreferences `barra`.
 
+## #ModoDiablo (todo para el juego)
+
+Botón 😈 del centro de control (paquete `diablo/`): con un juego abierto, se baja el panel y se toca.
+Catapult cierra todas las demás apps (`am force-stop`) y les quita el permiso de funcionar en segundo plano
+(`cmd appops set <app> RUN_ANY_IN_BACKGROUND ignore`), así no vuelven a arrancar mientras se juega. Al juego
+le pide el modo de juego «rendimiento» y el rendimiento fijo de Android (si HyperOS los ignora, no pasa nada)
+y quita el ahorro de batería. Otro toque (o «Apagar» en el aviso fijo) devuelve a cada app el permiso que
+tenía antes, uno a uno, y lo demás a como estaba; las apps cerradas arrancan cuando se usen.
+
+- **Necesita Shizuku** (`moe.shizuku.privileged.api`, Play Store). Desde Android 14 una app no puede cerrar
+  otras (`killBackgroundProcesses` solo cierra las suyas) y `FORCE_STOP_PACKAGES` no se puede conceder por
+  ADB; el usuario «shell» sí puede, y Shizuku se lo presta a Catapult (`diablo/Consola.kt`, llama a
+  `Shizuku.newProcess` por reflexión porque dejó de ser público en la API 13). Shizuku se arranca con la
+  depuración inalámbrica y **hay que volver a arrancarlo tras cada reinicio**.
+- Qué app es el juego: la actividad en primer plano según `dumpsys activity activities` (con el panel
+  bajado sigue siendo el juego); si falla, la última que vio el servicio de accesibilidad.
+- **No se tocan nunca**: el juego, Catapult, WhatsApp, marcador y SMS por defecto, launcher, teclados,
+  servicios de Google (traen los avisos de WhatsApp), Shizuku, apps con accesibilidad activa, Reloj,
+  Calendario, imprescindibles de Xiaomi (lista `SISTEMA`) y las apps del sistema sin icono. Además, las que el
+  usuario añada en la sección. Las demás apps de mensajes (Telegram…) no avisan hasta apagar el modo.
+- Estado en SharedPreferences `diablo` (`restaurar` = `paquete=modo` de cada app tocada). Si el móvil se
+  reinicia con el modo encendido, las apps **siguen frenadas** (los appops sobreviven al reinicio) hasta
+  arrancar Shizuku y apagarlo. Aviso fijo ID 930_001, canal `diablo`.
+- **Sin probar en el móvil.**
+
 ## Apariencia
 
 En **Ajustes › Apariencia**: modo claro, oscuro o del sistema; colores del fondo de pantalla (Material You)
