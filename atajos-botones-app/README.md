@@ -377,6 +377,12 @@ quitó el 2026-12-11 porque el usuario ya no la usaba; el código está en el hi
 ocultó el indicador de gestos (`global hide_gesture_line` = `1`), sigue oculto: se vuelve a enseñar con
 `adb shell settings put global hide_gesture_line 0` o desde las opciones de pantalla completa de HyperOS.
 
+## Paso «Girar la pantalla automáticamente»
+
+`Paso.Rotacion` (encender, apagar o alternar) escribe `Settings.System.ACCELEROMETER_ROTATION` con el permiso
+«Modificar ajustes del sistema» (el mismo del brillo). Al apagarlo pone antes `USER_ROTATION` a la orientación
+actual, como el botón del sistema. Típico: rutina «al abrir X → encender» y su contraria «al salir de X → apagar».
+
 ## Rutinas: «Crear rutina contraria»
 
 Botón en el editor de una rutina (`datos/Contraria.kt`). El borrador pasa a ser una rutina nueva (id 0) con el

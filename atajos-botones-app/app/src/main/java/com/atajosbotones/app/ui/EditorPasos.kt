@@ -105,6 +105,7 @@ enum class TipoPaso(val texto: String, val grupo: GrupoPaso) {
     SONIDO("Modo de sonido (sonido, vibración, silencio)", GrupoPaso.MOVIL),
     VOLUMEN("Volumen", GrupoPaso.MOVIL),
     BRILLO("Brillo", GrupoPaso.MOVIL),
+    ROTACION("Girar la pantalla automáticamente", GrupoPaso.MOVIL),
     MULTIMEDIA("Música y vídeo", GrupoPaso.MOVIL),
     SISTEMA("Acción del sistema (bloquear, captura…)", GrupoPaso.MOVIL),
     CONEXION("Datos, wifi, avión, Bluetooth o ubicación (Shizuku)", GrupoPaso.MOVIL),
@@ -245,6 +246,8 @@ fun EditorPasos(pasos: SnapshotStateList<Paso>, modifier: Modifier = Modifier) {
         TipoPaso.SONIDO -> DialogoOpciones("Modo de sonido", ModoSonido.entries, { it.texto }, { anadir(Paso.Sonido(it)) }, cerrar)
         TipoPaso.VOLUMEN -> DialogoVolumen(alAceptar = anadir, alCerrar = cerrar)
         TipoPaso.BRILLO -> DialogoBrillo(alAceptar = anadir, alCerrar = cerrar)
+        TipoPaso.ROTACION ->
+            DialogoOpciones("Girar la pantalla automáticamente", Modo.entries, { it.texto }, { anadir(Paso.Rotacion(it)) }, cerrar)
         TipoPaso.MULTIMEDIA ->
             DialogoOpciones("Música y vídeo", AccionMultimedia.entries, { it.texto }, { anadir(Paso.Multimedia(it)) }, cerrar)
         TipoPaso.SISTEMA ->

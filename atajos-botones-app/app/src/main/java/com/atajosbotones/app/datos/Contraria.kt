@@ -55,6 +55,7 @@ object Contraria {
                 is Paso.Linterna -> p.copy(modo = p.modo.contrario())
                 is Paso.NoMolestar -> p.copy(modo = p.modo.contrario())
                 is Paso.Conexion -> p.copy(modo = p.modo.contrario())
+                is Paso.Rotacion -> p.copy(modo = p.modo.contrario())
                 is Paso.Sonido -> when (p.modo) {
                     ModoSonido.SILENCIO, ModoSonido.VIBRACION -> Paso.Sonido(ModoSonido.NORMAL)
                     ModoSonido.NORMAL -> Paso.Sonido(ModoSonido.SILENCIO).also {

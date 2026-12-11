@@ -181,6 +181,26 @@ class Ejecutor(private val app: AtajosApp) {
                 audio.setStreamVolume(stream, valor, 0)
             }
 
+            is Paso.Rotacion -> {
+                if (!Settings.System.canWrite(app)) {
+                    return aviso("Para girar la pantalla, permite «Modificar ajustes del sistema» (guía de permisos).")
+                }
+                val resolver = app.contentResolver
+                val activa = Settings.System.getInt(resolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+                val activar = when (paso.modo) {
+                    Modo.ALTERNAR -> !activa
+                    Modo.ENCENDER -> true
+                    Modo.APAGAR -> false
+                }
+                if (!activar) {
+                    // Como el botón del sistema: se bloquea en la orientación que tiene ahora la pantalla.
+                    val giro = app.getSystemService(android.hardware.display.DisplayManager::class.java)
+                        ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)?.rotation
+                    if (giro != null) Settings.System.putInt(resolver, Settings.System.USER_ROTATION, giro)
+                }
+                Settings.System.putInt(resolver, Settings.System.ACCELEROMETER_ROTATION, if (activar) 1 else 0)
+            }
+
             is Paso.Brillo -> {
                 if (!Settings.System.canWrite(app)) {
                     return aviso("Para cambiar el brillo, permite «Modificar ajustes del sistema» (guía de permisos).")

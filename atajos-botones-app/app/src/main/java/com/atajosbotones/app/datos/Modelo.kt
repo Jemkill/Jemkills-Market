@@ -258,6 +258,11 @@ sealed interface Paso {
         override val descripcion get() = if (porcentaje < 0) "Brillo automático" else "Brillo al $porcentaje %"
     }
 
+    /** Girar la pantalla automáticamente. Al apagarlo se queda fija en la orientación que tenga en ese momento. */
+    data class Rotacion(val modo: Modo) : Paso {
+        override val descripcion get() = "Girar la pantalla: ${modo.texto.lowercase()}"
+    }
+
     data class Multimedia(val accion: AccionMultimedia) : Paso {
         override val descripcion get() = "Multimedia: ${accion.texto.lowercase()}"
     }
@@ -394,6 +399,7 @@ object CodecPasos {
             is Paso.Sonido -> o.put("tipo", "sonido").put("modo", p.modo.name)
             is Paso.Volumen -> o.put("tipo", "volumen").put("flujo", p.flujo.name).put("porcentaje", p.porcentaje)
             is Paso.Brillo -> o.put("tipo", "brillo").put("porcentaje", p.porcentaje)
+            is Paso.Rotacion -> o.put("tipo", "rotacion").put("modo", p.modo.name)
             is Paso.Multimedia -> o.put("tipo", "multimedia").put("accion", p.accion.name)
             is Paso.Sistema -> o.put("tipo", "sistema").put("accion", p.accion.name)
             is Paso.Conexion -> o.put("tipo", "conexion").put("conexion", p.tipo.name).put("modo", p.modo.name)
@@ -433,6 +439,7 @@ object CodecPasos {
                 "sonido" -> Paso.Sonido(ModoSonido.valueOf(o.getString("modo")))
                 "volumen" -> Paso.Volumen(Flujo.valueOf(o.getString("flujo")), o.getInt("porcentaje"))
                 "brillo" -> Paso.Brillo(o.getInt("porcentaje"))
+                "rotacion" -> Paso.Rotacion(Modo.valueOf(o.getString("modo")))
                 "multimedia" -> Paso.Multimedia(AccionMultimedia.valueOf(o.getString("accion")))
                 "sistema" -> Paso.Sistema(AccionSistema.valueOf(o.getString("accion")))
                 "conexion" -> Paso.Conexion(TipoConexion.valueOf(o.getString("conexion")), Modo.valueOf(o.getString("modo")))

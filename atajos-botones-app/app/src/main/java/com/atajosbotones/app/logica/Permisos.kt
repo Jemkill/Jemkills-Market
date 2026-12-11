@@ -107,7 +107,7 @@ object Permisos {
             r += Requisito.NOTIFICACIONES
         }
         if (disparador != null && todos.any { it.abrePantalla || it is Paso.Sistema }) r += Requisito.ACCESIBILIDAD
-        if (todos.any { it is Paso.Brillo }) r += Requisito.AJUSTES_SISTEMA
+        if (todos.any { it is Paso.Brillo || it is Paso.Rotacion }) r += Requisito.AJUSTES_SISTEMA
         if (todos.any { it is Paso.NoMolestar || it is Paso.Sonido }) r += Requisito.NO_MOLESTAR
         todos.filterIsInstance<Paso.Si>().forEach { si ->
             val c = si.condicion
