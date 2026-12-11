@@ -20,6 +20,11 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import android.content.Intent
+import com.atajosbotones.app.escudomas.EscudoMas
+import com.atajosbotones.app.escudomas.HerramientasEscudoActivity
+import rikka.shizuku.Shizuku
 
 class AtajosApp : Application() {
     /** Corrutinas que deben seguir aunque se cierre una pantalla (rutinas con esperas, widgets…). */
@@ -47,6 +52,17 @@ class AtajosApp : Application() {
         deleteSharedPreferences("barra")
         Avisos.crearCanales(this)
         Vigilante.programar(this)
+        // Escudo › Herramientas avanzadas (solo en Catapult) y, tras reiniciar, volver a cortar internet a
+        // las apps del cortafuegos en cuanto Shizuku esté en marcha.
+        Enlaces.abrirHerramientas = { c ->
+            c.startActivity(Intent(c, HerramientasEscudoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        try {
+            Shizuku.addBinderReceivedListenerSticky {
+                alcance.launch(Dispatchers.IO) { EscudoMas.reaplicar(this@AtajosApp) }
+            }
+        } catch (_: Throwable) {
+        }
         // Con Escudo encendido, su VPN revisa cada 30 s que la accesibilidad siga funcionando.
         Enlaces.alRefrescar = { c -> if (Vigilante.estado(c) != Vigilante.Estado.FUNCIONANDO) Vigilante.comprobar(c) }
     }

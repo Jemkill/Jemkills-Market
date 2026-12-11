@@ -151,6 +151,11 @@ class EscudoActivity : Pantalla() {
         fila(tc, "Apps excluidas", "Apps que no pasan por el filtro (por ejemplo, si alguna deja de funcionar)") {
             startActivity(Intent(this, AppsActivity::class.java))
         }
+        Enlaces.abrirHerramientas?.let { abrir ->
+            fila(tc, "Herramientas avanzadas", "Cortafuegos por app, DNS privado y servicios de anuncios de Xiaomi (con Shizuku)") {
+                abrir(this)
+            }
+        }
 
         // ---- Que no se apague
         cabecera("Que no se apague")

@@ -377,6 +377,23 @@ quitó el 2026-12-11 porque el usuario ya no la usaba; el código está en el hi
 ocultó el indicador de gestos (`global hide_gesture_line` = `1`), sigue oculto: se vuelve a enseñar con
 `adb shell settings put global hide_gesture_line 0` o desde las opciones de pantalla completa de HyperOS.
 
+## Escudo › Herramientas avanzadas (solo Catapult, con Shizuku)
+
+Fila «Herramientas avanzadas» en Escudo (`escudomas/`, fuera de `escudo/` para que Calladito siga compilando:
+`Enlaces.abrirHerramientas` es null en la app suelta y la fila no sale).
+
+- **Cortafuegos por app** (Android 13+): `cmd connectivity set-chain3-enabled true` +
+  `set-package-networking-enabled false <app>`. Sin VPN. Android lo olvida al reiniciar: `AtajosApp` lo
+  repone con `Shizuku.addBinderReceivedListenerSticky` en cuanto Shizuku arranca. Lista en SharedPreferences
+  `escudo_mas`.
+- **DNS privado del sistema** (`private_dns_mode=hostname`, `private_dns_specifier`): AdGuard, AdGuard
+  Familia, Mullvad con bloqueo u otro (NextDNS). Con el permiso de ADB de Catapult o, si no, por Shizuku.
+  «Apagado» lo deja en `opportunistic` (automático). Con el DNS privado puesto, la VPN de Escudo no ve las
+  consultas.
+- **Servicios de anuncios de Xiaomi** (MSA, systemAdSolution, analytics, daemon, hybrid, Facebook
+  preinstalado): interruptor con `pm disable-user` / `pm enable` (`pm install-existing` si se quitó por ADB).
+  Temas sigue funcionando sin ellos. **Sin probar en el móvil.**
+
 ## Reposo (como el StandBy de iOS)
 
 Sección **Reposo** (paquete `reposo/`): con el móvil **cargando, en horizontal, quieto y bloqueado** (pantalla

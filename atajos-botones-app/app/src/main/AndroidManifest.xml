@@ -406,6 +406,10 @@
             android:name=".escudo.AppsActivity"
             android:exported="false"
             android:theme="@style/Tema.Escudo" />
+        <!-- Solo en Catapult: herramientas de Escudo que usan Shizuku (fuera de escudo/, ver EscudoMas). -->
+        <activity
+            android:name=".escudomas.HerramientasEscudoActivity"
+            android:exported="false" />
 
         <service
             android:name=".escudo.EscudoVpn"

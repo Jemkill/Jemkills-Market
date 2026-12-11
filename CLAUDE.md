@@ -50,6 +50,8 @@ detalle; esto es el resumen.
   atajo, como «Añadir a pantalla de inicio» de Atajos de iOS. Se colocan como widget 1×1 `WidgetIcono` o como
   acceso directo fijado. SharedPreferences `iconos`, imágenes en `files/iconos/`. **Probado en el móvil**: funciona.
 - **Escudo** (`escudo/`): bloqueo de anuncios por VPN local solo de DNS.
+  En Catapult, «Herramientas avanzadas» (`escudomas/`, con Shizuku): cortafuegos por app, DNS privado del
+  sistema y apagar los servicios de anuncios de Xiaomi. **Sin probar en el móvil.**
 - **Buscador** (`buscador/`): estilo Spotlight, sin sugerencias al abrir; en el mejor resultado de una app,
   «Abrir» y «Abrir en Ajustes»; pulsación larga → «Añadir a la pantalla de inicio» / «Desinstalar».
 - **Iconos**: icono de la app = catapulta blanca sobre naranja `#F57C00`. Todas las notificaciones y los

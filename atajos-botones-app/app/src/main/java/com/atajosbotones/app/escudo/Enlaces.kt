@@ -19,6 +19,13 @@ object Enlaces {
     @Volatile
     var alRefrescar: ((Context) -> Unit)? = null
 
+    /**
+     * «Herramientas avanzadas» (cortafuegos, DNS privado, servicios de Xiaomi): solo las tiene Catapult,
+     * que lo rellena al arrancar. En la app suelta se queda en null y la fila no sale.
+     */
+    @Volatile
+    var abrirHerramientas: ((Context) -> Unit)? = null
+
     enum class Resultado { ANADIDO, YA_ESTABA, RECHAZADO, NO_DISPONIBLE }
 
     /** Pide al sistema que añada el botón de Escudo al Centro de control (Android 13+). */
