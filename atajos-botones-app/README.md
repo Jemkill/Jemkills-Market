@@ -406,6 +406,14 @@ tenía antes, uno a uno, y lo demás a como estaba; las apps cerradas arrancan c
   defecto (clave `modo_juego_android`). Ahora se protegen también Play Store, Play Juegos, el proveedor de
   WebView, ARCore y Google Fit / Health Connect, que usan los juegos. Lo usa para **Pokémon GO** y **Pokémon
   Champions**.
+- **Tarjetas de la multitarea** (opción, encendida por defecto): tras cerrar las apps se quitan sus tarjetas,
+  menos la del juego. Forzar la detención no las quita. No hay orden de consola para eso: se leen los IDs de
+  `dumpsys activity recents` y se llama a `IActivityTaskManager.removeTask` con el binder de Shizuku
+  (`Consola.quitarTareas`, con `hiddenapibypass` porque es API oculta).
+- **Encender solo** (lista `juegos_auto`): el servicio de accesibilidad avisa a `ModoDiablo.alCambiarApp` cada
+  vez que cambia la app de delante. Al abrir uno de los juegos elegidos se enciende; si se encendió así y
+  pasan 30 s fuera del juego, se apaga. SystemUI y el teclado no cuentan como salir. Tocar 😈 a mano quita
+  la marca de «encendido solo».
 
 ## Apariencia
 

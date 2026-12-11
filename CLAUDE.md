@@ -37,7 +37,10 @@ detalle; esto es el resumen.
 - **Barra**: **quitada** (2026-12-11, ya no la usaba; estaba probada y funcionaba). Código en el historial de git.
 - **#ModoDiablo** (`diablo/`): mosaico 😈 (`ic_diablo`) que, con un juego delante, cierra y frena en segundo
   plano todas las demás apps salvo WhatsApp, llamadas, SMS y las imprescindibles; otro toque lo deshace.
-  **Necesita Shizuku** (sin root no hay otra forma en Android 14+). Detalles en el README. **Sin probar en el móvil.**
+  **Necesita Shizuku** (sin root no hay otra forma en Android 14+). También borra las tarjetas de la multitarea
+  y se enciende solo con los juegos elegidos (el usuario lo quiere para Pokémon GO y Pokémon Champions).
+  Probado a medias en el móvil (build 41: el juego iba peor por el «rendimiento fijo», quitado en la 42).
+  Detalles en el README.
 - **Tema** (`tema/`): Ajustes › Apariencia (`TemaApp`: modo, Material You o color propio, negro puro), usado
   por `TemaAtajos`. `Paleta`/`EditorPaleta` vienen de Tesela y los usa el widget de los AirPods.
 - **Iconos** (`iconos/`): iconos con imagen propia (galería, encuadre, forma, nombre) que abren una app o un

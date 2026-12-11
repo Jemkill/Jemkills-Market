@@ -79,6 +79,11 @@ object ModoDiablo {
     /** Clave nueva (antes «rendimiento», encendida por defecto) para que empiece apagada en todos. */
     const val K_RENDIMIENTO = "modo_juego_android"
     const val K_QUITAR_AHORRO = "quitar_ahorro"
+    const val K_TARJETAS = "borrar_tarjetas"
+    /** Juegos con los que el modo se enciende solo (y se apaga solo al salir un rato). */
+    const val K_JUEGOS_AUTO = "juegos_auto"
+    private const val K_AUTO = "encendido_solo"
+    private const val ESPERA_APAGADO_MS = 30_000L
 
     /** Del sistema y que se abren desde el cajón, pero no conviene tocar (llamadas, alarmas, SIM…). */
     private val SISTEMA = setOf(
@@ -157,16 +162,20 @@ object ModoDiablo {
         prefs(contexto).edit().putBoolean(clave, valor).apply()
 
     /** Enciende o apaga en segundo plano y avisa con un mensaje corto al terminar. */
-    fun alternar(contexto: Context) {
+    fun alternar(contexto: Context) = alternar(contexto, juegoAuto = null)
+
+    private fun alternar(contexto: Context, juegoAuto: String?) {
         val c = contexto.applicationContext
         if (_estado.value.trabajando) return
         val encender = !_estado.value.activo
+        principal.removeCallbacks(apagarPorSalida)
+        prefs(c).edit().putBoolean(K_AUTO, juegoAuto != null && encender).apply()
         _estado.value = _estado.value.copy(trabajando = true)
         refrescarMosaico(c)
         c.app.alcance.launch {
             val mensaje = withContext(Dispatchers.IO) {
                 try {
-                    if (encender) encender(c) else apagar(c)
+                    if (encender) encender(c, juegoAuto) else apagar(c)
                 } catch (e: Throwable) {
                     "No se pudo: ${e.message ?: e.javaClass.simpleName}"
                 }
@@ -183,9 +192,9 @@ object ModoDiablo {
 
     // --- Encender y apagar (bloquean: llamar desde Dispatchers.IO) ---
 
-    private fun encender(contexto: Context): String {
+    private fun encender(contexto: Context, juegoAuto: String?): String {
         if (!Consola.listo(contexto)) return "#ModoDiablo necesita Shizuku: ábrelo desde Catapult › #ModoDiablo"
-        val juego = appEnPrimerPlano(contexto)
+        val juego = juegoAuto ?: appEnPrimerPlano(contexto)
             ?: return "Abre primero el juego y luego toca 😈"
         val protegidas = protegidas(contexto) + juego
         val candidatas = candidatas(contexto).filter { it !in protegidas }.sorted()
@@ -229,8 +238,20 @@ object ModoDiablo {
         }
         if (ordenes.isNotEmpty()) Consola.ejecutar(ordenes.joinToString("; "))
 
+        // 3. Fuera las tarjetas de la multitarea, menos la del juego.
+        val tarjetas = if (opcion(contexto, K_TARJETAS)) {
+            try {
+                Consola.quitarTareas(tarjetasAQuitar(contexto, juego))
+            } catch (_: Throwable) {
+                0
+            }
+        } else {
+            0
+        }
+
         mostrarAviso(contexto)
-        return "😈 #ModoDiablo para ${nombreDe(contexto, juego)}: ${previos.size} apps frenadas"
+        val extra = if (tarjetas > 0) " y $tarjetas tarjetas fuera" else ""
+        return "😈 #ModoDiablo para ${nombreDe(contexto, juego)}: ${previos.size} apps frenadas$extra"
     }
 
     private fun apagar(contexto: Context): String {
@@ -267,6 +288,56 @@ object ModoDiablo {
     }
 
     private val NOMBRE_PAQUETE = Regex("[A-Za-z0-9_.]+")
+
+    /**
+     * Tareas de la multitarea salvo la del juego, Catapult, Shizuku y la pantalla de inicio. Se leen de
+     * `dumpsys activity recents`: «Recent #0: Task{3c1b1a4 #9832 type=standard A=10245:com.whatsapp}»
+     * (A = afinidad, que suele ser el paquete; si no hay, I = la actividad).
+     */
+    private fun tarjetasAQuitar(contexto: Context, juego: String): List<Int> {
+        val salida = Consola.ejecutar("dumpsys activity recents | grep 'Recent #'")
+        val respetar = setOf(juego, contexto.packageName, Consola.PAQUETE_SHIZUKU) + launchers(contexto)
+        return Regex("""Task\{\S+ #(\d+) type=(\w+) [AI]=(?:\d+:)?([^\s}/]+)""").findAll(salida)
+            .filter { it.groupValues[2] == "standard" }
+            .filter { m -> respetar.none { m.groupValues[3] == it || m.groupValues[3].startsWith("$it:") } }
+            .mapNotNull { it.groupValues[1].toIntOrNull() }
+            .toList()
+    }
+
+    // --- Automático: se enciende al abrir uno de los juegos elegidos ---
+
+    private val principal = android.os.Handler(android.os.Looper.getMainLooper())
+    private var contextoApp: Context? = null
+    private val apagarPorSalida = Runnable {
+        val c = contextoApp ?: return@Runnable
+        if (_estado.value.activo && prefs(c).getBoolean(K_AUTO, false)) alternar(c, juegoAuto = null)
+    }
+
+    fun juegosAuto(contexto: Context): Set<String> =
+        prefs(contexto).getStringSet(K_JUEGOS_AUTO, emptySet())!!.toSet()
+
+    fun guardarJuegosAuto(contexto: Context, paquetes: Set<String>) =
+        prefs(contexto).edit().putStringSet(K_JUEGOS_AUTO, paquetes).apply()
+
+    /**
+     * Lo llama el servicio de accesibilidad cada vez que se pone delante otra app (no cuenta SystemUI
+     * ni el teclado, así que bajar el centro de control no lo apaga).
+     */
+    fun alCambiarApp(contexto: Context, paquete: String) {
+        val c = contexto.applicationContext
+        contextoApp = c
+        val juegos = juegosAuto(c)
+        if (juegos.isEmpty()) return
+        val e = _estado.value
+        if (paquete in juegos) {
+            principal.removeCallbacks(apagarPorSalida)
+            if (!e.activo && !e.trabajando && Consola.listo(c)) alternar(c, juegoAuto = paquete)
+        } else if (e.activo && prefs(c).getBoolean(K_AUTO, false) && paquete != c.packageName) {
+            // Fuera del juego: se apaga si no se vuelve en 30 s (da tiempo a contestar un mensaje).
+            principal.removeCallbacks(apagarPorSalida)
+            principal.postDelayed(apagarPorSalida, ESPERA_APAGADO_MS)
+        }
+    }
 
     // --- Qué app está delante y a quién se toca ---
 

@@ -93,7 +93,9 @@ fun PantallaDiablo() {
     val shizuku = remember(alVolver, cambiosShizuku) { Consola.estado(contexto) }
 
     var excepciones by remember { mutableStateOf(ModoDiablo.excepciones(contexto)) }
-    var elegirApp by remember { mutableStateOf(false) }
+    var juegosAuto by remember { mutableStateOf(ModoDiablo.juegosAuto(contexto)) }
+    // Qué lista se está ampliando con el diálogo de apps: null = ninguna.
+    var elegirPara by remember { mutableStateOf<String?>(null) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -172,10 +174,32 @@ fun PantallaDiablo() {
                 porDefecto = false,
             )
             Opcion(
+                "Borrar las tarjetas de la multitarea",
+                "Solo queda la del juego, como si las deslizaras fuera a mano.",
+                ModoDiablo.K_TARJETAS,
+            )
+            Opcion(
                 "Quitar el ahorro de batería",
                 "Si estaba puesto, vuelve al apagar el modo.",
                 ModoDiablo.K_QUITAR_AHORRO,
             )
+        }
+
+        Tarjeta("Encender solo") {
+            TextoSecundario(
+                "Al abrir uno de estos juegos el modo se enciende solo (con Shizuku en marcha), y se apaga solo si " +
+                    "pasas 30 segundos fuera del juego. Bajar el centro de control no cuenta como salir.",
+            )
+            juegosAuto.sortedBy { ModoDiablo.nombreDe(contexto, it).lowercase() }.forEach { p ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(ModoDiablo.nombreDe(contexto, p), Modifier.weight(1f))
+                    IconButton(onClick = {
+                        juegosAuto = juegosAuto - p
+                        ModoDiablo.guardarJuegosAuto(contexto, juegosAuto)
+                    }) { IconoCompose(Icons.Filled.Delete, contentDescription = "Quitar") }
+                }
+            }
+            OutlinedButton(onClick = { elegirPara = ModoDiablo.K_JUEGOS_AUTO }) { Text("Añadir juego") }
         }
 
         Tarjeta("Apps que no se tocan") {
@@ -196,33 +220,40 @@ fun PantallaDiablo() {
                     }) { IconoCompose(Icons.Filled.Delete, contentDescription = "Quitar") }
                 }
             }
-            OutlinedButton(onClick = { elegirApp = true }) { Text("Añadir app") }
+            OutlinedButton(onClick = { elegirPara = ModoDiablo.K_EXCEPCIONES }) { Text("Añadir app") }
         }
     }
 
-    if (elegirApp) {
-        var apps by remember { mutableStateOf<List<AppInstalada>>(emptyList()) }
-        LaunchedEffect(Unit) {
+    val lista = elegirPara
+    if (lista != null) {
+        val esJuego = lista == ModoDiablo.K_JUEGOS_AUTO
+        var apps by remember(lista) { mutableStateOf<List<AppInstalada>>(emptyList()) }
+        LaunchedEffect(lista) {
             apps = withContext(Dispatchers.IO) {
                 val pm = contexto.packageManager
                 val fijas = ModoDiablo.protegidasFijas(contexto)
                 pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
                     .map { AppInstalada(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
-                    .filter { it.paquete !in fijas && it.paquete !in excepciones }
+                    .filter { if (esJuego) it.paquete !in juegosAuto && it.paquete != contexto.packageName else it.paquete !in fijas && it.paquete !in excepciones }
                     .distinctBy { it.paquete }
                     .sortedBy { it.nombre.lowercase() }
             }
         }
         DialogoOpciones(
-            titulo = "No tocar esta app",
+            titulo = if (esJuego) "Encender con este juego" else "No tocar esta app",
             opciones = apps,
             texto = { it.nombre },
             alElegir = { a ->
-                excepciones = excepciones + a.paquete
-                ModoDiablo.guardarExcepciones(contexto, excepciones)
-                elegirApp = false
+                if (esJuego) {
+                    juegosAuto = juegosAuto + a.paquete
+                    ModoDiablo.guardarJuegosAuto(contexto, juegosAuto)
+                } else {
+                    excepciones = excepciones + a.paquete
+                    ModoDiablo.guardarExcepciones(contexto, excepciones)
+                }
+                elegirPara = null
             },
-            alCerrar = { elegirApp = false },
+            alCerrar = { elegirPara = null },
         )
     }
 }

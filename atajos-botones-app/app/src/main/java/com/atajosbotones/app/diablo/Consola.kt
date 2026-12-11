@@ -5,7 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.IBinder
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.Shizuku
+import rikka.shizuku.ShizukuBinderWrapper
+import rikka.shizuku.SystemServiceHelper
 
 /**
  * Órdenes de consola con permisos de ADB a través de **Shizuku**.
@@ -66,6 +70,29 @@ object Consola {
                 Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$PAQUETE_SHIZUKU"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
+        }
+    }
+
+    /**
+     * Quita tarjetas de la multitarea (y cierra lo que quede de su app), como deslizarlas fuera a mano.
+     * No hay orden de consola para esto: se llama a `IActivityTaskManager.removeTask` con el binder de
+     * Shizuku (permiso REMOVE_TASKS del usuario shell). Es API oculta: hace falta HiddenApiBypass.
+     * Devuelve cuántas se quitaron.
+     */
+    fun quitarTareas(ids: List<Int>): Int {
+        if (ids.isEmpty()) return 0
+        HiddenApiBypass.addHiddenApiExemptions("L")
+        val binder = ShizukuBinderWrapper(SystemServiceHelper.getSystemService("activity_task"))
+        val atm = Class.forName("android.app.IActivityTaskManager\$Stub")
+            .getMethod("asInterface", IBinder::class.java)
+            .invoke(null, binder) ?: return 0
+        val quitar = atm.javaClass.getMethod("removeTask", Int::class.javaPrimitiveType)
+        return ids.count { id ->
+            try {
+                quitar.invoke(atm, id) != false
+            } catch (_: Throwable) {
+                false
+            }
         }
     }
 

@@ -266,6 +266,11 @@ class ServicioAtajos : AccessibilityService() {
         if (paquete in ignoradas || paquete == appActual) return
         val anterior = appActual
         appActual = paquete
+        try {
+            com.atajosbotones.app.diablo.ModoDiablo.alCambiarApp(this, paquete)
+        } catch (e: Exception) {
+            RegistroErrores.guardar(this, e, fatal = false)
+        }
         if (rutinas.none { it.disparador is DisparadorRutina.App }) return
         if (anterior != null) emitir(Evento.App(anterior, abierta = false))
         emitir(Evento.App(paquete, abierta = true))
