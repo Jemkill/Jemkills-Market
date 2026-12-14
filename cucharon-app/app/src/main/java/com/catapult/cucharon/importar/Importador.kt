@@ -94,8 +94,12 @@ object Importador {
     /** Una receta copiada de cualquier sitio (WhatsApp, una web, una nota...). */
     fun importarTexto(texto: String) = empezar("Texto pegado") {
         etapa("Leyendo el texto…")
-        val traducido = Traductor.alEspanol(texto) { apuntar(it) }
-        val e = Extractor.deTextoEscrito(traducido)
+        val conIa = if (IA.hayAlguna()) {
+            etapa("La IA está leyendo la receta…")
+            IA.recetaDeTexto(Gemini.Contexto(textoExtra = texto), { apuntar(it) })
+        } else null
+        val traducido = if (conIa != null) texto else Traductor.alEspanol(texto) { apuntar(it) }
+        val e = conIa ?: Extractor.deTextoEscrito(traducido)
         apuntar(resumen("Texto", e, texto.isBlank()))
         val titulo = e.titulo.ifBlank { Extractor.limpiarTitulo(traducido.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()) }
         Receta(
@@ -230,33 +234,26 @@ object Importador {
             val info = Video.leerInfo(url, File(carpeta, "info"), prefs.subtitulos)
             apuntar("✔ ${info.plataforma}: «${info.titulo.take(60)}»")
 
-            // Descripción (y capítulos de YouTube), en español.
+            // Descripción (y capítulos de YouTube).
             val descripcionOriginal = buildString {
                 append(info.descripcion)
                 if (info.capitulos.isNotEmpty()) append("\n\nCapítulos:\n" + info.capitulos.joinToString("\n"))
             }.trim()
-            val textoDescripcion = Traductor.alEspanol(descripcionOriginal) { apuntar(it) }
-            val desc = Extractor.deTextoEscrito(textoDescripcion)
-            apuntar(resumen("Descripción", desc, textoDescripcion.isBlank()))
 
             // Comentarios fijados o del autor.
-            var textoComentarios = ""
-            var coment = Extraida()
-            var enlacesComentarios = emptyList<String>()
+            var comentarios = emptyList<String>()
             if (prefs.comentarios) {
                 etapa("Buscando la receta en los comentarios del autor…")
-                val comentarios = runCatching { Video.leerComentarios(url, File(carpeta, "comentarios")) }
+                comentarios = runCatching { Video.leerComentarios(url, File(carpeta, "comentarios")) }
                     .onFailure { Log.w(TAG, "comentarios", it) }.getOrDefault(emptyList())
-                enlacesComentarios = WebReceta.enlaces(comentarios.joinToString("\n"))
-                textoComentarios = Traductor.alEspanol(comentarios.joinToString("\n\n")) { apuntar(it) }
-                coment = Extractor.deTextoEscrito(textoComentarios)
-                apuntar(if (comentarios.isEmpty()) "· Sin comentarios fijados ni del autor" else resumen("Comentarios del autor", coment, false))
+                if (comentarios.isEmpty()) apuntar("· Sin comentarios fijados ni del autor")
             }
+            val comentariosOriginal = comentarios.joinToString("\n\n")
 
             // Web de la receta enlazada en la descripción o en los comentarios del autor.
             var web: WebReceta.Encontrada? = null
             if (prefs.web) {
-                val enlaces = (WebReceta.enlaces(descripcionOriginal) + enlacesComentarios).distinct()
+                val enlaces = (WebReceta.enlaces(descripcionOriginal) + WebReceta.enlaces(comentariosOriginal)).distinct()
                 if (enlaces.isNotEmpty()) {
                     etapa("Mirando los enlaces del autor…")
                     for (e in enlaces) {
@@ -267,9 +264,42 @@ object Importador {
                 }
             }
             val deWeb = web?.let { traducirExtraida(it.receta) }
+            val subs = info.subtitulo
+            val subsOriginal = subs?.lineas?.joinToString("\n").orEmpty()
+
+            // Con IA (si hay alguna clave): Gemini viendo el vídeo o, si no, las demás leyendo sus textos.
+            if (IA.hayAlguna() && deWeb?.completa != true) {
+                val contexto = Gemini.Contexto(
+                    titulo = info.titulo, autor = info.autor, descripcion = descripcionOriginal,
+                    comentarios = comentariosOriginal, subtitulos = subsOriginal,
+                )
+                val r = conIA(ctx, url, carpeta, info.duracion, contexto)
+                if (r != null) {
+                    val portadaIA = File(carpeta, "portada.jpg").takeIf { descargarImagen(info.miniatura, it) }
+                    return crearReceta(
+                        ctx, existente, r.receta.copy(titulo = r.receta.titulo.ifBlank { Extractor.limpiarTitulo(info.titulo) }),
+                        url = info.urlWeb, autor = info.autor, plataforma = info.plataforma,
+                        miniatura = info.miniatura, fotoLocal = portadaIA,
+                        textoDescripcion = descripcionOriginal, textoSubtitulos = subsOriginal, textoAudio = r.transcripcion,
+                        textoComentarios = comentariosOriginal, webReceta = web?.url.orEmpty(),
+                    )
+                }
+                apuntar("· Ninguna IA ha podido; se usa el método sin IA")
+            }
+
+            // Sin IA: se traduce todo al español y se saca con reglas.
+            val textoDescripcion = Traductor.alEspanol(descripcionOriginal) { apuntar(it) }
+            val desc = Extractor.deTextoEscrito(textoDescripcion)
+            apuntar(resumen("Descripción", desc, textoDescripcion.isBlank()))
+            var textoComentarios = ""
+            var coment = Extraida()
+            if (comentarios.isNotEmpty()) {
+                textoComentarios = Traductor.alEspanol(comentariosOriginal) { apuntar(it) }
+                coment = Extractor.deTextoEscrito(textoComentarios)
+                apuntar(resumen("Comentarios del autor", coment, false))
+            }
 
             // Subtítulos (se traducen si no hay en español).
-            val subs = info.subtitulo
             val lineasSubs = subs?.lineas?.let { Traductor.alEspanolLineas(it) { m -> apuntar(m) } }.orEmpty()
             val textoSubtitulos = lineasSubs.joinToString("\n")
             val deSubs = when {
@@ -330,6 +360,70 @@ object Importador {
         } finally {
             carpeta.deleteRecursively()
         }
+    }
+
+    private class ResultadoIA(val receta: Extraida, val transcripcion: String)
+
+    /**
+     * La cadena de IAs gratis. 1) Gemini ve el vídeo (YouTube directamente por el enlace; el resto se
+     * baja en 480p y se sube). 2) Si no hay Gemini o se agota su cupo, se transcribe el audio (Whisper de
+     * Groq o, si no, la voz del móvil) y los demás servicios leen los textos. Null si ninguno pudo.
+     */
+    private suspend fun conIA(ctx: Context, url: String, carpeta: File, duracionS: Int, c: Gemini.Contexto, videoLocal: File? = null): ResultadoIA? {
+        val saltar = mutableSetOf<ServicioIA>()
+        IA.clave(ServicioIA.GEMINI)?.let { clave ->
+            try {
+                val bajo = url.lowercase()
+                val esYoutube = videoLocal == null && ("youtube." in bajo || "youtu.be" in bajo)
+                var r: Extraida? = null
+                if (esYoutube) {
+                    etapa("Gemini está viendo el vídeo…")
+                    r = try {
+                        Gemini.deYoutube(clave, url, c) { apuntar(it) }
+                    } catch (e: Gemini.Fallo) {
+                        if (e.sinCupo) throw e
+                        apuntar("· Gemini no abre el enlace de YouTube (${e.message}); se sube el vídeo")
+                        null
+                    }
+                }
+                if (r == null) {
+                    val video = videoLocal ?: run {
+                        etapa("Descargando el vídeo para Gemini…")
+                        Video.descargar(url, File(carpeta, "gemini"), audio = false, video = true, alto = 480) { progreso(it) }.video
+                    } ?: throw Gemini.Fallo("no se pudo descargar el vídeo")
+                    etapa("Subiendo el vídeo a Gemini…")
+                    r = Gemini.deVideo(clave, video, c, { apuntar(it) }) { p ->
+                        if (p >= 1f) etapa("Gemini está viendo el vídeo…") else progreso(p)
+                    }
+                }
+                if (r.ingredientes.isNotEmpty()) return ResultadoIA(r, "")
+                apuntar("· Gemini no ha encontrado ingredientes")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                apuntar("· Gemini: ${e.message}")
+                // Con la clave mal o sin receta no merece la pena volver a preguntarle con el texto.
+                if (!(e is Gemini.Fallo && e.sinCupo)) saltar += ServicioIA.GEMINI
+            }
+        }
+
+        if (IA.deTextoDisponibles().none { it !in saltar }) return null
+        var transcripcion = ""
+        if (c.subtitulos.isBlank()) {
+            etapa("Descargando el audio…")
+            val wav = runCatching {
+                Video.descargar(url, File(carpeta, "audio-ia"), audio = true, video = false) { progreso(it) }.audio
+            }.onFailure { if (it is CancellationException) throw it; apuntar("⚠ No se pudo bajar el audio: ${it.message}") }.getOrNull()
+            if (wav != null) {
+                etapa("Transcribiendo el audio…")
+                transcripcion = IA.transcribirGroq(wav) { apuntar(it) }
+                    ?: transcribir(ctx, wav, duracionS)?.joinToString(" ").orEmpty()
+            }
+        }
+        etapa("La IA está leyendo la receta…")
+        val c2 = if (transcripcion.isBlank()) c else c.copy(textoExtra = "TRANSCRIPCIÓN DE LO QUE SE DICE EN EL VÍDEO:\n$transcripcion")
+        val r = IA.recetaDeTexto(c2, { apuntar(it) }, saltar) ?: return null
+        return ResultadoIA(r, transcripcion)
     }
 
     private suspend fun traducirExtraida(e: Extraida): Extraida {
@@ -439,9 +533,22 @@ object Importador {
 
             if (tipo.startsWith("image")) {
                 etapa("Leyendo el texto de la imagen…")
-                val lineas = Traductor.alEspanolLineas(Pantalla.leerImagen(ctx, uri)) { apuntar(it) }
+                val leidas = Pantalla.leerImagen(ctx, uri)
+                var deIa: Extraida? = null
+                IA.clave(ServicioIA.GEMINI)?.let { clave ->
+                    etapa("Gemini está mirando la imagen…")
+                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    if (bytes != null) deIa = runCatching {
+                        Gemini.deImagen(clave, bytes, when (nombre?.substringAfterLast('.', "")?.lowercase()) { "png" -> "image/png"; "webp" -> "image/webp"; "heic" -> "image/heic"; else -> "image/jpeg" }, Gemini.Contexto(textoExtra = leidas.joinToString("\n"))) { apuntar(it) }
+                    }.onFailure { if (it is CancellationException) throw it; apuntar("· Gemini: ${it.message}") }.getOrNull()
+                }
+                if (deIa == null && IA.hayAlguna() && leidas.isNotEmpty()) {
+                    etapa("La IA está leyendo la receta…")
+                    deIa = IA.recetaDeTexto(Gemini.Contexto(textoExtra = leidas.joinToString("\n")), { apuntar(it) }, setOf(ServicioIA.GEMINI))
+                }
+                val lineas = if (deIa != null) leidas else Traductor.alEspanolLineas(leidas) { apuntar(it) }
                 val texto = lineas.joinToString("\n")
-                val ext = Extractor.deTextoEscrito(texto)
+                val ext = deIa ?: Extractor.deTextoEscrito(texto)
                 apuntar(resumen("Imagen", ext, lineas.isEmpty()))
                 val id = UUID.randomUUID().toString()
                 val foto = File(Almacen.carpetaFotos, "$id.jpg")
@@ -460,6 +567,22 @@ object Importador {
             ctx.contentResolver.openInputStream(uri)?.use { e -> video.outputStream().use { e.copyTo(it) } }
                 ?: error("No se pudo abrir el vídeo")
             val prefs = Ajustes.valor.value
+            if (IA.hayAlguna()) {
+                val r = conIA(ctx, "file://" + video.absolutePath, carpeta, 0, Gemini.Contexto(titulo = tituloPorDefecto), videoLocal = video)
+                if (r != null) {
+                    val id = UUID.randomUUID().toString()
+                    val foto = File(Almacen.carpetaFotos, "$id.jpg")
+                    val titulo = r.receta.titulo.ifBlank { tituloPorDefecto }
+                    return Receta(
+                        id = id, titulo = titulo, plataforma = "Vídeo del móvil",
+                        categorias = categoriasPara(null, titulo, r.receta.ingredientes),
+                        foto = if (Pantalla.fotograma(video, foto)) foto.absolutePath else "",
+                        raciones = r.receta.raciones, tiempo = r.receta.tiempo, ingredientes = r.receta.ingredientes,
+                        pasos = r.receta.pasos, notas = r.receta.notas, textoAudio = r.transcripcion,
+                    )
+                }
+                apuntar("· Ninguna IA ha podido; se usa el método sin IA")
+            }
             val lentas = fuentesLentas(
                 ctx, "file://" + video.absolutePath, carpeta,
                 audio = prefs.audio != Modo.NUNCA, pantalla = prefs.pantalla != Modo.NUNCA, videoLocal = video,

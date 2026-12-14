@@ -22,6 +22,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -40,10 +42,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import com.catapult.cucharon.BuildConfig
 import com.catapult.cucharon.datos.Ajustes
 import com.catapult.cucharon.datos.Modo
 import com.catapult.cucharon.datos.MotorVoz
+import com.catapult.cucharon.importar.IA
+import com.catapult.cucharon.importar.ServicioIA
 import com.catapult.cucharon.importar.Video
 import com.catapult.cucharon.importar.Voz
 import com.catapult.cucharon.importar.VozGoogle
@@ -81,6 +88,8 @@ fun PantallaAjustes() {
             Modifier.fillMaxSize().padding(relleno).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            SeccionIA()
+
             Seccion("Recetario") {
                 OutlinedButton(onClick = { Navegacion.ir(Destino.Categorias) }) { Text("Gestionar categorías") }
             }
@@ -185,7 +194,7 @@ fun PantallaAjustes() {
             }
 
             Text(
-                "Chup Chup ${BuildConfig.VERSION_NAME} · todo se hace en el móvil, sin cuentas ni pagos.",
+                "Chup Chup ${BuildConfig.VERSION_NAME} · sin cuentas ni pagos. Las claves de IA se guardan solo en este móvil.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(24.dp))
@@ -226,5 +235,59 @@ private fun Opciones(actual: Modo, elegir: (Modo) -> Unit) {
                 Text(m.texto, Modifier.padding(start = 8.dp))
             }
         }
+    }
+}
+
+
+/** Claves de los servicios de IA gratis, en el orden en que se prueban. */
+@Composable
+private fun SeccionIA() {
+    val claves by IA.claves.collectAsState()
+    Seccion("IA gratis (lo que mejor saca las recetas)") {
+        Text(
+            "Con una clave gratuita (sin tarjeta), una IA entiende el vídeo como una persona: cantidades, pasos y " +
+                "sin las muletillas del creador. Se prueban en este orden y, si a una se le acaba el cupo gratis, " +
+                "se pasa a la siguiente. Con la de Gemini basta; las demás son de reserva. Sin ninguna, se usa el " +
+                "método sin IA (mucho peor). Lo que se envía son el vídeo y sus textos públicos.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ServicioIA.entries.forEachIndexed { i, s ->
+            if (i > 0) HorizontalDivider()
+            FilaClave(s, claves[s].orEmpty())
+        }
+    }
+}
+
+@Composable
+private fun FilaClave(s: ServicioIA, guardada: String) {
+    val ambito = rememberCoroutineScope()
+    val enlaces = LocalUriHandler.current
+    var texto by remember(guardada) { mutableStateOf(guardada) }
+    var ver by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf("") }
+    var probando by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(s.nombre + if (guardada.isNotBlank()) "  ✔" else "", style = MaterialTheme.typography.bodyLarge)
+        Text(s.detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = texto, onValueChange = { texto = it; mensaje = "" },
+            label = { Text("Clave") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            visualTransformation = if (ver) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = { TextButton(onClick = { ver = !ver }) { Text(if (ver) "Ocultar" else "Ver") } },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(enabled = !probando, onClick = {
+                IA.guardarClave(s, texto)
+                if (texto.isBlank()) mensaje = "Quitada."
+                else ambito.launch {
+                    probando = true
+                    mensaje = try { IA.probar(s, texto.trim()) } catch (e: Exception) { "✖ ${e.message}" }
+                    probando = false
+                }
+            }) { Text(if (texto.isBlank() && guardada.isNotBlank()) "Quitar" else "Guardar y probar") }
+            TextButton(onClick = { enlaces.openUri(s.webClave) }) { Text("Conseguir clave") }
+        }
+        if (probando) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (mensaje.isNotBlank()) Text(mensaje, style = MaterialTheme.typography.bodySmall)
     }
 }

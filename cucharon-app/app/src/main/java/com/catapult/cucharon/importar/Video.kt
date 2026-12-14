@@ -160,7 +160,7 @@ object Video {
      * transcribirlo). Sirve también para un archivo del móvil, con su ruta como `file://`.
      */
     suspend fun descargar(
-        url: String, carpeta: File, audio: Boolean, video: Boolean, progreso: (Float) -> Unit,
+        url: String, carpeta: File, audio: Boolean, video: Boolean, alto: Int = 720, progreso: (Float) -> Unit,
     ): Medios = withContext(Dispatchers.IO) {
         esperar()
         carpeta.mkdirs()
@@ -169,8 +169,8 @@ object Video {
             if (url.startsWith("file:")) addOption("--enable-file-urls")
             addOption("-o", "${carpeta.absolutePath}/m.%(ext)s")
             if (video) {
-                // Hasta 720p y en H.264, que el móvil decodifica seguro para sacar fotogramas.
-                addOption("-f", "bv*[height<=720][vcodec^=avc]+ba/b[height<=720]/bv*[height<=720]+ba/b")
+                // Hasta [alto] (720p) y en H.264, que el móvil decodifica seguro para sacar fotogramas.
+                addOption("-f", "bv*[height<=$alto][vcodec^=avc]+ba/b[height<=$alto]/bv*[height<=$alto]+ba/b/bv*+ba")
                 addOption("--merge-output-format", "mp4")
             } else {
                 addOption("-f", "ba/b")
