@@ -199,6 +199,7 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   pruebas JVM. «Copiar para Claude» usa su suscripción a mano (no la API). **Cadena de IAs gratis** (2026-12-14, tras ver en el móvil que las reglas sacaban recetas
   malísimas): Gemini ve el vídeo con la clave gratis del usuario y, si se agota, Groq (con Whisper), OpenRouter,
   Mistral y Cerebras leen los textos (`importar/IA.kt`, `Gemini.kt`); las reglas quedan de último recurso. Detalles en su README.
-  **Compila** (build 3, pruebas del extractor en verde) pero **sin probar en el móvil** (2026-12-14).
+  **Probado en el móvil (build 10, 2026-12-14): saca las recetas perfectamente** con la cadena de IAs. Estética pixel
+  art con la gata del usuario (`ui/Pixel.kt`, `ui/GatoCocinero.kt`). El usuario quiere subirla a una tienda en el futuro.
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.
