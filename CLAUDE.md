@@ -166,8 +166,8 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   «Campeones (build N)», `campeones-N.apk`): Pokédex y creador de equipos de Pokémon Champions sin conexión, a
   partir de championslab.xyz (el usuario no quiere estadísticas de uso ni nada web; el tamaño del APK le da
   igual). Datos e imágenes en `app/src/main/assets`, generados con `scripts/extraer_datos.py`. Reglas: nivel
-  50, 66 puntos de stat (32 máx. por stat), sin especie ni objeto repetido. Tres pestañas (Pokédex, Favoritos con sets
-  guardados en `favoritos.json`, Equipos), cada una con su color (`ui/Tema.kt`, `enum Parte`). **Para el usuario es importante
+  50, 66 puntos de stat (32 máx. por stat), sin especie ni objeto repetido. Cuatro pestañas (Pokédex, Favoritos con sets
+  guardados en `favoritos.json`, Equipos y Daño, una calculadora de daño como vgcmulticalc en `datos/Calculadora.kt`), cada una con su color (`ui/Tema.kt`, `enum Parte`). **Para el usuario es importante
   actualizarla con cada regulación nueva (~cada 3 meses)**: si lo pide (o pasa la web), ejecutar
   `python champions-app/scripts/extraer_datos.py [--web URL]` (necesita `pip install pillow`; sin `-I`, que
   ignora los paquetes del usuario), enseñarle el resumen de cambios y subir a `main`; o que lance el workflow

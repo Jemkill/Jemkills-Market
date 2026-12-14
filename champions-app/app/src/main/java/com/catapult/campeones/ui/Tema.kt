@@ -2,6 +2,7 @@ package com.catapult.campeones.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.CatchingPokemon
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Star
@@ -20,13 +21,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * Las tres partes de la app. Cada una tiene su color para que se distingan de un vistazo
+ * Las partes de la app. Cada una tiene su color para que se distingan de un vistazo
  * (como las pestañas de P*** TUS o las secciones de Mi dieta).
  */
 enum class Parte(val titulo: String, val icono: ImageVector, val color: Color) {
     POKEDEX("Pokédex", Icons.Rounded.CatchingPokemon, Color(0xFF0E9C8A)),
     FAVORITOS("Favoritos", Icons.Rounded.Star, Color(0xFFD18A00)),
     EQUIPOS("Equipos", Icons.Rounded.Groups, Color(0xFFC62828)),
+    CALCULADORA("Daño", Icons.Rounded.Calculate, Color(0xFF5E4BB8)),
 }
 
 /** Tema general: el de la Pokédex. */

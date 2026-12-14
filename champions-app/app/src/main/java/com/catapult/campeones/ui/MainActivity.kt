@@ -47,6 +47,8 @@ sealed interface Ruta {
     data class Elegir(val equipoId: String, val hueco: Int) : Ruta
     /** Editar un set guardado en Favoritos. */
     data class Set(val setId: String) : Ruta
+    /** Editar uno de los dos Pokémon de la calculadora de daño. */
+    data class CalcLado(val lado: Int) : Ruta
 }
 
 /** Parte de la app a la que pertenece cada pantalla (para pintarla con su color). */
@@ -54,6 +56,7 @@ private fun parteDe(r: Ruta, pestana: Parte): Parte = when (r) {
     is Ruta.Ficha -> if (pestana == Parte.FAVORITOS) Parte.FAVORITOS else Parte.POKEDEX
     is Ruta.Set -> Parte.FAVORITOS
     is Ruta.Equipo, is Ruta.Miembro, is Ruta.Elegir -> Parte.EQUIPOS
+    is Ruta.CalcLado -> Parte.CALCULADORA
 }
 
 class Navegador(private val pila: MutableList<Ruta>) {
@@ -108,6 +111,7 @@ private fun Contenido(textoRecibido: androidx.compose.runtime.MutableState<Strin
     val filtroPokedex = remember { Filtro() }
     val filtroElegir = remember { Filtro().apply { verFiltros = true } }
     val rejilla = rememberLazyGridState()
+    val calculadora = remember { EstadoCalc() }
     BackHandler(enabled = pila.isNotEmpty()) { nav.volver() }
     BackHandler(enabled = pila.isEmpty() && pestana != Parte.POKEDEX) { pestana = Parte.POKEDEX }
 
@@ -130,6 +134,7 @@ private fun Contenido(textoRecibido: androidx.compose.runtime.MutableState<Strin
                     is Ruta.Miembro -> PantallaMiembro(arriba.equipoId, arriba.hueco, nav)
                     is Ruta.Elegir -> PantallaElegirPokemon(arriba.equipoId, arriba.hueco, nav, filtroElegir)
                     is Ruta.Set -> PantallaSet(arriba.setId, nav)
+                    is Ruta.CalcLado -> PantallaCalcLado(calculadora, arriba.lado, nav)
                 }
             }
         }
@@ -161,6 +166,7 @@ private fun Contenido(textoRecibido: androidx.compose.runtime.MutableState<Strin
                 Parte.POKEDEX -> PantallaPokedex(filtroPokedex, rejilla, m) { nav.abrir(Ruta.Ficha(it.id)) }
                 Parte.FAVORITOS -> PantallaFavoritos(nav, irAPokedex = { pestana = Parte.POKEDEX }, modifier = m)
                 Parte.EQUIPOS -> PantallaEquipos(nav, textoRecibido.value, m) { textoRecibido.value = null }
+                Parte.CALCULADORA -> PantallaCalculadora(calculadora, nav, m)
             }
         }
     }

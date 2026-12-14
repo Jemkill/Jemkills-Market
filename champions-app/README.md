@@ -11,7 +11,7 @@ La app no pide ningún permiso.
 
 ## Qué hace
 
-Tres partes, cada una con su color (Pokédex verde azulado, Favoritos ámbar, Equipos rojo), con el mismo
+Cuatro partes, cada una con su color (Pokédex verde azulado, Favoritos ámbar, Equipos rojo, Daño morado), con el mismo
 estilo que P\*\*\* TUS y Mi dieta: barra de título grande con el icono de la parte y tarjetas con borde fino.
 
 - **Pokédex** con los 287 Pokémon del formato, como en la web: cabecera con la temporada, la regulación y sus
@@ -33,6 +33,16 @@ estilo que P\*\*\* TUS y Mi dieta: barra de título grande con el icono de la pa
 - **Importar / exportar** en formato Showdown (copiar, compartir o recibir desde otra app con «Compartir»).
   Los puntos se escriben en una línea `SPs:`; al importar se aceptan también `EVs:` (si son EVs de siempre
   se pasan a puntos, 8 EVs ≈ 1 punto).
+
+- **Daño** (calculadora, como vgcmulticalc.com): dos Pokémon (con el editor de sets de los equipos, o cargados
+  de un equipo o de Favoritos) y el daño de cada movimiento en los dos sentidos: rango en % y PS, barra de PS y
+  probabilidad de KO en 1 a 4 usos (tocando un resultado salen las 16 tiradas). Campo: dobles/individual, clima y
+  campos; por Pokémon: megaevolución, estado, PS actuales, cambios de stats, Reflejo, Pantalla Luz, Velo Aurora,
+  Compiescolta, Mano Amiga y crítico. La fórmula (`datos/Calculadora.kt`) es la de la 9.ª generación del
+  calculador de Showdown, a nivel 50; incluye los objetos y habilidades que cambian el daño y los movimientos
+  especiales más usados (Juego Sucio, Plancha Corporal, Psicocarga, Meteorobola, Desarme…). Los movimientos
+  que dependen del peso no se calculan, y los de 2 a 5 golpes cuentan 3. Comprobada con el ejemplo de
+  vgcmulticalc (Rayo Solar de Charizard contra Dragonite con Multiescamas: 7–9).
 
 ## Actualizar a una regulación nueva (cada ~3 meses)
 
