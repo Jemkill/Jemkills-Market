@@ -196,7 +196,9 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   (voz de Google del móvil, si no Vosk) solo si falta la receta; y como último recurso la misma receta en
   internet (DuckDuckGo). Traduce al español con ML Kit. Cola de importaciones, texto pegado. **Recetario con
   categorías** (de serie + propias, asignación automática). Extractor por reglas en `extraer/Extractor.kt` con
-  pruebas JVM. «Copiar para Claude» usa su suscripción a mano (no la API). Detalles en su README.
+  pruebas JVM. «Copiar para Claude» usa su suscripción a mano (no la API). **Cadena de IAs gratis** (2026-12-14, tras ver en el móvil que las reglas sacaban recetas
+  malísimas): Gemini ve el vídeo con la clave gratis del usuario y, si se agota, Groq (con Whisper), OpenRouter,
+  Mistral y Cerebras leen los textos (`importar/IA.kt`, `Gemini.kt`); las reglas quedan de último recurso. Detalles en su README.
   **Compila** (build 3, pruebas del extractor en verde) pero **sin probar en el móvil** (2026-12-14).
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.

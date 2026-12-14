@@ -35,7 +35,32 @@ le quita el borde y las esquinas negras, la encoge a la zona segura y genera
 - En cada receta: ingredientes que se tachan al tocarlos, pasos numerados, compartir como texto, favorita,
   editar, «Ver vídeo» y el **texto original** de cada fuente.
 
-## De dónde saca la receta (`importar/Importador.kt`)
+## IA gratis (`importar/IA.kt`, `importar/Gemini.kt`) — lo principal
+
+El método de reglas no entiende a alguien hablando (cantidades a ojo, muletillas, modismos): las primeras
+pruebas en el móvil salieron muy mal. Por eso, si hay alguna clave en **Ajustes › IA gratis**, la receta la
+saca una IA. Todas tienen plan gratis solo con clave (sin tarjeta) y se prueban **en cadena**: si a una se le
+acaba el cupo (HTTP 429, saturada, modelo retirado) se pasa al siguiente modelo y luego al siguiente servicio.
+
+1. **Gemini** (aistudio.google.com/apikey): **ve el vídeo** (imagen, audio y rótulos). YouTube se le pasa por
+   el enlace; el resto se baja en 480p con yt-dlp, se sube con la API de archivos (subida «resumable»), se
+   espera a `ACTIVE` y se borra al acabar. Respuesta en JSON con `responseSchema`. El modelo no está fijo: se
+   pide `models` y se eligen los *flash* estables más nuevos (alias `-latest` primero) y luego los *flash-lite*.
+2. Si Gemini no está o se agota: se transcribe el audio (si no hay subtítulos) con **Whisper de Groq** (gratis,
+   hasta 25 MB) o, sin clave de Groq, con la voz del móvil/Vosk. Y **Groq, OpenRouter (`:free`), Mistral y
+   Cerebras** (API compatible con OpenAI, `response_format: json_object`) leen título, descripción,
+   comentarios del autor, subtítulos y transcripción. Modelos preferidos en `ServicioIA.preferidos`; si ya no
+   existen, se eligen de `/models`.
+3. Si ninguna puede, el método sin IA de abajo (reglas).
+
+Las instrucciones (`IA.INSTRUCCIONES`) piden español de España, cantidad y unidad en cada ingrediente (métrico
+entre paréntesis si usa tazas/onzas/°F, «(aprox.)» si se estima, «al gusto» si no se sabe), pasos cortos e
+imperativos con tiempos y temperaturas, y quitar saludos, opiniones, publicidad y «link en la bio». Las fotos
+también van a Gemini; el texto pegado, a la cadena de texto. Las claves se guardan en SharedPreferences
+`claves_ia`, solo en el móvil. En el plan gratis Google puede usar lo enviado para mejorar sus modelos (son
+vídeos públicos de recetas).
+
+## Sin IA: de dónde saca la receta (`importar/Importador.kt`)
 
 Por orden de fiabilidad. Las fuentes se combinan: para ingredientes y pasos se queda con la primera que
 traiga una lista completa (≥3 ingredientes, ≥2 pasos) o, si ninguna, con la más larga.
