@@ -8,8 +8,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.core.content.IntentCompat
+import com.catapult.cucharon.importar.IA
 import com.catapult.cucharon.importar.Importador
 
 /** Pantallas de la app. Navegación sencilla con una pila. */
@@ -65,6 +68,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun App() {
+    val bienvenidaVista by IA.bienvenidaVista.collectAsState()
+    if (!bienvenidaVista) {
+        PantallaBienvenida()
+        return
+    }
     BackHandler(enabled = Navegacion.pila.size > 1) { Navegacion.atras() }
     when (val d = Navegacion.pila.last()) {
         Destino.Lista -> PantallaLista()

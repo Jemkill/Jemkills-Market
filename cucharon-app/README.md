@@ -57,7 +57,9 @@ Las instrucciones (`IA.INSTRUCCIONES`) piden español de España, cantidad y uni
 entre paréntesis si usa tazas/onzas/°F, «(aprox.)» si se estima, «al gusto» si no se sabe), pasos cortos e
 imperativos con tiempos y temperaturas, y quitar saludos, opiniones, publicidad y «link en la bio». Las fotos
 también van a Gemini; el texto pegado, a la cadena de texto. Las claves se guardan en SharedPreferences
-`claves_ia`, solo en el móvil. En el plan gratis Google puede usar lo enviado para mejorar sus modelos (son
+`claves_ia`, solo en el móvil. **Bienvenida** (`ui/PantallaBienvenida.kt`): sale al abrir mientras no haya clave
+de Gemini y no se haya pulsado «Ahora no» (también al actualizar desde una versión sin IA); guía paso a paso,
+pega y prueba la clave. Se vuelve a abrir desde Ajustes › IA gratis › «Guía paso a paso». En el plan gratis Google puede usar lo enviado para mejorar sus modelos (son
 vídeos públicos de recetas).
 
 ## Sin IA: de dónde saca la receta (`importar/Importador.kt`)

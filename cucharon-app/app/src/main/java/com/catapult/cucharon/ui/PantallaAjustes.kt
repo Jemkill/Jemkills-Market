@@ -251,6 +251,7 @@ private fun SeccionIA() {
                 "método sin IA (mucho peor). Lo que se envía son el vídeo y sus textos públicos.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        OutlinedButton(onClick = { IA.verBienvenida() }) { Text("Guía paso a paso para la clave de Gemini") }
         ServicioIA.entries.forEachIndexed { i, s ->
             if (i > 0) HorizontalDivider()
             FilaClave(s, claves[s].orEmpty())

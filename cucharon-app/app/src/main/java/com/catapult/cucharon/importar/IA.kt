@@ -69,10 +69,24 @@ object IA {
     private val _claves = MutableStateFlow<Map<ServicioIA, String>>(emptyMap())
     val claves: StateFlow<Map<ServicioIA, String>> = _claves.asStateFlow()
 
+    /** Si ya se ha visto la pantalla de bienvenida (o ya hay clave de Gemini). */
+    private val _bienvenidaVista = MutableStateFlow(true)
+    val bienvenidaVista: StateFlow<Boolean> = _bienvenidaVista.asStateFlow()
+
     fun iniciar(contexto: Context) {
         prefs = contexto.getSharedPreferences("claves_ia", Context.MODE_PRIVATE)
         _claves.value = ServicioIA.entries.associateWith { prefs.getString(it.name, "").orEmpty() }.filterValues { it.isNotBlank() }
+        // Sale al abrir (también al actualizar desde una versión sin IA) mientras no haya clave de Gemini.
+        _bienvenidaVista.value = prefs.getBoolean("bienvenida_vista", false) || clave(ServicioIA.GEMINI) != null
     }
+
+    fun marcarBienvenida() {
+        prefs.edit().putBoolean("bienvenida_vista", true).apply()
+        _bienvenidaVista.value = true
+    }
+
+    /** Desde Ajustes: volver a enseñar la guía para sacar la clave. */
+    fun verBienvenida() { _bienvenidaVista.value = false }
 
     fun clave(s: ServicioIA): String? = _claves.value[s]?.takeIf { it.isNotBlank() }
 
