@@ -61,7 +61,7 @@ object VozGoogle {
     /** Pide que se baje el idioma español si falta (Android 13+). */
     private suspend fun asegurarIdioma(reconocedor: SpeechRecognizer, contexto: Context) {
         if (Build.VERSION.SDK_INT < 33) return
-        val soporte = suspendCancellableCoroutine { cont ->
+        val soporte = suspendCancellableCoroutine<RecognitionSupport?> { cont ->
             reconocedor.checkRecognitionSupport(intent(null, 16000), contexto.mainExecutor, object : RecognitionSupportCallback {
                 override fun onSupportResult(s: RecognitionSupport) { if (cont.isActive) cont.resume(s) }
                 override fun onError(error: Int) { if (cont.isActive) cont.resume(null) }
@@ -105,7 +105,7 @@ object VozGoogle {
                 }
             }
             try {
-                suspendCancellableCoroutine { cont ->
+                suspendCancellableCoroutine<Unit> { cont ->
                     reconocedor.setRecognitionListener(object : RecognitionListener {
                         override fun onSegmentResults(segmentos: Bundle) {
                             segmentos.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
