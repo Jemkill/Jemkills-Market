@@ -6,6 +6,20 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -96,6 +110,9 @@ fun PantallaDiablo() {
     var juegosAuto by remember { mutableStateOf(ModoDiablo.juegosAuto(contexto)) }
     // Qué lista se está ampliando con el diálogo de apps: null = ninguna.
     var elegirPara by remember { mutableStateOf<String?>(null) }
+    var ajustes by remember { mutableStateOf(AjustesJuegos.todos(contexto)) }
+    // App cuyos ajustes se están editando: null = ninguna.
+    var editandoAjuste by remember { mutableStateOf<String?>(null) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -197,6 +214,36 @@ fun PantallaDiablo() {
             )
         }
 
+        Tarjeta("Ajustes por juego") {
+            TextoSecundario(
+                "El modo de juego de Android para cada juego o app: resolución y fps, a mano (lo mismo que se " +
+                    "hacía por ADB). Android lo recuerda aunque se pare Shizuku o reinicies; aun así Catapult lo " +
+                    "vuelve a poner al arrancar Shizuku y al apagar el #ModoDiablo, por si algo lo borra.",
+            )
+            if (!AjustesJuegos.disponible) TextoSecundario("⚠ Necesita Android 13 o superior.")
+            ajustes.values.sortedBy { ModoDiablo.nombreDe(contexto, it.paquete).lowercase() }.forEach { a ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { editandoAjuste = a.paquete },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(ModoDiablo.nombreDe(contexto, a.paquete))
+                        TextoSecundario(describirAjuste(a))
+                    }
+                    IconoCompose(Icons.Filled.Edit, contentDescription = "Editar")
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { elegirPara = ELEGIR_AJUSTE }) { Text("Añadir juego o app") }
+                if (ajustes.isNotEmpty()) {
+                    OutlinedButton(onClick = {
+                        Thread { AjustesJuegos.reaplicarTodos(contexto) }.start()
+                        Toast.makeText(contexto, "Vueltos a poner", Toast.LENGTH_SHORT).show()
+                    }) { Text("Volver a aplicar") }
+                }
+            }
+        }
+
         Tarjeta("Encender solo") {
             TextoSecundario(
                 "Al abrir uno de estos juegos el modo se enciende solo a los 20 segundos (para no cortarle la carga " +
@@ -240,6 +287,7 @@ fun PantallaDiablo() {
     val lista = elegirPara
     if (lista != null) {
         val esJuego = lista == ModoDiablo.K_JUEGOS_AUTO
+        val esAjuste = lista == ELEGIR_AJUSTE
         var apps by remember(lista) { mutableStateOf<List<AppInstalada>>(emptyList()) }
         LaunchedEffect(lista) {
             apps = withContext(Dispatchers.IO) {
@@ -247,17 +295,29 @@ fun PantallaDiablo() {
                 val fijas = ModoDiablo.protegidasFijas(contexto)
                 pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
                     .map { AppInstalada(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
-                    .filter { if (esJuego) it.paquete !in juegosAuto && it.paquete != contexto.packageName else it.paquete !in fijas && it.paquete !in excepciones }
+                    .filter {
+                        when {
+                            esAjuste -> it.paquete !in ajustes && it.paquete != contexto.packageName
+                            esJuego -> it.paquete !in juegosAuto && it.paquete != contexto.packageName
+                            else -> it.paquete !in fijas && it.paquete !in excepciones
+                        }
+                    }
                     .distinctBy { it.paquete }
                     .sortedBy { it.nombre.lowercase() }
             }
         }
         DialogoOpciones(
-            titulo = if (esJuego) "Encender con este juego" else "No tocar esta app",
+            titulo = when {
+                esAjuste -> "Ajustes para…"
+                esJuego -> "Encender con este juego"
+                else -> "No tocar esta app"
+            },
             opciones = apps,
             texto = { it.nombre },
             alElegir = { a ->
-                if (esJuego) {
+                if (esAjuste) {
+                    editandoAjuste = a.paquete
+                } else if (esJuego) {
                     juegosAuto = juegosAuto + a.paquete
                     ModoDiablo.guardarJuegosAuto(contexto, juegosAuto)
                 } else {
@@ -267,6 +327,17 @@ fun PantallaDiablo() {
                 elegirPara = null
             },
             alCerrar = { elegirPara = null },
+        )
+    }
+
+    editandoAjuste?.let { paquete ->
+        EditorAjusteJuego(
+            paquete = paquete,
+            guardado = ajustes[paquete],
+            alCerrar = {
+                editandoAjuste = null
+                ajustes = AjustesJuegos.todos(contexto)
+            },
         )
     }
 }
@@ -285,4 +356,112 @@ private fun Opcion(titulo: String, explicacion: String, clave: String, porDefect
             ModoDiablo.guardarOpcion(contexto, clave, it)
         })
     }
+}
+
+private const val ELEGIR_AJUSTE = "ajustes_juego"
+
+private fun describirAjuste(a: AjustesJuegos.Ajuste): String = buildString {
+    append(a.modo.texto)
+    if (a.modo != AjustesJuegos.ModoJuego.ESTANDAR) {
+        append(" · resolución ${a.resolucion} %")
+        append(if (a.fps > 0) " · ${a.fps} fps" else " · fps sin límite")
+    }
+}
+
+/** Editor a mano del modo de juego de una app: modo, resolución y fps, con lo que tiene ahora a la vista. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EditorAjusteJuego(paquete: String, guardado: AjustesJuegos.Ajuste?, alCerrar: () -> Unit) {
+    val contexto = LocalContext.current
+    val ambito = rememberCoroutineScope()
+    var modo by remember { mutableStateOf(guardado?.modo ?: AjustesJuegos.ModoJuego.PERSONALIZADO) }
+    var resolucion by remember { mutableFloatStateOf((guardado?.resolucion ?: 60).toFloat()) }
+    var fps by remember { mutableIntStateOf(guardado?.fps ?: 30) }
+    var actual by remember { mutableStateOf<String?>(null) }
+    var trabajando by remember { mutableStateOf(false) }
+
+    fun hacer(accion: () -> String?) {
+        if (trabajando) return
+        trabajando = true
+        ambito.launch {
+            val error = withContext(Dispatchers.IO) { runCatching(accion).getOrElse { it.message ?: "Error" } }
+            trabajando = false
+            if (error != null) {
+                Toast.makeText(contexto, error, Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(contexto, "Aplicado", Toast.LENGTH_SHORT).show()
+                alCerrar()
+            }
+        }
+    }
+
+    fun leer() {
+        ambito.launch {
+            val texto = withContext(Dispatchers.IO) { AjustesJuegos.leerActual(contexto, paquete) }
+            actual = texto
+            // Si se entiende lo que tiene puesto (p. ej. lo que se hizo por ADB), se rellena el editor con ello.
+            if (guardado == null) {
+                AjustesJuegos.interpretar(paquete, texto)?.let {
+                    modo = it.modo
+                    resolucion = it.resolucion.toFloat()
+                    fps = it.fps
+                }
+            }
+        }
+    }
+    LaunchedEffect(paquete) { leer() }
+
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        title = { Text(ModoDiablo.nombreDe(contexto, paquete)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Modo", style = MaterialTheme.typography.labelLarge)
+                AjustesJuegos.ModoJuego.entries.forEach { m ->
+                    Row(Modifier.fillMaxWidth().clickable { modo = m }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = modo == m, onClick = { modo = m })
+                        Column {
+                            Text(m.texto)
+                            TextoSecundario(m.explicacion)
+                        }
+                    }
+                }
+                if (modo != AjustesJuegos.ModoJuego.ESTANDAR) {
+                    Text("Resolución: ${resolucion.toInt()} %", style = MaterialTheme.typography.labelLarge)
+                    Slider(value = resolucion, onValueChange = { resolucion = it }, valueRange = 30f..100f, steps = 13)
+                    TextoSecundario("Menos resolución = más fluido y menos calor, pero se ve más borroso.")
+                    Text("Límite de fps", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AjustesJuegos.FPS.forEach { f ->
+                            FilterChip(
+                                selected = fps == f,
+                                onClick = { fps = f },
+                                label = { Text(if (f == 0) "Sin límite" else "$f") },
+                            )
+                        }
+                    }
+                    TextoSecundario("Un límite fijo (30 o 40) suele ir más estable que dejarlo libre en un móvil modesto.")
+                }
+                Text("Lo que tiene puesto ahora", style = MaterialTheme.typography.labelLarge)
+                Text(actual ?: "Leyendo…", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { leer() }) { Text("Volver a leer") }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !trabajando, onClick = {
+                val a = AjustesJuegos.Ajuste(paquete, modo, (resolucion / 5).toInt() * 5, fps)
+                hacer { AjustesJuegos.aplicar(contexto, a) }
+            }) { Text("Aplicar") }
+        },
+        dismissButton = {
+            Row {
+                if (guardado != null) {
+                    TextButton(enabled = !trabajando, onClick = { hacer { AjustesJuegos.quitar(contexto, paquete) } }) {
+                        Text("Quitar")
+                    }
+                }
+                TextButton(onClick = alCerrar) { Text("Cancelar") }
+            }
+        },
+    )
 }

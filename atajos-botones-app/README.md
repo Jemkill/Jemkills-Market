@@ -412,6 +412,18 @@ tocan (para eso, «Apps sin notificaciones»). **Sin probar en el móvil.**
   en cada inicio y fin (`ReceptorBloqueoApps`) y repaso al arrancar Shizuku. SharedPreferences `shh_bloqueo_apps`.
   **Sin probar en el móvil.**
 
+## #ModoDiablo › Ajustes por juego
+
+`diablo/AjustesJuegos.kt` (SharedPreferences `diablo_juegos`, Android 13+): para cada juego o app, modo
+(estándar, rendimiento, batería, personalizado), resolución (30–100 %, de 5 en 5) y límite de fps, con las
+mismas órdenes que antes se daban por ADB: `cmd game set --mode <m> --downscale <x> --fps <n> <app>` +
+`cmd game mode <m> <app>`; «Quitar» hace `cmd game reset`. El editor enseña lo que tiene puesto ahora
+(`cmd game list-modes` / `list-configs`) y, si lo entiende, rellena los valores con ello.
+Android los guarda solo; Catapult los repone al arrancar Shizuku y al apagar el #ModoDiablo.
+**Arreglo**: el apagado del #ModoDiablo ponía siempre `cmd game mode standard <juego>`, lo que borraba la
+resolución y los fps puestos por ADB; ahora solo deshace el modo «rendimiento» si lo puso él
+(`modo_juego_tocado`), y si el juego tiene ajustes propios el encendido no los pisa. **Sin probar en el móvil.**
+
 ## Escudo › Herramientas avanzadas (solo Catapult, con Shizuku)
 
 Fila «Herramientas avanzadas» en Escudo (`escudomas/`, fuera de `escudo/` para que Calladito siga compilando:

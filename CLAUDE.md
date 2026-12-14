@@ -48,6 +48,8 @@ detalle; esto es el resumen.
   **Necesita Shizuku** (sin root no hay otra forma en Android 14+). También borra las tarjetas de la multitarea
   y se enciende solo con los juegos elegidos (el usuario lo quiere para Pokémon GO y Pokémon Champions).
   Probado a medias en el móvil (build 41: el juego iba peor por el «rendimiento fijo», quitado en la 42).
+  «Ajustes por juego» (`diablo/AjustesJuegos.kt`): modo de juego, resolución y fps a mano por app, como lo que
+  se hizo por ADB en Pokémon GO y Champions (valores exactos no apuntados; el editor lee los actuales).
   Detalles en el README.
 - **Reposo** (`reposo/`): como el StandBy de iOS. Cargando + horizontal + quieto + bloqueado → reloj a pantalla
   completa encima del bloqueo, con alarma, agenda y notificaciones, 4 diseños, colores, modo noche rojo y

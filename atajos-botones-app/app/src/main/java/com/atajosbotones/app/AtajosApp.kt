@@ -14,6 +14,7 @@ import com.atajosbotones.app.buscador.ErroresBuscador
 import com.atajosbotones.app.escudo.Enlaces
 import com.atajosbotones.app.auriculares.Auriculares
 import com.atajosbotones.app.led.Led
+import com.atajosbotones.app.diablo.AjustesJuegos
 import com.atajosbotones.app.diablo.ModoDiablo
 import com.atajosbotones.app.reposo.Reposo
 import com.atajosbotones.app.shh.Shh
@@ -66,7 +67,10 @@ class AtajosApp : Application() {
             Shizuku.addBinderReceivedListenerSticky {
                 alcance.launch(Dispatchers.IO) {
                     EscudoMas.reaplicar(this@AtajosApp)
-                    if (Funciones.extras) BloqueoApps.revisar(this@AtajosApp)
+                    if (Funciones.extras) {
+                        BloqueoApps.revisar(this@AtajosApp)
+                        AjustesJuegos.reaplicarTodos(this@AtajosApp)
+                    }
                     // Si a Catapult le falta el permiso de ADB, se lo da él mismo y repasa la accesibilidad.
                     if (!Vigilante.puedeReactivarSola(this@AtajosApp) && Vigilante.concederPermisoConShizuku(this@AtajosApp)) {
                         Vigilante.comprobar(this@AtajosApp)

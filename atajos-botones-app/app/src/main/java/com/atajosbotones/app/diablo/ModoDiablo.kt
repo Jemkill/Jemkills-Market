@@ -78,6 +78,8 @@ object ModoDiablo {
     const val K_FORZAR = "forzar_cierre"
     /** Clave nueva (antes «rendimiento», encendida por defecto) para que empiece apagada en todos. */
     const val K_RENDIMIENTO = "modo_juego_android"
+    /** El encendido puso el modo «rendimiento» al juego: al apagar hay que deshacerlo (y solo entonces). */
+    private const val K_MODO_TOCADO = "modo_juego_tocado"
     const val K_QUITAR_AHORRO = "quitar_ahorro"
     const val K_TARJETAS = "borrar_tarjetas"
     /** Juegos con los que el modo se enciende solo (y se apaga solo al salir un rato). */
@@ -236,11 +238,14 @@ object ModoDiablo {
 
         // 2. Frenar y cerrar.
         val forzar = opcion(contexto, K_FORZAR)
+        // Si el juego tiene sus «Ajustes por juego», mandan esos: el modo «rendimiento» no los pisa.
+        val tocarModo = opcion(contexto, K_RENDIMIENTO, porDefecto = false) && AjustesJuegos.de(contexto, juego) == null
+        prefs(contexto).edit().putBoolean(K_MODO_TOCADO, tocarModo).apply()
         val ordenes = buildList {
             if (candidatas.isNotEmpty()) {
                 add("for p in $lista; do cmd appops set \$p RUN_ANY_IN_BACKGROUND ignore" + (if (forzar) "; am force-stop \$p" else "") + "; done")
             }
-            if (opcion(contexto, K_RENDIMIENTO, porDefecto = false)) add("cmd game mode performance $juego")
+            if (tocarModo) add("cmd game mode performance $juego")
             if (ahorroPrevio && opcion(contexto, K_QUITAR_AHORRO)) add("cmd power set-mode 0")
         }
         if (ordenes.isNotEmpty()) Consola.ejecutar(ordenes.joinToString("; "))
@@ -290,15 +295,21 @@ object ModoDiablo {
                     add("cmd appops set $paquete RUN_ANY_IN_BACKGROUND $modo")
                 }
             }
-            if (juego != null && juego.matches(NOMBRE_PAQUETE)) add("cmd game mode standard $juego")
+            // Antes se ponía siempre «estándar», y eso borraba la resolución y los fps puestos a mano (o por
+            // ADB). Ahora solo se deshace lo que hizo el encendido.
+            if (juego != null && juego.matches(NOMBRE_PAQUETE) && p.getBoolean(K_MODO_TOCADO, false)) {
+                add("cmd game mode standard $juego")
+            }
             add("cmd power set-fixed-performance-mode-enabled false")
             if (p.getBoolean(K_AHORRO, false)) add("cmd power set-mode 1")
         }
         // Una sola orden muy larga puede pasarse del límite de la consola: por tandas.
         ordenes.chunked(40).forEach { Consola.ejecutar(it.joinToString("; ")) }
+        if (juego != null) AjustesJuegos.reaplicar(contexto, juego)
 
         p.edit()
             .putBoolean(K_ACTIVO, false)
+            .remove(K_MODO_TOCADO)
             .remove(K_JUEGO)
             .remove(K_RESTAURAR)
             .remove(K_AHORRO)
