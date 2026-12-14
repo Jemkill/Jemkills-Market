@@ -1,5 +1,7 @@
 package com.catapult.cucharon.ui
 
+import android.graphics.Bitmap
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -79,12 +81,19 @@ fun CabezaGato(modifier: Modifier = Modifier) {
     PixelArt(sprite, modifier)
 }
 
-/** Icono de una categoría: pixel art para las de serie; el emoji para las que crea el usuario. */
+/** Icono de una categoría: su dibujo pixel art o, si no tiene, su emoji dibujado en pixel art. */
 @Composable
 fun IconoCategoria(nombre: String, tamano: Dp = 20.dp) {
-    val sprite = ICONOS_CATEGORIA[nombre]
+    val c = Categorias.buscar(nombre)
+    IconoPixel(c?.icono.orEmpty(), c?.emoji ?: Categorias.EMOJI_POR_DEFECTO, tamano)
+}
+
+/** El dibujo [icono] de `ICONOS` o, si no existe, el [emoji] pixelado. */
+@Composable
+fun IconoPixel(icono: String, emoji: String, tamano: Dp = 20.dp) {
+    val sprite = ICONOS[icono]
     if (sprite != null) PixelArt(sprite, Modifier.size(tamano))
-    else Text(Categorias.buscar(nombre)?.emoji ?: Categorias.EMOJI_POR_DEFECTO)
+    else EmojiPixel(emoji, Modifier.size(tamano))
 }
 
 /** Icono y nombre de una categoría en una fila. */
@@ -96,8 +105,73 @@ fun EtiquetaCategoria(nombre: String, style: TextStyle = LocalTextStyle.current,
     }
 }
 
-internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
-    "Desayunos" to listOf(
+/**
+ * Un emoji dibujado a 16×16 píxeles con borde oscuro, para que las categorías sin dibujo propio vayan a
+ * juego con los demás iconos.
+ */
+@Composable
+fun EmojiPixel(emoji: String, modifier: Modifier = Modifier) {
+    val pixeles = remember(emoji) { pixelarEmoji(emoji.ifBlank { Categorias.EMOJI_POR_DEFECTO }) }
+    Canvas(modifier) {
+        val lado = minOf(size.width, size.height) / LADO_EMOJI
+        val x0 = (size.width - lado * LADO_EMOJI) / 2
+        val y0 = (size.height - lado * LADO_EMOJI) / 2
+        for (y in 0 until LADO_EMOJI) for (x in 0 until LADO_EMOJI) {
+            val color = pixeles[y * LADO_EMOJI + x] ?: continue
+            drawRect(color, Offset(x0 + x * lado, y0 + y * lado), Size(lado + 0.6f, lado + 0.6f))
+        }
+    }
+}
+
+private const val LADO_EMOJI = 16
+private val emojisPixelados = HashMap<String, Array<Color?>>()
+
+/** Pinta el emoji grande, lo recorta, lo reduce a 14×14 (con 1 px de margen) y le pone el borde. */
+private fun pixelarEmoji(emoji: String): Array<Color?> = emojisPixelados.getOrPut(emoji) {
+    val grande = 96
+    val bmp = Bitmap.createBitmap(grande, grande, Bitmap.Config.ARGB_8888)
+    val lienzo = android.graphics.Canvas(bmp)
+    val pincel = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 80f; textAlign = Paint.Align.CENTER }
+    val fm = pincel.fontMetrics
+    lienzo.drawText(emoji, grande / 2f, grande / 2f - (fm.ascent + fm.descent) / 2, pincel)
+    // Recorte cuadrado alrededor de lo pintado.
+    var minX = grande; var minY = grande; var maxX = -1; var maxY = -1
+    for (y in 0 until grande) for (x in 0 until grande) {
+        if (Color(bmp.getPixel(x, y)).alpha > 0.05f) {
+            if (x < minX) minX = x; if (x > maxX) maxX = x
+            if (y < minY) minY = y; if (y > maxY) maxY = y
+        }
+    }
+    val res = arrayOfNulls<Color>(LADO_EMOJI * LADO_EMOJI)
+    if (maxX < 0) return@getOrPut res
+    val lado = maxOf(maxX - minX, maxY - minY) + 1
+    val cx = (minX + maxX) / 2 - lado / 2
+    val cy = (minY + maxY) / 2 - lado / 2
+    val cuadrado = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
+    android.graphics.Canvas(cuadrado).drawBitmap(bmp, -cx.toFloat(), -cy.toFloat(), null)
+    val util = LADO_EMOJI - 2
+    val chico = Bitmap.createScaledBitmap(cuadrado, util, util, true)
+    for (y in 0 until util) for (x in 0 until util) {
+        val c = Color(chico.getPixel(x, y))
+        if (c.alpha >= 0.45f) res[(y + 1) * LADO_EMOJI + (x + 1)] = c.copy(alpha = 1f)
+    }
+    // Borde: cada hueco que toca un píxel pintado se vuelve oscuro, como en los dibujos hechos a mano.
+    val borde = PALETA_PIXEL.getValue('K')
+    val lleno = res.map { it != null }
+    for (y in 0 until LADO_EMOJI) for (x in 0 until LADO_EMOJI) {
+        if (lleno[y * LADO_EMOJI + x]) continue
+        val toca = listOf(x - 1 to y, x + 1 to y, x to y - 1, x to y + 1).any { (a, b) ->
+            a in 0 until LADO_EMOJI && b in 0 until LADO_EMOJI && lleno[b * LADO_EMOJI + a]
+        }
+        if (toca) res[y * LADO_EMOJI + x] = borde
+    }
+    bmp.recycle(); cuadrado.recycle(); chico.recycle()
+    res
+}
+
+/** Dibujos pixel art de 16×16 para las categorías, en el orden en que se ofrecen al elegir. */
+internal val ICONOS: Map<String, List<String>> = linkedMapOf(
+    "cafe" to listOf(
         "................",
         "....S..S........",
         ".....S..S.......",
@@ -115,7 +189,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "..KKKKKKKKK.....",
         "................",
     ),
-    "Entrantes y tapas" to listOf(
+    "tapa" to listOf(
         "........K.......",
         ".......KBK......",
         "......KLLLK.....",
@@ -133,7 +207,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "..KKKKKKKKKKKK..",
         "................",
     ),
-    "Ensaladas" to listOf(
+    "ensalada" to listOf(
         "................",
         "................",
         "......KK..KK....",
@@ -151,7 +225,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "................",
         "................",
     ),
-    "Sopas y cremas" to listOf(
+    "sopa" to listOf(
         "................",
         "....S...S...S...",
         ".....S...S...S..",
@@ -169,7 +243,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "....KKKKKKKK....",
         "................",
     ),
-    "Pasta y arroz" to listOf(
+    "pasta" to listOf(
         "................",
         "................",
         ".......KKK......",
@@ -187,7 +261,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "................",
         "................",
     ),
-    "Carnes" to listOf(
+    "carne" to listOf(
         "................",
         "....KKKK........",
         "...KcBBBKK......",
@@ -205,7 +279,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         ".......KKKK.....",
         "................",
     ),
-    "Pescados y marisco" to listOf(
+    "pescado" to listOf(
         "................",
         "................",
         "................",
@@ -223,7 +297,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "................",
         "................",
     ),
-    "Verduras y legumbres" to listOf(
+    "verdura" to listOf(
         "..........K.K...",
         ".........KLKLK..",
         "..........KLLK..",
@@ -241,7 +315,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "..KKK...........",
         "................",
     ),
-    "Huevos" to listOf(
+    "huevo" to listOf(
         "................",
         "................",
         "....KKKKK.......",
@@ -259,7 +333,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "................",
         "................",
     ),
-    "Masas y panes" to listOf(
+    "pan" to listOf(
         "................",
         "................",
         "................",
@@ -277,7 +351,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "................",
         "................",
     ),
-    "Postres" to listOf(
+    "tarta" to listOf(
         "................",
         "..........KK....",
         ".........KRRK...",
@@ -295,7 +369,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "................",
         "................",
     ),
-    "Bebidas" to listOf(
+    "bebida" to listOf(
         "..........KK....",
         ".........KRK....",
         "........KRK.....",
@@ -313,7 +387,7 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "................",
         "................",
     ),
-    "Salsas" to listOf(
+    "salsa" to listOf(
         "................",
         ".....KKKKKK.....",
         ".....KRRRRK.....",
@@ -328,6 +402,186 @@ internal val ICONOS_CATEGORIA: Map<String, List<String>> = mapOf(
         "...KHRRRRRRHK...",
         "...KhRRRRRRhK...",
         "....KKKKKKKK....",
+        "................",
+        "................",
+    ),
+    "pizza" to listOf(
+        "................",
+        ".KKKKKKKKKKKKKK.",
+        "KbbbbbbbbbbbbbbK",
+        "KcYYYYYYYYYYYYcK",
+        ".KYYRRYYYYYRRYK.",
+        ".KYRRRYYYYRRRYK.",
+        "..KYRYYYYYYRYK..",
+        "..KYYYYRRYYYYK..",
+        "...KYYRRRRYYK...",
+        "...KYYYRRYYYK...",
+        "....KYYYYYYK....",
+        ".....KYYYYK.....",
+        ".....KYYYYK.....",
+        "......KYYK......",
+        ".......KK.......",
+        "................",
+    ),
+    "hamburguesa" to listOf(
+        "................",
+        "................",
+        "....KKKKKKKK....",
+        "..KKcCcccCccKK..",
+        ".KccccCcccccCcK.",
+        ".KcCcccccCccccK.",
+        "KKKKKKKKKKKKKKKK",
+        "KLLlLLLlLLLLlLLK",
+        "KRRRRRRRRRRRRRRK",
+        "KbbbbbbbbbbbbbbK",
+        "KYYYYYYYYYYYYYYK",
+        ".KccccccccccccK.",
+        ".KccccccccccccK.",
+        "..KKKKKKKKKKKK..",
+        "................",
+        "................",
+    ),
+    "galleta" to listOf(
+        "................",
+        ".....KKKKKK.....",
+        "...KKccccccKK...",
+        "..KccCCCcccccK..",
+        ".KcccbccccccccK.",
+        ".KccccccccbcccK.",
+        "KcccbccccccccccK",
+        "KccccccccccccccK",
+        "KccbccccbccccccK",
+        "KcccccccccccbccK",
+        ".KccccccccccccK.",
+        ".KccccbcccccccK.",
+        "..KcccccccbccK..",
+        "...KKccccccKK...",
+        ".....KKKKKK.....",
+        "................",
+    ),
+    "helado" to listOf(
+        "......KKKK......",
+        "....KKMMMMKK....",
+        "...KMMHMMMMMK...",
+        "...KMHMMMMMMK...",
+        "..KMMMMMMMMMMK..",
+        "..KMMMMMMMMMMK..",
+        "..KKKMMKKMKKKK..",
+        "...KcbcbcbcbK...",
+        "...KbcbcbcbcK...",
+        "....KcbcbcbK....",
+        "....KbcbcbcK....",
+        ".....KcbcbK.....",
+        ".....KbcbcK.....",
+        "......KcbK......",
+        "......KbcK......",
+        ".......KK.......",
+    ),
+    "olla" to listOf(
+        "................",
+        "......KKKK......",
+        ".....KggggK.....",
+        "...KKKKKKKKKK...",
+        "..KggggggggggK..",
+        ".KKKKKKKKKKKKKK.",
+        "KKGgGGGGGGGGGGKK",
+        "K.KGGGGGGGGGGK.K",
+        ".KKGGGGGGGGGGKK.",
+        "..KGGGGGGGGGGK..",
+        "..KGGGGGGGGGGK..",
+        "..KdGGGGGGGGdK..",
+        "...KKKKKKKKKK...",
+        "....F..F..F.....",
+        "...FYF.FYF.FY...",
+        "................",
+    ),
+    "sarten" to listOf(
+        "................",
+        "................",
+        "...KKKKKK.......",
+        "..KggggggK......",
+        ".KgGGGGGGgK.....",
+        "KgGGHHHGGGgK....",
+        "KgGHHYYHGGgKKKKK",
+        "KgGHHYYHHGgbbbbK",
+        "KgGGHHHHGGgKKKKK",
+        "KgGGGGGGGGgK....",
+        ".KgGGGGGGgK.....",
+        "..KggggggK......",
+        "...KKKKKK.......",
+        "................",
+        "................",
+        "................",
+    ),
+    "hoja" to listOf(
+        "................",
+        "...........KKK..",
+        ".........KKLLK..",
+        ".......KKLLLLK..",
+        ".....KKLLLLlLK..",
+        "....KLLLLLlLLK..",
+        "...KLLLLLlLLLK..",
+        "...KLLLLlLLLK...",
+        "..KLLLLlLLLLK...",
+        "..KLLLlLLLLK....",
+        "..KLLlLLLKK.....",
+        "..KLlLLKK.......",
+        "..KlKKK.........",
+        ".Kl.............",
+        "Kl..............",
+        "................",
+    ),
+    "picante" to listOf(
+        "................",
+        "..........K.....",
+        ".........KlK....",
+        "........KLLLK...",
+        ".......KRRRRK...",
+        "......KRrRRRK...",
+        ".....KRrRRRK....",
+        "....KRrRRRK.....",
+        "...KRrRRRK......",
+        "..KRRRRRK.......",
+        "..KRRRRK........",
+        ".KRRRK..........",
+        ".KRRK...........",
+        ".KKK............",
+        "................",
+        "................",
+    ),
+    "cumple" to listOf(
+        ".......Y........",
+        "......YFY.......",
+        ".......K........",
+        "......KHK.......",
+        "......KMK.......",
+        "..KKKKKHKKKKKK..",
+        "..KHHHHHHHHHHK..",
+        "..KMHMMHMMHMMK..",
+        "..KMMMMMMMMMMK..",
+        "..KMMMMMMMMMMK..",
+        ".KKKKKKKKKKKKKK.",
+        ".KCCCCCCCCCCCCK.",
+        ".KCCCCCCCCCCCCK.",
+        ".KccccccccccccK.",
+        "KKKKKKKKKKKKKKKK",
+        "KhhhhhhhhhhhhhhK",
+    ),
+    "taper" to listOf(
+        "................",
+        "................",
+        "..KKKKKKKKKKKK..",
+        ".KaaAaaaaaaAaaK.",
+        ".KKKKKKKKKKKKKK.",
+        ".KSSSSSSSSSSSSK.",
+        ".KSLLRRYYLLRRSK.",
+        ".KSLRRYYYLLRSSK.",
+        ".KSSLLLLRRYYSSK.",
+        ".KSSSSSSSSSSSSK.",
+        ".KhSSSSSSSSSShK.",
+        "..KKKKKKKKKKKK..",
+        "................",
+        "................",
         "................",
         "................",
     ),

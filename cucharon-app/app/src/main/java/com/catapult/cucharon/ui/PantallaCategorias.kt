@@ -1,6 +1,15 @@
 package com.catapult.cucharon.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -91,28 +99,70 @@ fun DialogoCategorias(seleccion: List<String>, onAceptar: (List<String>) -> Unit
     )
 }
 
-/** Diálogo para crear o cambiar una categoría (nombre y emoji). */
+/**
+ * Diálogo para crear o cambiar una categoría: nombre e icono. Mientras no se elija un icono a mano, se pone
+ * solo el que encaja con el nombre; la última casilla es un emoji cualquiera dibujado en pixel art.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DialogoEditarCategoria(original: Categoria?, onCerrar: () -> Unit) {
     var nombre by remember { mutableStateOf(original?.nombre.orEmpty()) }
     var emoji by remember { mutableStateOf(original?.emoji ?: Categorias.EMOJI_POR_DEFECTO) }
+    var icono by remember { mutableStateOf(original?.icono.orEmpty()) }
+    var aMano by remember { mutableStateOf(original != null) }
     AlertDialog(
         onDismissRequest = onCerrar,
         title = { Text(if (original == null) "Nueva categoría" else "Cambiar categoría") },
         text = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(emoji, { emoji = it.take(8) }, Modifier.width(76.dp), label = { Text("Icono") }, singleLine = true)
-                OutlinedTextField(nombre, { nombre = it }, Modifier.weight(1f), label = { Text("Nombre") }, singleLine = true)
+            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    nombre,
+                    {
+                        nombre = it
+                        if (!aMano) icono = Categorias.adivinarIcono(it)
+                    },
+                    Modifier.fillMaxWidth(), label = { Text("Nombre") }, singleLine = true,
+                )
+                Text(
+                    if (aMano) "Icono" else "Icono (se elige solo por el nombre; toca uno para cambiarlo)",
+                    Modifier.padding(top = 14.dp, bottom = 6.dp), style = MaterialTheme.typography.labelLarge,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ICONOS.forEach { (clave, sprite) ->
+                        CasillaIcono(icono == clave, { icono = clave; aMano = true }) { PixelArt(sprite, Modifier.size(28.dp)) }
+                    }
+                    CasillaIcono(icono !in ICONOS, { icono = ""; aMano = true }) { EmojiPixel(emoji, Modifier.size(28.dp)) }
+                }
+                if (icono !in ICONOS) {
+                    OutlinedTextField(
+                        emoji, { emoji = it.take(8) }, Modifier.fillMaxWidth().padding(top = 10.dp),
+                        label = { Text("Emoji") }, singleLine = true,
+                        supportingText = { Text("Escribe cualquier emoji y se dibuja en pixel art") },
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(enabled = nombre.isNotBlank(), onClick = {
-                if (original == null) Categorias.anadir(nombre, emoji) else Categorias.cambiar(original, nombre, emoji)
+                val i = if (icono in ICONOS) icono else ""
+                if (original == null) Categorias.anadir(nombre, emoji, i) else Categorias.cambiar(original, nombre, emoji, i)
                 onCerrar()
             }) { Text("Guardar") }
         },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
     )
+}
+
+@Composable
+private fun CasillaIcono(elegida: Boolean, onClick: () -> Unit, contenido: @Composable () -> Unit) {
+    val forma = RoundedCornerShape(10.dp)
+    Box(
+        Modifier.size(44.dp).clip(forma)
+            .background(if (elegida) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
+            .border(if (elegida) 2.dp else 0.dp, if (elegida) MaterialTheme.colorScheme.primary else Color.Transparent, forma)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { contenido() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

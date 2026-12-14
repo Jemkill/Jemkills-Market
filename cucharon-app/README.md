@@ -70,8 +70,12 @@ cada letra un color de `PALETA_PIXEL`) pintados píxel a píxel en un `Canvas`. 
 - `GatoCocinero`: removiendo la olla mientras se importa (12 fotogramas: cuchara, parpadeo, burbujas, vapor,
   fuego) con frases que cambian.
 - `CabezaGato`: su cabeza con gorro de cocinero junto al título del recetario.
-- `ICONOS_CATEGORIA`: un icono de 16×16 por categoría de serie (por nombre); las que crea el usuario o
-  renombra siguen con su emoji.
+- `ICONOS`: 23 dibujos de 16×16 (las 13 categorías de serie más pizza, hamburguesa, galleta, helado, olla,
+  sartén, hoja, picante, cumpleaños y táper). Cada categoría guarda la clave de su dibujo (`icono` en
+  `categorias.json`). Al crear una, `Categorias.adivinarIcono` la elige por palabras del nombre
+  («Bollería» → pan, «Cócteles» → bebida, «Sin gluten» → hoja); en el diálogo se puede elegir a mano.
+- Sin dibujo, `EmojiPixel` pinta el emoji de la categoría, lo recorta, lo reduce a 14×14 y le pone el borde
+  oscuro, para que vaya a juego.
 
 ## Sin IA: de dónde saca la receta (`importar/Importador.kt`)
 
