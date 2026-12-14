@@ -50,6 +50,7 @@ detalle; esto es el resumen.
   Probado a medias en el móvil (build 41: el juego iba peor por el «rendimiento fijo», quitado en la 42).
   «Ajustes por juego» (`diablo/AjustesJuegos.kt`): modo de juego, resolución y fps a mano por app, como lo que
   se hizo por ADB en Pokémon GO y Champions (valores exactos no apuntados; el editor lee los actuales).
+  **Probado en el móvil (build 53): funciona** con Pokémon Champions (personalizado, 60 %, 30 fps).
   Detalles en el README.
 - **Reposo** (`reposo/`): como el StandBy de iOS. Cargando + horizontal + quieto + bloqueado → reloj a pantalla
   completa encima del bloqueo, con alarma, agenda y notificaciones, 4 diseños, colores, modo noche rojo y
