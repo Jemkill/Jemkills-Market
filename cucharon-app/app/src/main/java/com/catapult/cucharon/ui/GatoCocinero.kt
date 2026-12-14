@@ -33,7 +33,7 @@ import kotlin.math.abs
  * vapor y fuego).
  */
 @Composable
-fun GatoCocinero(modifier: Modifier = Modifier, conFrases: Boolean = true) {
+fun GatoCocinero(modifier: Modifier = Modifier, etapa: String = "", conFrases: Boolean = true) {
     val fotogramas = remember { List(N) { fotograma(it) } }
     var t by remember { mutableIntStateOf(0) }
     var frase by remember { mutableIntStateOf(0) }
@@ -42,7 +42,7 @@ fun GatoCocinero(modifier: Modifier = Modifier, conFrases: Boolean = true) {
         while (true) {
             delay(110)
             t = (t + 1) % N
-            if (++i % 30 == 0) frase = (frase + 1) % FRASES.size
+            if (++i % 30 == 0) frase++
         }
     }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -57,9 +57,14 @@ fun GatoCocinero(modifier: Modifier = Modifier, conFrases: Boolean = true) {
             }
         }
         if (conFrases) {
+            val (paso, frases) = pasoDe(etapa)
             Text(
-                FRASES[frase], style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                frases[frase % frases.size], style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                "Paso $paso de ${PASOS.size}" + if (paso < PASOS.size) " · quedan ${PASOS.size - paso}" else "",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -69,15 +74,33 @@ private const val N = 12
 private const val ANCHO = 44
 private const val ALTO = 42
 
-private val FRASES = listOf(
-    "El chef está viendo el vídeo…",
-    "Apuntando las cantidades…",
-    "Probando la salsa…",
-    "Quitando las muletillas del creador…",
-    "Removiendo sin parar…",
-    "Afilando los bigotes…",
-    "Buscando la cuchara buena…",
+/** Los pasos de la importación contados como una receta: frases que van cambiando en cada uno. */
+private val PASOS = listOf(
+    listOf("Encendiendo los fogones…", "Atándose el delantal…", "Lavándose las patitas…"),
+    listOf("Leyendo el recetario del autor…", "Buscando la libreta de recetas…", "Mirando qué ha escrito el chef…"),
+    listOf("Haciendo la compra…", "Trayendo los ingredientes…", "Eligiendo los tomates más rojos…"),
+    listOf("Echando los ingredientes a la olla…", "Picando la cebolla (sin llorar)…"),
+    listOf(
+        "Cocinando a fuego lento…", "Probando la salsa…", "Removiendo sin parar…", "Apuntando las cantidades…",
+        "Quitando las muletillas del creador…", "Afilando los bigotes…",
+    ),
+    listOf("Emplatando…", "Poniendo la guinda…"),
 )
+
+/** En qué paso va según la etapa que enseña el importador (por palabras clave). */
+private fun pasoDe(etapa: String): Pair<Int, List<String>> {
+    val e = etapa.lowercase()
+    val i = when {
+        "emplatando" in e -> 5
+        "subiendo" in e -> 3
+        "descargando" in e || "preparando" in e || "copiando" in e -> 2
+        "comentarios" in e || "enlaces" in e || "en la web" in e -> 1
+        "viendo" in e || "mirando la imagen" in e || "transcribiendo" in e || "escuchando" in e ||
+            "ia está" in e || "texto que sale" in e || "en internet" in e -> 4
+        else -> 0
+    }
+    return (i + 1) to PASOS[i]
+}
 
 internal val GORRO = listOf(
     "....KKKK..KKKK....",

@@ -609,6 +609,7 @@ object Importador {
         fotoLocal: File? = null, textoDescripcion: String = "", textoSubtitulos: String = "", textoAudio: String = "",
         textoComentarios: String = "", textoPantalla: String = "", webReceta: String = "",
     ): Receta {
+        etapa("Emplatando la receta…")
         val id = existente?.id ?: UUID.randomUUID().toString()
         val destinoFoto = File(Almacen.carpetaFotos, "$id.jpg")
         val foto = when {

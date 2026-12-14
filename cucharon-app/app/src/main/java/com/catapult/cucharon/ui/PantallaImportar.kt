@@ -149,7 +149,7 @@ fun PantallaImportar() {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (estado.activa) {
-                            GatoCocinero(Modifier.fillMaxWidth())
+                            GatoCocinero(Modifier.fillMaxWidth(), etapa = estado.etapa)
                             Text(estado.actual, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(verticalAlignment = Alignment.CenterVertically) {
