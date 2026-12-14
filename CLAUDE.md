@@ -197,6 +197,6 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   internet (DuckDuckGo). Traduce al español con ML Kit. Cola de importaciones, texto pegado. **Recetario con
   categorías** (de serie + propias, asignación automática). Extractor por reglas en `extraer/Extractor.kt` con
   pruebas JVM. «Copiar para Claude» usa su suscripción a mano (no la API). Detalles en su README.
-  **Sin probar en el móvil ni compilado aún** (2026-12-14).
+  **Compila** (build 3, pruebas del extractor en verde) pero **sin probar en el móvil** (2026-12-14).
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.
