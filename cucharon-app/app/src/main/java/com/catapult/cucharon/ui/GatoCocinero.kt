@@ -1,0 +1,219 @@
+package com.catapult.cucharon.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.abs
+
+/**
+ * Gato cocinero en pixel art (dibujo original) removiendo una olla, para mientras se saca la receta.
+ * Se dibuja píxel a píxel: 12 fotogramas calculados una vez (cuchara girando, parpadeo, burbujas,
+ * vapor y fuego).
+ */
+@Composable
+fun GatoCocinero(modifier: Modifier = Modifier, conFrases: Boolean = true) {
+    val fotogramas = remember { List(N) { fotograma(it) } }
+    var t by remember { mutableIntStateOf(0) }
+    var frase by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        var i = 0
+        while (true) {
+            delay(110)
+            t = (t + 1) % N
+            if (++i % 30 == 0) frase = (frase + 1) % FRASES.size
+        }
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Canvas(Modifier.size((ANCHO * 4).dp, (ALTO * 4).dp)) {
+            val lado = minOf(size.width / ANCHO, size.height / ALTO).toInt().coerceAtLeast(1).toFloat()
+            val x0 = (size.width - lado * ANCHO) / 2
+            val y0 = (size.height - lado * ALTO) / 2
+            for ((pos, c) in fotogramas[t]) {
+                val x = pos % ANCHO
+                val y = pos / ANCHO
+                drawRect(PALETA.getValue(c), Offset(x0 + x * lado, y0 + y * lado), Size(lado, lado))
+            }
+        }
+        if (conFrases) {
+            Text(
+                FRASES[frase], style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private const val N = 12
+private const val ANCHO = 44
+private const val ALTO = 42
+
+private val FRASES = listOf(
+    "El chef está viendo el vídeo…",
+    "Apuntando las cantidades…",
+    "Probando la salsa…",
+    "Quitando las muletillas del creador…",
+    "Removiendo sin parar…",
+    "Afilando los bigotes…",
+    "Buscando la cuchara buena…",
+)
+
+private val PALETA = mapOf(
+    'K' to Color(0xFF281E1C), 'O' to Color(0xFFF08A24), 'o' to Color(0xFFC4621A), 'W' to Color(0xFFFFF6E8),
+    'P' to Color(0xFFF496A0), 'E' to Color(0xFF1E1E28), 'H' to Color(0xFFFFFFFF), 'h' to Color(0xFFD6D6E2),
+    'G' to Color(0xFF545C6E), 'g' to Color(0xFF8C96AA), 'd' to Color(0xFF383E4C), 'R' to Color(0xFFD6482C),
+    'r' to Color(0xFFF07846), 'B' to Color(0xFFA06434), 'b' to Color(0xFF6E4222), 'Y' to Color(0xFFFFD640),
+    'F' to Color(0xFFFF8020), 'S' to Color(0xFFEBEBF0), 'N' to Color(0xFFFAFAFA),
+)
+
+private val GORRO = listOf(
+    "....KKKK..KKKK....",
+    "...KHHHHKKHHHHK...",
+    "..KHHHHHHHHHHHhK..",
+    "..KHHHHHHHHHHHhK..",
+    "..KHHHHHHHHHHhhK..",
+    "...KHHHHHHHHhhK...",
+    "....KHHHHHHHhK....",
+    "....KhhhhhhhhK....",
+    "....KKKKKKKKKK....",
+)
+
+private val CABEZA = listOf(
+    "..KK............KK..",
+    ".KOPK..........KPOK.",
+    ".KOOOKKKKKKKKKKOOOK.",
+    "KOOOOOOOOOOOOOOOOOOK",
+    "KOoOOOOOOOOOOOOOOoOK",
+    "KOOOOEEOOOOOOEEOOOOK",
+    "KOOOOENOOOOOOENOOOOK",
+    "KOWWOEEOOOOOOEEOWWOK",
+    "KOWWWOOOOPPOOOOWWWOK",
+    "KOOWWWOOKOOKOOWWWOOK",
+    ".KOOWWWOOKKOOWWWOOK.",
+    "..KKOOOOOOOOOOOOKK..",
+    "....KKKKKKKKKKKK....",
+)
+
+private val OJOS_CERRADOS = listOf(
+    5 to "KOOOOOOOOOOOOOOOOOOK",
+    6 to "KOOOOKKOOOOOOKKOOOOK",
+    7 to "KOWWOOOOOOOOOOOOWWOK",
+)
+
+private val CUERPO = listOf(
+    "...KKOOOOOOOOOOKK...",
+    "..KOOOOKSSSSKOOOOK..",
+    ".KOOOOKSSSSSSKOOOOK.",
+    ".KOoOOKSSSSSSKOOoOK.",
+    ".KOOOOKSSSSSSKOOOOK.",
+)
+
+private val OLLA = listOf(
+    "..KKKKKKKKKKKKKKKKKKKKKK..",
+    ".KggggggggggggggggggggggK.",
+    "KKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "KdKGGgGGGGGGGGGGGGGGGGKdK.",
+    "KdKGgGGGGGGGGGGGGGGGGGKdK.",
+    ".KKGgGGGGGGGGGGGGGGGGGKK..",
+    "..KGGGGGGGGGGGGGGGGGGGK...",
+    "..KGGGGGGGGGGGGGGGGGGdK...",
+    "..KdGGGGGGGGGGGGGGGGddK...",
+    "...KddddddddddddddddK.....",
+    "....KKKKKKKKKKKKKKKK......",
+)
+
+private val PATITA = listOf(".KKK.", "KOOOK", "KWOWK", ".KKK.")
+
+/** Un fotograma: posición (y·ANCHO + x) → color. Se pinta en orden, lo último encima. */
+private fun fotograma(t: Int): Map<Int, Char> {
+    val img = LinkedHashMap<Int, Char>()
+    fun pon(x: Int, y: Int, c: Char) { if (x in 0 until ANCHO && y in 0 until ALTO) img[y * ANCHO + x] = c }
+    fun pegar(sprite: List<String>, x0: Int, y0: Int) =
+        sprite.forEachIndexed { y, fila -> fila.forEachIndexed { x, c -> if (c != '.') pon(x0 + x, y0 + y, c) } }
+    fun linea(x0: Int, y0: Int, x1: Int, y1: Int, c: Char, grosor: Int = 1) {
+        val n = max(max(abs(x1 - x0), abs(y1 - y0)), 1)
+        for (i in 0..n) {
+            val x = (x0 + (x1 - x0) * i / n.toDouble()).roundToInt()
+            val y = (y0 + (y1 - y0) * i / n.toDouble()).roundToInt()
+            for (dx in 0 until grosor) pon(x + dx, y, c)
+        }
+    }
+    fun trazo(x0: Int, y0: Int, x1: Int, y1: Int, c: Char, radio: Int) {
+        val n = max(max(abs(x1 - x0), abs(y1 - y0)), 1)
+        for (i in 0..n) {
+            val x = (x0 + (x1 - x0) * i / n.toDouble()).roundToInt()
+            val y = (y0 + (y1 - y0) * i / n.toDouble()).roundToInt()
+            for (dx in -2..2) for (dy in -2..2) if (dx * dx + dy * dy <= radio * radio) pon(x + dx, y + dy, c)
+        }
+    }
+
+    val a = 2 * PI * t / N
+    val cx = 10
+    pegar(CUERPO, cx, 24)
+    pegar(CABEZA, cx, 11)
+    pegar(GORRO, cx + 1, 3)
+    if (t == N - 3) OJOS_CERRADOS.forEach { (fila, texto) -> pegar(listOf(texto), cx, 11 + fila) }
+
+    // Cuchara: la punta remueve en círculo dentro de la olla; el mango asoma por la derecha.
+    val px = 20 + (6 * cos(a)).roundToInt()
+    val py = 30 + sin(a).roundToInt()
+    val topeX = 35 + (1.5 * cos(a)).roundToInt()
+    val topeY = 15 + (0.8 * sin(a)).roundToInt()
+    linea(px, py, topeX, topeY, 'b', 2)
+    linea(px, py, topeX, topeY, 'B', 1)
+    // Brazo desde el hombro hasta la patita, que agarra el mango a 2/3.
+    val mx = (px + (topeX - px) * 0.62).roundToInt()
+    val my = (py + (topeY - py) * 0.62).roundToInt()
+    trazo(cx + 17, 26, mx, my, 'K', 2)
+    trazo(cx + 17, 26, mx, my, 'O', 1)
+    pegar(PATITA, mx - 2, my - 2)
+
+    // Olla y sopa.
+    val oy = 29
+    pegar(OLLA, 7, oy)
+    for (x in 9 until 31) pon(x, oy + 1, if ((x + t) % 5 != 0) 'R' else 'r')
+    // Burbujas.
+    listOf(12 to 0, 19 to 3, 26 to 6).forEach { (bx, fase) ->
+        val k = (t + fase) % 8
+        if (k < 3) { pon(bx, oy, 'r'); if (k == 1) pon(bx, oy - 1, 'r') }
+    }
+    // Vapor que sube ondulando.
+    listOf(9 to 0, 30 to 5, 14 to 10).forEachIndexed { i, (sx, fase) ->
+        val k = (t * 2 + fase * 3) % 16
+        val y = oy - 2 - k
+        if (y >= 1 && k < 12) {
+            val x = sx + (1.5 * sin((k + i) / 2.5)).roundToInt()
+            listOf(0 to 0, 1 to 0, 0 to -1).forEach { (dx, dy) ->
+                val pos = (y + dy) * ANCHO + x + dx
+                if (pos !in img && x + dx in 0 until ANCHO && y + dy in 0 until ALTO) img[pos] = 'S'
+            }
+        }
+    }
+    // Fuego.
+    (10 until 30 step 3).forEachIndexed { i, x ->
+        pon(x, oy + 11, 'F'); pon(x + 1, oy + 11, 'F')
+        pon(x, oy + 12, 'Y'); pon(x + 1, oy + 12, 'F')
+        if ((t + i * 2) % 3 == 0) pon(x, oy + 10, 'Y')
+    }
+    return img
+}

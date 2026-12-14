@@ -137,9 +137,9 @@ fun PantallaImportar() {
                 }
             }
             Text(
-                "Se mira la web de la receta si el autor la enlaza, la descripción, los comentarios fijados o del autor, " +
-                    "los subtítulos y la portada; si aún falta, el texto que sale en el vídeo, lo que se dice y, por último, " +
-                    "la misma receta en internet. Lo que no está en español se traduce. Todo gratis. " +
+                "Con una clave de IA gratis (Ajustes › IA gratis), Gemini ve el vídeo y saca la receta con sus " +
+                    "cantidades; si se acaba su cupo, lo intentan las demás IAs y, si ninguna puede, el método sin IA. " +
+                    "Si el autor enlaza la receta en su web, se saca de ahí, exacta. " +
                     "Puedes compartir varios vídeos seguidos: se ponen en cola.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -149,6 +149,7 @@ fun PantallaImportar() {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (estado.activa) {
+                            GatoCocinero(Modifier.fillMaxWidth())
                             Text(estado.actual, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(verticalAlignment = Alignment.CenterVertically) {
