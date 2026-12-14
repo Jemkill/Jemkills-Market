@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La olla pixel art de Chup Chup ocupa todo el icono (fondo); se genera con icono/generar.py. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_imagen" />
+    <foreground android:drawable="@android:color/transparent" />
+</adaptive-icon>

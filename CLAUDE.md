@@ -186,5 +186,17 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   Hecha desde cero tras revisar **PixelMusic** (APK de terceros que se cerraba): Media3 lleva el servicio en
   primer plano, el gestor de errores nunca se traga fallos, y Ajustes › «Informe de cierres» enseña
   `ApplicationExitInfo`. No reproduce audio de Spotify ni de YouTube. Detalles en su README. **Sin probar en el móvil.**
+- `cucharon-app/` → app **Chup Chup** (antes Cucharón; carpeta y paquete `com.catapult.cucharon` sin cambiar,
+  workflow `cucharon-apk.yml`, release «Chup Chup (build N)», `chupchup-N.apk`, solo `arm64-v8a`; icono: olla pixel
+  art elegida por el usuario, regenerar con `icono/generar.py`): recetario que saca la receta de vídeos de TikTok,
+  YouTube, Instagram… compartiéndolos con la app (el usuario quería algo como Organizeat que entienda
+  español). El usuario la quiere **solo gratis** (sin API de pago) y **lo más potente posible**, con todas las
+  fuentes: web enlazada (JSON-LD, también desde comentarios del autor), descripción, comentarios del autor,
+  subtítulos, OCR de la portada (todo con yt-dlp/youtubedl-android); texto en pantalla (OCR de ML Kit) y audio
+  (voz de Google del móvil, si no Vosk) solo si falta la receta; y como último recurso la misma receta en
+  internet (DuckDuckGo). Traduce al español con ML Kit. Cola de importaciones, texto pegado. **Recetario con
+  categorías** (de serie + propias, asignación automática). Extractor por reglas en `extraer/Extractor.kt` con
+  pruebas JVM. «Copiar para Claude» usa su suscripción a mano (no la API). Detalles en su README.
+  **Sin probar en el móvil ni compilado aún** (2026-12-14).
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.
