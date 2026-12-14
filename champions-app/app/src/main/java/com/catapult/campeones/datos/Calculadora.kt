@@ -31,6 +31,8 @@ data class Luchador(
     val psPorcentaje: Int = 100,
     /** El objeto es una megapiedra (Desarme no la quita ni gana potencia). */
     val megaPiedra: Boolean = false,
+    /** Peso en kg; null si no se sabe. */
+    val peso: Double? = null,
 ) {
     val psMax get() = stats[Stat.PS]
     val psActual get() = max(1, (psMax * psPorcentaje / 100.0).toInt())
@@ -52,14 +54,14 @@ data class Lado(
 data class Campo(val dobles: Boolean = true, val clima: Clima = Clima.NINGUNO, val terreno: Terreno = Terreno.NINGUNO)
 
 data class Resultado(
-    /** Daño total de cada una de las 16 tiradas (de la más baja a la más alta), con todos los golpes. */
+    /** Daño de cada una de las 16 tiradas (de la más baja a la más alta). En los de varios golpes, de UN golpe. */
     val tiradas: List<Int>,
     val golpes: Int,
     val tipo: String,
     val eficacia: Double,
     val psMax: Int,
     val psActual: Int,
-    /** Probabilidad de debilitar en 1, 2, 3 y 4 usos (0..1). */
+    /** Probabilidad de debilitar en 1, 2, 3 y 4 golpes (0..1). */
     val ko: List<Double>,
     val notas: List<String>,
 ) {
@@ -93,41 +95,7 @@ object Calculadora {
         "Pixilate" to "fairy", "Refrigerate" to "ice", "Aerilate" to "flying", "Galvanize" to "electric", "Dragonize" to "dragon",
     )
 
-    /** Golpes de los movimientos de varios golpes: fijo, o de 2 a 5 (se cuentan 3 salvo con Encadenado, 5). */
-    private val golpesFijos = mapOf(
-        "Double Kick" to 2, "Dual Wingbeat" to 2, "Dual Chop" to 2, "Double Hit" to 2, "Dragon Darts" to 2, "Bonemerang" to 2,
-        "Twin Beam" to 2, "Tachyon Cutter" to 2, "Double Iron Bash" to 2, "Gear Grind" to 2, "Surging Strikes" to 3,
-        "Triple Dive" to 3, "Triple Axel" to 3, "Population Bomb" to 10,
-    )
-    private val golpesVariables = setOf(
-        "Bullet Seed", "Icicle Spear", "Rock Blast", "Scale Shot", "Pin Missile", "Tail Slap", "Arm Thrust",
-        "Water Shuriken", "Bone Rush", "Fury Attack", "Double Slap", "Comet Punch", "Spike Cannon", "Barrage", "Fury Swipes",
-    )
     private val siempreCritico = setOf("Surging Strikes", "Wicked Blow", "Flower Trick", "Frost Breath", "Storm Throw")
-
-    private val punetazos = setOf(
-        "Bullet Punch", "Comet Punch", "Dizzy Punch", "Double Iron Bash", "Drain Punch", "Dynamic Punch", "Fire Punch",
-        "Focus Punch", "Hammer Arm", "Headlong Rush", "Ice Hammer", "Ice Punch", "Jet Punch", "Mach Punch", "Mega Punch",
-        "Meteor Mash", "Power-Up Punch", "Rage Fist", "Shadow Punch", "Sky Uppercut", "Surging Strikes", "Thunder Punch", "Wicked Blow",
-    )
-    private val mordiscos = setOf(
-        "Bite", "Crunch", "Fire Fang", "Fishious Rend", "Hyper Fang", "Ice Fang", "Jaw Lock", "Poison Fang",
-        "Psychic Fangs", "Thunder Fang",
-    )
-    private val pulsos = setOf("Aura Sphere", "Dark Pulse", "Dragon Pulse", "Heal Pulse", "Origin Pulse", "Terrain Pulse", "Water Pulse")
-    private val cortes = setOf(
-        "Aerial Ace", "Air Cutter", "Air Slash", "Aqua Cutter", "Behemoth Blade", "Bitter Blade", "Ceaseless Edge",
-        "Cross Poison", "Cut", "Fury Cutter", "Kowtow Cleave", "Leaf Blade", "Night Slash", "Population Bomb", "Psyblade",
-        "Psycho Cut", "Razor Leaf", "Razor Shell", "Sacred Sword", "Slash", "Solar Blade", "Stone Axe", "Tachyon Cutter", "X-Scissor",
-    )
-    private val retroceso = setOf(
-        "Brave Bird", "Double-Edge", "Flare Blitz", "Head Charge", "Head Smash", "High Jump Kick", "Jump Kick", "Light of Ruin",
-        "Submission", "Take Down", "Volt Tackle", "Wave Crash", "Wild Charge", "Wood Hammer",
-    )
-    private val sonidos = setOf(
-        "Boomburst", "Bug Buzz", "Chatter", "Clanging Scales", "Disarming Voice", "Echoed Voice", "Hyper Voice",
-        "Overdrive", "Round", "Snarl", "Sparkling Aria", "Uproar", "Alluring Voice", "Psychic Noise",
-    )
 
     fun pokeRound(n: Double): Int = if (n - floor(n) > 0.5) ceil(n).toInt() else floor(n).toInt()
 
@@ -135,6 +103,54 @@ object Calculadora {
 
     private fun conSubida(valor: Int, s: Int): Int =
         if (s >= 0) floor(valor * (2 + s) / 2.0).toInt() else floor(valor * 2 / (2.0 - s)).toInt()
+
+    /** Velocidad efectiva (con cambios y parálisis), para Bola Voltio y Giro Bola. */
+    private fun velocidad(p: Luchador): Int {
+        var v = conSubida(p.stats[Stat.VEL], p.subidas[Stat.VEL])
+        if (p.lleva("Choice Scarf")) v = floor(v * 1.5).toInt()
+        if (p.estado == Estado.PARALIZADO && !p.tiene("Quick Feet")) v /= 2
+        return max(1, v)
+    }
+
+    private fun pesoDe(p: Luchador): Double? = p.peso?.let {
+        when {
+            p.tiene("Heavy Metal") -> it * 2
+            p.tiene("Light Metal") -> it / 2
+            p.lleva("Float Stone") -> it / 2
+            else -> it
+        }
+    }
+
+    /** Potencia de los movimientos que no la tienen fija; null si depende de algo que no se sabe. */
+    private fun potenciaVariable(nombreMov: String, a: Luchador, d: Luchador): Int? = when (nombreMov) {
+        "Low Kick", "Grass Knot" -> pesoDe(d)?.let { w ->
+            when { w < 10 -> 20; w < 25 -> 40; w < 50 -> 60; w < 100 -> 80; w < 200 -> 100; else -> 120 }
+        }
+        "Heavy Slam", "Heat Crash" -> {
+            val wa = pesoDe(a); val wd = pesoDe(d)
+            if (wa == null || wd == null) null else {
+                val r = wa / wd
+                when { r >= 5 -> 120; r >= 4 -> 100; r >= 3 -> 80; r >= 2 -> 60; else -> 40 }
+            }
+        }
+        "Gyro Ball" -> minOf(150, 25 * velocidad(d) / velocidad(a) + 1)
+        "Electro Ball" -> when (velocidad(a) / velocidad(d)) { 0 -> 40; 1 -> 60; 2 -> 80; 3 -> 120; else -> 150 }
+        "Flail", "Reversal" -> {
+            val x = 48 * a.psActual / a.psMax
+            when { x <= 1 -> 200; x <= 4 -> 150; x <= 9 -> 100; x <= 16 -> 80; x <= 32 -> 40; else -> 20 }
+        }
+        "Hard Press" -> max(1, 100 * d.psActual / d.psMax)
+        "Return" -> 102
+        "Frustration" -> 102
+        else -> null
+    }
+
+    /** Movimientos de daño fijo: Movimiento Sísmico y Tinieblas (el nivel), Superdiente (la mitad de los PS). */
+    private fun danoFijo(nombreMov: String, d: Luchador): Int? = when (nombreMov) {
+        "Seismic Toss", "Night Shade" -> NIVEL
+        "Super Fang", "Ruination" -> max(1, d.psActual / 2)
+        else -> null
+    }
 
     fun enTierra(p: Luchador) = !p.esTipo("flying") && !p.tiene("Levitate") && !p.lleva("Air Balloon")
 
@@ -155,7 +171,16 @@ object Calculadora {
 
         // ---- Tipo del movimiento ----
         var tipo = mov.tipo
-        var potencia = mov.potencia ?: return null
+        danoFijo(nombreMov, d)?.let { fijo ->
+            // Solo cuentan las inmunidades (un Fantasma no recibe Movimiento Sísmico…).
+            val e = eficacia(a, d, mov.tipo, nombreMov, notas)
+            val dano = if (e == 0.0) 0 else fijo
+            notas += if (e == 0.0) "No le afecta" else "Daño fijo"
+            val ko = (1..4).map { n -> if (dano > 0 && dano * n >= d.psActual) 1.0 else 0.0 }
+            return Resultado(List(16) { dano }, 1, mov.tipo, e, d.psMax, d.psActual, ko, notas)
+        }
+        var potencia = mov.potencia ?: potenciaVariable(nombreMov, a, d) ?: return null
+        if (mov.potencia == null) notas += "Potencia $potencia"
         val chainPotencia = mutableListOf<Int>()
         var cambioTipoHabilidad = false
         when (nombreMov) {
@@ -197,12 +222,18 @@ object Calculadora {
         // ---- Modificadores de potencia ----
         if (a.tiene("Technician") && potencia <= 60) chainPotencia += 6144
         if (cambioTipoHabilidad) chainPotencia += 4915
-        if (a.tiene("Iron Fist") && nombreMov in punetazos) chainPotencia += 4915
-        if (a.tiene("Strong Jaw") && nombreMov in mordiscos) chainPotencia += 6144
-        if (a.tiene("Mega Launcher") && nombreMov in pulsos) chainPotencia += 6144
-        if (a.tiene("Sharpness") && nombreMov in cortes) chainPotencia += 6144
-        if (a.tiene("Reckless") && nombreMov in retroceso) chainPotencia += 4915
-        if (a.tiene("Punk Rock") && nombreMov in sonidos) chainPotencia += 5325
+        val b = mov.banderas
+        // Guante Puño quita el contacto a los puñetazos.
+        val contacto = mov.contacto && !(a.lleva("Punching Glove") && "punch" in b) && !a.lleva("Protective Pads")
+        if (a.tiene("Iron Fist") && "punch" in b) chainPotencia += 4915
+        if (a.lleva("Punching Glove") && "punch" in b) chainPotencia += 4506
+        if (a.tiene("Strong Jaw") && "bite" in b) chainPotencia += 6144
+        if (a.tiene("Mega Launcher") && "pulse" in b) chainPotencia += 6144
+        if (a.tiene("Sharpness") && "slicing" in b) chainPotencia += 6144
+        if (a.tiene("Reckless") && mov.retroceso) chainPotencia += 4915
+        if (a.tiene("Punk Rock") && "sound" in b) chainPotencia += 5325
+        if (a.tiene("Tough Claws") && contacto) chainPotencia += 5325
+        if (a.tiene("Sheer Force") && mov.secundario) chainPotencia += 5325
         if (a.tiene("Sand Force") && clima == Clima.ARENA && tipo in setOf("rock", "ground", "steel")) chainPotencia += 5325
         if (a.tiene("Steely Spirit") && tipo == "steel") chainPotencia += 6144
         if (a.tiene("Toxic Boost") && a.estado == Estado.ENVENENADO && mov.categoria == "physical") chainPotencia += 6144
@@ -314,7 +345,9 @@ object Calculadora {
         }
         if (d.tiene("Multiscale") && d.psPorcentaje >= 100) chainFinal += 2048
         if (d.tiene("Fluffy") && tipo == "fire") chainFinal += 8192
-        if (d.tiene("Punk Rock") && nombreMov in sonidos) chainFinal += 2048
+        if (d.tiene("Fluffy") && contacto) chainFinal += 2048
+        if (d.tiene("Punk Rock") && "sound" in b) chainFinal += 2048
+        if (d.tiene("Ice Scales") && !fisico) chainFinal += 2048
         if ((d.tiene("Filter") || d.tiene("Solid Rock")) && eficacia > 1) chainFinal += 3072
         if (ladoD.amigaGuardia) chainFinal += 3072
         if (a.tiene("Sniper") && esCritico) chainFinal += 6144
@@ -336,19 +369,19 @@ object Calculadora {
             max(1, pokeRound(max(1, dano) * modFinal / 4096.0))
         }
 
-        // ---- Varios golpes ----
-        val golpes = when {
-            nombreMov in golpesFijos -> golpesFijos.getValue(nombreMov)
-            nombreMov in golpesVariables -> if (a.tiene("Skill Link")) 5 else 3
-            else -> 1
+        // ---- Varios golpes: el daño es el de UN golpe; la suma la hace quien usa la calculadora ----
+        mov.golpes?.let { g ->
+            notas += when {
+                g.first != g.last && a.tiene("Skill Link") -> "Golpea 5 veces (Encadenado): daño de un golpe"
+                g.first != g.last -> "Golpea de ${g.first} a ${g.last} veces: daño de un golpe"
+                nombreMov == "Triple Axel" -> "Golpea 3 veces con potencia 20, 40 y 60: daño del primero"
+                else -> "Golpea ${g.first} veces: daño de un golpe"
+            }
         }
-        if (nombreMov in golpesVariables && !a.tiene("Skill Link")) notas += "Golpea de 2 a 5 veces: se cuentan 3"
-        if (golpes > 1) notas += "$golpes golpes"
-        val distribucionUso = repetir(porGolpe.groupingBy { it }.eachCount().mapValues { it.value / 16.0 }, golpes)
-        val tiradas = if (golpes == 1) porGolpe else porGolpe.map { it * golpes }
-
-        val ko = (1..4).map { n -> probabilidadKo(repetir(distribucionUso, n), d.psActual) }
-        return Resultado(tiradas, golpes, tipo, eficacia, d.psMax, d.psActual, ko, notas)
+        if (contacto) notas += "Contacto"
+        val distribucion = porGolpe.groupingBy { it }.eachCount().mapValues { it.value / 16.0 }
+        val ko = (1..4).map { n -> probabilidadKo(repetir(distribucion, n), d.psActual) }
+        return Resultado(porGolpe, mov.golpes?.last ?: 1, tipo, eficacia, d.psMax, d.psActual, ko, notas)
     }
 
     private fun eficacia(a: Luchador, d: Luchador, tipo: String, nombreMov: String, notas: MutableList<String>): Double {
@@ -394,9 +427,9 @@ object Calculadora {
     fun textoKo(r: Resultado): String {
         if (r.maximo == 0) return "No le hace daño"
         val n = r.ko.indexOfFirst { it > 0 }
-        if (n < 0) return "Más de 4 usos para debilitarlo"
+        if (n < 0) return "Más de 4 golpes para debilitarlo"
         val p = r.ko[n]
-        val usos = when (n) { 0 -> "de un golpe (OHKO)"; 1 -> "en 2 usos (2HKO)"; 2 -> "en 3 usos (3HKO)"; else -> "en 4 usos (4HKO)" }
+        val usos = when (n) { 0 -> "de un golpe (OHKO)"; 1 -> "en 2 golpes (2HKO)"; 2 -> "en 3 golpes (3HKO)"; else -> "en 4 golpes (4HKO)" }
         return if (p >= 0.9999) "KO seguro $usos" else "%.1f %% de KO %s".format(p * 100, usos).replace('.', ',')
     }
 }

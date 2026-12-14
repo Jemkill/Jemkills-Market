@@ -128,6 +128,7 @@ fun luchador(l: LadoCalc, d: Datos): Luchador? {
         estado = l.estado,
         psPorcentaje = l.ps,
         megaPiedra = d.objeto(m.objeto)?.megaPiedra == true,
+        peso = mega?.peso ?: p.peso,
     )
 }
 
@@ -188,7 +189,8 @@ fun PantallaCalculadora(est: EstadoCalc, nav: Navegador, modifier: Modifier = Mo
             item {
                 TextoSecundario(
                     "Calcula con la fórmula de la 9.ª generación (la de Showdown). Tiene en cuenta objetos, habilidades, " +
-                        "clima, campos, pantallas y cambios de stats habituales; los movimientos que dependen del peso no se calculan.",
+                        "clima, campos, pantallas, cambios de stats, el contacto y el peso. En los movimientos de varios golpes " +
+                        "sale el daño de un solo golpe.",
                 )
             }
         }
@@ -269,7 +271,7 @@ private fun FilaResultado(mv: String, categoria: String, r: Resultado?) {
         }
         when {
             categoria == "status" -> TextoSecundario("Movimiento de estado: no hace daño")
-            r == null -> TextoSecundario("Su potencia depende de algo que la app no sabe (el peso…)")
+            r == null -> TextoSecundario("Su daño depende de algo que la app no sabe (lo que recibió antes, la amistad…)")
             else -> {
                 val pMin = r.porcentaje(r.minimo)
                 val pMax = r.porcentaje(r.maximo)

@@ -40,6 +40,8 @@ data class Forma(
     val stats: Seis,
     val habilidades: List<Habilidad>,
     val mega: Boolean,
+    /** Peso en kg (para Patada Baja, Hierba Lazo, Cuerpo Pesado…); null si no se sabe. */
+    val peso: Double? = null,
 )
 
 data class Pokemon(
@@ -55,6 +57,8 @@ data class Pokemon(
     val formas: List<Forma>,
     /** Nombre en Showdown si no coincide con el de la web (Raichu-Alola, Rotom-Wash…). */
     val nombreShowdown: String?,
+    /** Peso en kg; null si no se sabe. */
+    val peso: Double? = null,
 ) {
     val megas get() = formas.filter { it.mega }
     val tieneMega get() = megas.isNotEmpty()
@@ -71,7 +75,16 @@ data class Movimiento(
     val prioridad: Int,
     val objetivo: String?,
     val descripcion: String,
-)
+    /** contact, punch, bite, pulse, slicing, sound, bullet, wind (de Showdown). */
+    val banderas: Set<String> = emptySet(),
+    /** Golpes mínimo y máximo si golpea varias veces. */
+    val golpes: IntRange? = null,
+    val retroceso: Boolean = false,
+    /** Tiene efecto secundario (lo que potencia Potencia Bruta). */
+    val secundario: Boolean = false,
+) {
+    val contacto get() = "contact" in banderas
+}
 
 data class Objeto(val nombre: String, val descripcion: String, val megaPiedra: Boolean, val megaDe: String?)
 
@@ -211,6 +224,7 @@ class Datos(
                     movimientos = cadenas(p.optJSONArray("moves")),
                     generacion = p.optInt("gen"),
                     nombreShowdown = texto(p, "showdown"),
+                    peso = p.optDouble("weight").takeIf { !it.isNaN() },
                     formas = (0 until fs.length()).map { j ->
                         val f = fs.getJSONObject(j)
                         Forma(
@@ -220,6 +234,7 @@ class Datos(
                             stats = Seis.de(f.getJSONObject("stats")),
                             habilidades = habilidades(f.optJSONArray("abilities")),
                             mega = f.optBoolean("mega"),
+                            peso = f.optDouble("weight").takeIf { !it.isNaN() },
                         )
                     },
                 )
@@ -238,6 +253,10 @@ class Datos(
                     prioridad = m.optInt("prio"),
                     objetivo = texto(m, "target"),
                     descripcion = m.optString("desc"),
+                    banderas = cadenas(m.optJSONArray("flags")).toSet(),
+                    golpes = m.optJSONArray("hits")?.let { h -> h.getInt(0)..h.getInt(1) },
+                    retroceso = m.optBoolean("recoil"),
+                    secundario = m.optBoolean("secondary"),
                 )
             }
 

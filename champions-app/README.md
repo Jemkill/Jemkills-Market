@@ -40,8 +40,12 @@ estilo que P\*\*\* TUS y Mi dieta: barra de título grande con el icono de la pa
   campos; por Pokémon: megaevolución, estado, PS actuales, cambios de stats, Reflejo, Pantalla Luz, Velo Aurora,
   Compiescolta, Mano Amiga y crítico. La fórmula (`datos/Calculadora.kt`) es la de la 9.ª generación del
   calculador de Showdown, a nivel 50; incluye los objetos y habilidades que cambian el daño y los movimientos
-  especiales más usados (Juego Sucio, Plancha Corporal, Psicocarga, Meteorobola, Desarme…). Los movimientos
-  que dependen del peso no se calculan, y los de 2 a 5 golpes cuentan 3. Comprobada con el ejemplo de
+  especiales más usados (Juego Sucio, Plancha Corporal, Psicocarga, Meteorobola, Desarme…), los que dependen
+  del peso (Patada Baja, Hierba Lazo, Cuerpo Pesado…), de la velocidad o de los PS, y los de daño fijo. El
+  contacto, los puñetazos, mordiscos, cortes y sonidos cuentan para Garra Dura, Peluche, Puño Férreo, Cortante…
+  En los movimientos de varios golpes sale el daño de **un solo golpe** (así lo quiere el usuario). El peso y
+  esas «banderas» de los movimientos no vienen de championslab: los añade `scripts/enriquecer_datos.py` con los
+  datos públicos de Showdown (lo llama `extraer_datos.py` al final). Comprobada con el ejemplo de
   vgcmulticalc (Rayo Solar de Charizard contra Dragonite con Multiescamas: 7–9).
 
 ## Actualizar a una regulación nueva (cada ~3 meses)

@@ -541,6 +541,15 @@ def main():
         except Exception:  # noqa: BLE001
             pass
 
+    # Peso de los Pokémon y banderas de los movimientos (contacto…) para la calculadora de daño.
+    try:
+        from enriquecer_datos import enriquecer
+        sin_peso, sin_mov = enriquecer(datos)
+        if sin_peso or sin_mov:
+            print(f"Aviso: sin peso {sin_peso}, movimientos sin datos {sin_mov}")
+    except Exception as e:  # noqa: BLE001
+        print(f"Aviso: no se pudo añadir el peso y el contacto ({e}); la calculadora los dará por desconocidos.")
+
     # Si no cambia nada más que la fecha, se deja la fecha de antes para no crear cambios vacíos.
     def sin_fecha(d):
         return {**d, "meta": {**d.get("meta", {}), "actualizado": None}}
