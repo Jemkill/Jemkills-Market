@@ -324,7 +324,7 @@ object Extractor {
             val inicioNombre = j
             while (j < p.size && nombre.size < 3) {
                 val w = p[j]
-                if (w in paradas || w in unidades || Texto.esPalabraNumero(w) || w.toDoubleOrNull() != null) break
+                if (w in paradas || w in conectores || w in unidades || Texto.esPalabraNumero(w) || w.toDoubleOrNull() != null) break
                 if (w == "de") {
                     val sig = p.getOrNull(j + 1)
                     if (nombre.isNotEmpty() && sig != null && sig !in paradas && !Texto.esPalabraNumero(sig)) {

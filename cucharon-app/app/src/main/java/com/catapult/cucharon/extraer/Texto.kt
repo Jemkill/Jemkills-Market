@@ -48,7 +48,7 @@ object Texto {
         put("un", 1); put("una", 1); put("veintiun", 21); put("veintiuna", 21)
         listOf("treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa")
             .forEachIndexed { i, p -> put(p, (i + 3) * 10) }
-        put("cien", 100); put("ciento", 100)
+        put("cien", 100); put("ciento", 100); put("quinientos", 500); put("quinientas", 500)
         listOf("dos", "tres", "cuatro", "quin", "seis", "sete", "ocho", "nove").forEachIndexed { i, p ->
             put("${p}cientos", (i + 2) * 100)
             put("${p}cientas", (i + 2) * 100)
