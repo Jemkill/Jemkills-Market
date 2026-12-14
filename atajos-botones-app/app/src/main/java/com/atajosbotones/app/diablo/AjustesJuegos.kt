@@ -14,17 +14,22 @@ import org.json.JSONObject
  * copia para poder volver a ponerlos con un toque, al arrancar Shizuku y al apagar el #ModoDiablo.
  */
 object AjustesJuegos {
-    enum class ModoJuego(val orden: String, val texto: String, val explicacion: String) {
-        ESTANDAR("standard", "Estándar", "Como viene: sin cambios."),
-        RENDIMIENTO("performance", "Rendimiento", "Lo que el sistema entienda por «a tope» (HyperOS puede ignorarlo)."),
-        BATERIA("battery", "Batería", "Ahorra batería; suele bajar fps."),
-        PERSONALIZADO("custom", "Personalizado", "Tú eliges la resolución y los fps."),
+    /**
+     * [numero]: `cmd game set --mode` solo acepta el número del modo (GameManager.GAME_MODE_*); con el nombre
+     * da NumberFormatException. `cmd game mode` acepta los dos.
+     */
+    enum class ModoJuego(val orden: String, val numero: Int, val texto: String, val explicacion: String) {
+        ESTANDAR("standard", 1, "Estándar", "Como viene: sin cambios."),
+        RENDIMIENTO("performance", 2, "Rendimiento", "Lo que el sistema entienda por «a tope» (HyperOS puede ignorarlo)."),
+        BATERIA("battery", 3, "Batería", "Ahorra batería; suele bajar fps."),
+        PERSONALIZADO("custom", 4, "Personalizado", "Tú eliges la resolución y los fps."),
     }
 
     /** [resolucion] en % (30–100); [fps] 0 = sin límite. */
     data class Ajuste(val paquete: String, val modo: ModoJuego, val resolucion: Int, val fps: Int)
 
-    val FPS = listOf(0, 30, 40, 45, 60, 90, 120)
+    /** Los que acepta Android (40 no está en su lista). */
+    val FPS = listOf(0, 30, 45, 60, 90, 120)
 
     /** El modo de juego de Android con estas órdenes existe desde Android 13. */
     val disponible get() = Build.VERSION.SDK_INT >= 33
@@ -51,9 +56,17 @@ object AjustesJuegos {
     private fun ordenes(a: Ajuste): String {
         val p = a.paquete
         if (a.modo == ModoJuego.ESTANDAR) return "cmd game reset $p; cmd game mode standard $p"
-        val escala = "%.2f".format(java.util.Locale.ROOT, a.resolucion.coerceIn(30, 100) / 100f)
+        // «0.6», «0.35», «1.0»: como los escribe Android en su ayuda.
+        val r = a.resolucion.coerceIn(30, 100) / 5 * 5
+        val escala = when {
+            r == 100 -> "1.0"
+            r % 10 == 0 -> "0.${r / 10}"
+            else -> "0.$r"
+        }
         val fps = if (a.fps > 0) " --fps ${a.fps}" else ""
-        return "cmd game set --mode ${a.modo.orden} --downscale $escala$fps $p; cmd game mode ${a.modo.orden} $p"
+        // Antes de poner los nuevos se quitan los anteriores (así «sin límite» de fps de verdad quita el límite).
+        return "cmd game reset $p; cmd game set --mode ${a.modo.numero} --downscale $escala$fps $p; " +
+            "cmd game mode ${a.modo.orden} $p"
     }
 
     private fun sinShizuku(c: Context): String? = when {
@@ -115,13 +128,16 @@ object AjustesJuegos {
             paquete,
             modo ?: ModoJuego.PERSONALIZADO,
             ((escala ?: 1f) * 100).toInt().coerceIn(30, 100),
-            fps?.takeIf { it in FPS } ?: 0,
+            fps?.let { f -> FPS.filter { it > 0 }.minByOrNull { kotlin.math.abs(it - f) } } ?: 0,
         )
     }
 
+    /** El mensaje entero del sistema (unas pocas líneas), para enseñarlo en el editor. */
     private fun errorDe(salida: String): String? =
-        if (salida.contains("Exception", true) || salida.contains("Unknown", true) || salida.contains("Error", true)) {
-            salida.lineSequence().firstOrNull { it.isNotBlank() }
+        if (salida.contains("Exception", true) || salida.contains("Unknown", true) ||
+            salida.contains("Error", true) || salida.contains("Invalid", true)
+        ) {
+            salida.lineSequence().filter { it.isNotBlank() }.take(6).joinToString("\n").ifBlank { "Error" }
         } else {
             null
         }

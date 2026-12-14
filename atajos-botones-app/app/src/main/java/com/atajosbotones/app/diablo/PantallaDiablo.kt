@@ -379,16 +379,16 @@ private fun EditorAjusteJuego(paquete: String, guardado: AjustesJuegos.Ajuste?, 
     var fps by remember { mutableIntStateOf(guardado?.fps ?: 30) }
     var actual by remember { mutableStateOf<String?>(null) }
     var trabajando by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
 
     fun hacer(accion: () -> String?) {
         if (trabajando) return
         trabajando = true
         ambito.launch {
-            val error = withContext(Dispatchers.IO) { runCatching(accion).getOrElse { it.message ?: "Error" } }
+            val fallo = withContext(Dispatchers.IO) { runCatching(accion).getOrElse { it.message ?: "Error" } }
             trabajando = false
-            if (error != null) {
-                Toast.makeText(contexto, error, Toast.LENGTH_LONG).show()
-            } else {
+            error = fallo
+            if (fallo == null) {
                 Toast.makeText(contexto, "Aplicado", Toast.LENGTH_SHORT).show()
                 alCerrar()
             }
@@ -440,7 +440,11 @@ private fun EditorAjusteJuego(paquete: String, guardado: AjustesJuegos.Ajuste?, 
                             )
                         }
                     }
-                    TextoSecundario("Un límite fijo (30 o 40) suele ir más estable que dejarlo libre en un móvil modesto.")
+                    TextoSecundario("Un límite fijo (30 o 45) suele ir más estable que dejarlo libre en un móvil modesto.")
+                }
+                error?.let {
+                    Text("No se ha podido aplicar:", color = MaterialTheme.colorScheme.error)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 Text("Lo que tiene puesto ahora", style = MaterialTheme.typography.labelLarge)
                 Text(actual ?: "Leyendo…", style = MaterialTheme.typography.bodySmall)

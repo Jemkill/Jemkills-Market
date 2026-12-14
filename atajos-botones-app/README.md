@@ -417,7 +417,9 @@ tocan (para eso, «Apps sin notificaciones»). **Sin probar en el móvil.**
 `diablo/AjustesJuegos.kt` (SharedPreferences `diablo_juegos`, Android 13+): para cada juego o app, modo
 (estándar, rendimiento, batería, personalizado), resolución (30–100 %, de 5 en 5) y límite de fps, con las
 mismas órdenes que antes se daban por ADB: `cmd game set --mode <m> --downscale <x> --fps <n> <app>` +
-`cmd game mode <m> <app>`; «Quitar» hace `cmd game reset`. El editor enseña lo que tiene puesto ahora
+`cmd game mode <m> <app>`; «Quitar» hace `cmd game reset`. Ojo: `cmd game set --mode` solo acepta el **número** del
+modo (1 estándar, 2 rendimiento, 3 batería, 4 personalizado; con el nombre da `NumberFormatException`) y los fps
+válidos son 30, 45, 60, 90 y 120. El editor enseña lo que tiene puesto ahora
 (`cmd game list-modes` / `list-configs`) y, si lo entiende, rellena los valores con ello.
 Android los guarda solo; Catapult los repone al arrancar Shizuku y al apagar el #ModoDiablo.
 **Arreglo**: el apagado del #ModoDiablo ponía siempre `cmd game mode standard <juego>`, lo que borraba la
