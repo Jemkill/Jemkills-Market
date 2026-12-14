@@ -143,7 +143,7 @@ fun PantallaReceta(id: String) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         r.categorias.forEach { c ->
-                            SuggestionChip(onClick = { eligiendoCategorias = true }, label = { Text(Categorias.etiqueta(c)) })
+                            SuggestionChip(onClick = { eligiendoCategorias = true }, label = { Text(c) }, icon = { IconoCategoria(c, 18.dp) })
                         }
                         AssistChip(
                             onClick = { eligiendoCategorias = true },

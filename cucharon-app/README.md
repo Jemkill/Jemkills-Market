@@ -62,6 +62,17 @@ de Gemini y no se haya pulsado «Ahora no» (también al actualizar desde una ve
 pega y prueba la clave. Se vuelve a abrir desde Ajustes › IA gratis › «Guía paso a paso». En el plan gratis Google puede usar lo enviado para mejorar sus modelos (son
 vídeos públicos de recetas).
 
+## Pixel art (`ui/Pixel.kt`, `ui/GatoCocinero.kt`)
+
+Toda la estética va a juego con el icono: sprites como listas de cadenas (una por fila, «.» transparente,
+cada letra un color de `PALETA_PIXEL`) pintados píxel a píxel en un `Canvas`. El gato es la gata del usuario
+(blanca, mancha atigrada gris oscuro sobre un ojo y una oreja, la otra oreja marrón clara, ojos verdes):
+- `GatoCocinero`: removiendo la olla mientras se importa (12 fotogramas: cuchara, parpadeo, burbujas, vapor,
+  fuego) con frases que cambian.
+- `CabezaGato`: su cabeza con gorro de cocinero junto al título del recetario.
+- `ICONOS_CATEGORIA`: un icono de 16×16 por categoría de serie (por nombre); las que crea el usuario o
+  renombra siguen con su emoji.
+
 ## Sin IA: de dónde saca la receta (`importar/Importador.kt`)
 
 Por orden de fiabilidad. Las fuentes se combinan: para ingredientes y pasos se queda con la primera que

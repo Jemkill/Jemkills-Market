@@ -66,7 +66,7 @@ fun DialogoCategorias(seleccion: List<String>, onAceptar: (List<String>) -> Unit
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(checked = marcada, onCheckedChange = null, modifier = Modifier.padding(8.dp))
-                        Text(c.etiqueta)
+                        EtiquetaCategoria(c.nombre)
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
@@ -147,7 +147,7 @@ fun PantallaCategorias() {
                 val n = recetas.count { c.nombre in it.categorias }
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(c.etiqueta, style = MaterialTheme.typography.bodyLarge)
+                        EtiquetaCategoria(c.nombre, MaterialTheme.typography.bodyLarge, 26.dp)
                         Text(if (n == 1) "1 receta" else "$n recetas", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { Categorias.mover(c, -1) }) { Icon(Icons.Default.KeyboardArrowUp, "Subir") }

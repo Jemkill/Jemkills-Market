@@ -27,7 +27,8 @@ import kotlin.math.sin
 import kotlin.math.abs
 
 /**
- * Gato cocinero en pixel art (dibujo original) removiendo una olla, para mientras se saca la receta.
+ * Gato cocinero en pixel art (dibujo original, con los colores de la gata del usuario: blanca, mancha
+ * atigrada gris oscuro sobre un ojo y una oreja, la otra oreja marrón clara, ojos verdes) removiendo una olla, para mientras se saca la receta.
  * Se dibuja píxel a píxel: 12 fotogramas calculados una vez (cuchara girando, parpadeo, burbujas,
  * vapor y fuego).
  */
@@ -52,7 +53,7 @@ fun GatoCocinero(modifier: Modifier = Modifier, conFrases: Boolean = true) {
             for ((pos, c) in fotogramas[t]) {
                 val x = pos % ANCHO
                 val y = pos / ANCHO
-                drawRect(PALETA.getValue(c), Offset(x0 + x * lado, y0 + y * lado), Size(lado, lado))
+                drawRect(PALETA_PIXEL.getValue(c), Offset(x0 + x * lado, y0 + y * lado), Size(lado, lado))
             }
         }
         if (conFrases) {
@@ -78,15 +79,7 @@ private val FRASES = listOf(
     "Buscando la cuchara buena…",
 )
 
-private val PALETA = mapOf(
-    'K' to Color(0xFF281E1C), 'O' to Color(0xFFF08A24), 'o' to Color(0xFFC4621A), 'W' to Color(0xFFFFF6E8),
-    'P' to Color(0xFFF496A0), 'E' to Color(0xFF1E1E28), 'H' to Color(0xFFFFFFFF), 'h' to Color(0xFFD6D6E2),
-    'G' to Color(0xFF545C6E), 'g' to Color(0xFF8C96AA), 'd' to Color(0xFF383E4C), 'R' to Color(0xFFD6482C),
-    'r' to Color(0xFFF07846), 'B' to Color(0xFFA06434), 'b' to Color(0xFF6E4222), 'Y' to Color(0xFFFFD640),
-    'F' to Color(0xFFFF8020), 'S' to Color(0xFFEBEBF0), 'N' to Color(0xFFFAFAFA),
-)
-
-private val GORRO = listOf(
+internal val GORRO = listOf(
     "....KKKK..KKKK....",
     "...KHHHHKKHHHHK...",
     "..KHHHHHHHHHHHhK..",
@@ -98,34 +91,34 @@ private val GORRO = listOf(
     "....KKKKKKKKKK....",
 )
 
-private val CABEZA = listOf(
+internal val CABEZA = listOf(
     "..KK............KK..",
-    ".KOPK..........KPOK.",
-    ".KOOOKKKKKKKKKKOOOK.",
-    "KOOOOOOOOOOOOOOOOOOK",
-    "KOoOOOOOOOOOOOOOOoOK",
-    "KOOOOEEOOOOOOEEOOOOK",
-    "KOOOOENOOOOOOENOOOOK",
-    "KOWWOEEOOOOOOEEOWWOK",
-    "KOWWWOOOOPPOOOOWWWOK",
-    "KOOWWWOOKOOKOOWWWOOK",
-    ".KOOWWWOOKKOOWWWOOK.",
-    "..KKOOOOOOOOOOOOKK..",
+    ".KOPK..........KTtK.",
+    ".KOOOKKKKKKKKKKTtTK.",
+    "KOOWWWWWWWWWTTtTTTTK",
+    "KOWWWWWWWWWWTTTtTTTK",
+    "KWWWWVVWWWWWTVVTTtTK",
+    "KWWWWVEWWWWWWVETTTTK",
+    "KWWWWWWWWWWWWWTTtTWK",
+    "KWWWWWWWWPPWWWWWWWWK",
+    "KwWWWWWWKWWKWWWWWWwK",
+    ".KwWWWWWWKKWWWWWWwK.",
+    "..KKwWWWWWWWWWWwKK..",
     "....KKKKKKKKKKKK....",
 )
 
 private val OJOS_CERRADOS = listOf(
-    5 to "KOOOOOOOOOOOOOOOOOOK",
-    6 to "KOOOOKKOOOOOOKKOOOOK",
-    7 to "KOWWOOOOOOOOOOOOWWOK",
+    5 to "KWWWWWWWWWWWTTTTTtTK",
+    6 to "KWWWWKKWWWWWWKKTTTTK",
+    7 to "KWWWWWWWWWWWWWTTtTWK",
 )
 
 private val CUERPO = listOf(
-    "...KKOOOOOOOOOOKK...",
-    "..KOOOOKSSSSKOOOOK..",
-    ".KOOOOKSSSSSSKOOOOK.",
-    ".KOoOOKSSSSSSKOOoOK.",
-    ".KOOOOKSSSSSSKOOOOK.",
+    "...KKWWWWWWWWWWKK...",
+    "..KWWWRRRRRRRRWWWK..",
+    ".KWWWWWKRRRRKWWTTWK.",
+    ".KwWWWWWKRRKWWWTTwK.",
+    ".KWWWWWWWKKWWWWWWWK.",
 )
 
 private val OLLA = listOf(
@@ -142,7 +135,7 @@ private val OLLA = listOf(
     "....KKKKKKKKKKKKKKKK......",
 )
 
-private val PATITA = listOf(".KKK.", "KOOOK", "KWOWK", ".KKK.")
+private val PATITA = listOf(".KKK.", "KWWWK", "KPWPK", ".KKK.")
 
 /** Un fotograma: posición (y·ANCHO + x) → color. Se pinta en orden, lo último encima. */
 private fun fotograma(t: Int): Map<Int, Char> {
@@ -185,7 +178,7 @@ private fun fotograma(t: Int): Map<Int, Char> {
     val mx = (px + (topeX - px) * 0.62).roundToInt()
     val my = (py + (topeY - py) * 0.62).roundToInt()
     trazo(cx + 17, 26, mx, my, 'K', 2)
-    trazo(cx + 17, 26, mx, my, 'O', 1)
+    trazo(cx + 17, 26, mx, my, 'W', 1)
     pegar(PATITA, mx - 2, my - 2)
 
     // Olla y sopa.

@@ -82,7 +82,7 @@ fun PantallaEditar(id: String?) {
             OutlinedButton(onClick = { eligiendo = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     if (categorias.isEmpty()) "Elegir categorías"
-                    else categorias.joinToString("  ") { Categorias.etiqueta(it) },
+                    else categorias.joinToString(", "),
                 )
             }
             OutlinedTextField(

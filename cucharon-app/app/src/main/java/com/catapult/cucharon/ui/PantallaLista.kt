@@ -98,7 +98,13 @@ fun PantallaLista() {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Chup Chup", fontWeight = FontWeight.Bold) },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CabezaGato(Modifier.size(40.dp))
+                        Spacer(Modifier.size(10.dp))
+                        Text("Chup Chup", fontWeight = FontWeight.Bold)
+                    }
+                },
                 actions = {
                     IconButton(onClick = { Navegacion.ir(Destino.Editar(null)) }) {
                         Icon(Icons.Default.Edit, contentDescription = "Escribir una receta")
@@ -148,7 +154,7 @@ fun PantallaLista() {
                         }
                         itemsFila(categorias.filter { c -> recetas.any { c.nombre in it.categorias } }, key = { it.nombre }) { c ->
                             val n = recetas.count { c.nombre in it.categorias }
-                            FilterChip(selected = filtro == c.nombre, onClick = { filtro = c.nombre }, label = { Text("${c.etiqueta} ($n)") })
+                            FilterChip(selected = filtro == c.nombre, onClick = { filtro = c.nombre }, label = { Text("${c.nombre} ($n)") }, leadingIcon = { IconoCategoria(c.nombre, 18.dp) })
                         }
                         if (recetas.any { sinCategoria(it) }) {
                             item { FilterChip(selected = filtro == SIN_CATEGORIA, onClick = { filtro = SIN_CATEGORIA }, label = { Text("Sin categoría") }) }
@@ -166,7 +172,7 @@ fun PantallaLista() {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "vacia") { Vacia() }
             } else if (filtro == "" && busqueda.isBlank()) {
                 // Recetario: una sección por categoría, en su orden; una receta puede salir en varias.
-                val grupos = categorias.map { c -> c.etiqueta to c.nombre to recetas.filter { c.nombre in it.categorias } } +
+                val grupos = categorias.map { c -> c.nombre to c.nombre to recetas.filter { c.nombre in it.categorias } } +
                     (("Sin categoría" to SIN_CATEGORIA) to recetas.filter { sinCategoria(it) })
                 val conRecetas = grupos.filter { it.second.isNotEmpty() }
                 val soloSinCategoria = conRecetas.size == 1 && conRecetas[0].first.second == SIN_CATEGORIA
@@ -178,7 +184,10 @@ fun PantallaLista() {
                                 Modifier.fillMaxWidth().clickable { filtro = clave }.padding(top = 12.dp, bottom = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(etiqueta, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                                Row(Modifier.weight(1f)) {
+                                    if (clave == SIN_CATEGORIA) Text(etiqueta, style = MaterialTheme.typography.titleLarge)
+                                    else EtiquetaCategoria(clave, MaterialTheme.typography.titleLarge, 28.dp)
+                                }
                                 Text("${lista.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
