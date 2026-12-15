@@ -76,7 +76,7 @@ object Guardian {
         }
         // Widgets sin preguntar (no hay forma de saber si ya lo tiene: la orden es barata y no molesta).
         if (!widgetsConcedidos) {
-            o.add("appwidget grantbind --package $p --user current >/dev/null")
+            o.add("appwidget grantbind --package $p --user 0 >/dev/null")
             widgetsConcedidos = true
         }
         if (debeRecuperarInicio(c)) o.add("cmd role add-role-holder --user 0 android.app.role.HOME $p")

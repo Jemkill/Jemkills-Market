@@ -148,7 +148,7 @@ object ImportarHyperOS {
         val buscador = Buscador()
         val sinEncontrar = mutableListOf<String>()
         // Los widgets se ponen sin preguntar, con el mismo permiso que les dará Shizuku.
-        sh("appwidget grantbind --package ${c.packageName} --user current")
+        sh("appwidget grantbind --package ${c.packageName} --user 0")
 
         // Si Lanzadera es la pantalla de inicio, HyperOS no deja ver la suya (se abre y se esconde al momento):
         // se le devuelve un momento el papel de pantalla de inicio y al terminar se recupera.
