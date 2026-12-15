@@ -107,7 +107,9 @@ class AjustesActivity : Activity() {
         val y = scroll.scrollY
         contenido.removeAllViews()
         val xiaomi = Permisos.esXiaomi
-        val servicio = Permisos.servicioActivo(this)
+        val launcher = EnlacesBuscador.enLauncher
+        // En Lanzadera el buscador se abre desde la pantalla de inicio: no hay servicio que activar.
+        val servicio = launcher || Permisos.servicioActivo(this)
 
         // Barra: «Listo» arriba a la derecha + título grande.
         val barra = LinearLayout(this).apply { gravity = Gravity.END }
@@ -136,10 +138,11 @@ class AjustesActivity : Activity() {
         ).count { !it }
         seccion(
             "Configuración inicial",
-            if (pendientes == 0) "Todo listo. Desliza hacia abajo en la pantalla de inicio o en el cajón de apps para buscar."
+            if (pendientes == 0 && launcher) "Todo listo. Toca la barra de búsqueda de la pantalla de inicio o del cajón de apps."
+            else if (pendientes == 0) "Todo listo. Desliza hacia abajo en la pantalla de inicio o en el cajón de apps para buscar."
             else "Toca cada paso: te lleva directamente a la pantalla del sistema donde se activa.",
         ) {
-            filaPermiso(
+            if (!launcher) filaPermiso(
                 "Gesto para abrir el buscador",
                 "Servicio de accesibilidad «Buscador»" + if (xiaomi) ". En HyperOS: Apps descargadas › Buscador" else "",
                 servicio,
@@ -155,7 +158,9 @@ class AjustesActivity : Activity() {
                 if (Build.VERSION.SDK_INT >= 30) "Activa «Permitir acceso para gestionar todos los archivos»" else "Acceso al almacenamiento",
                 Motor.permisoArchivos(this),
             ) { pedirArchivos() }
-            if (xiaomi) {
+            if (launcher) {
+                // Nada más: el launcher no necesita servicio en segundo plano.
+            } else if (xiaomi) {
                 filaPermiso(
                     "Ventanas emergentes en segundo plano",
                     "En «Otros permisos». Sin esto HyperOS no deja abrir el buscador con el gesto",
@@ -176,7 +181,7 @@ class AjustesActivity : Activity() {
 
         // ---------- Gesto ----------
         val zona = Prefs.b(this, Prefs.ZONA_GESTO)
-        seccion(
+        if (!launcher) seccion(
             "Gesto de deslizar hacia abajo",
             "Android no deja a otras apps leer los gestos del launcher, así que el buscador pone una franja " +
                 "invisible solo cuando estás en la pantalla de inicio o en el cajón de apps. Desliza hacia abajo " +
@@ -191,7 +196,7 @@ class AjustesActivity : Activity() {
                 filaInterruptor("Mostrar la zona (para colocarla)", Prefs.ZONA_VISIBLE)
             }
         }
-        seccion(
+        if (!launcher) seccion(
             "Cajón de aplicaciones",
             "Si el cajón de HyperOS abre su barra de búsqueda (o tocas el buscador del sistema), se abre este " +
                 "buscador en su lugar. En los ajustes de la pantalla de inicio puedes activar que el cajón muestre " +
@@ -206,7 +211,7 @@ class AjustesActivity : Activity() {
         }
 
         // ---------- Otras formas de abrirlo ----------
-        seccion("Otras formas de abrirlo", null) {
+        if (!launcher) seccion("Otras formas de abrirlo", null) {
             filaPermiso(
                 "Asistente digital",
                 "Elige «Buscador» como asistente para abrirlo manteniendo pulsado inicio o encendido",

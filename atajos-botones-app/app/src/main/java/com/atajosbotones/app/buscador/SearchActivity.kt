@@ -472,7 +472,7 @@ class SearchActivity : Activity() {
     }
 
     private fun pintarInicio() {
-        if (!Permisos.servicioActivo(this) && !Prefs.b(this, Prefs.AVISO_CONFIGURAR_OCULTO)) {
+        if (!EnlacesBuscador.enLauncher && !Permisos.servicioActivo(this) && !Prefs.b(this, Prefs.AVISO_CONFIGURAR_OCULTO)) {
             lista.addView(tarjeta().apply {
                 addView(filaAviso("Configura el Buscador", "Activa el gesto de deslizar y los permisos") { abrirAjustes() })
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
@@ -815,6 +815,11 @@ class SearchActivity : Activity() {
 
     /** Pide al launcher un acceso directo a la app (el launcher enseña su diálogo de confirmación). */
     private fun anadirAInicio(cn: ComponentName, etiqueta: String) {
+        EnlacesBuscador.anadirAInicio?.let {
+            it(this, cn)
+            Toast.makeText(this, "Añadida a la pantalla de inicio", Toast.LENGTH_SHORT).show()
+            return
+        }
         val gestor = getSystemService(ShortcutManager::class.java)
         if (gestor == null || !gestor.isRequestPinShortcutSupported) {
             Toast.makeText(this, "Tu pantalla de inicio no permite añadir accesos directos", Toast.LENGTH_LONG).show()
@@ -841,7 +846,7 @@ class SearchActivity : Activity() {
             mantenerAbierta = true
             Toast.makeText(
                 this,
-                "Si no aparece, en Xiaomi da a Catapult el permiso «Accesos directos en la pantalla de inicio»",
+                "Si no aparece, en Xiaomi da a ${EnlacesBuscador.nombreApp(this)} el permiso «Accesos directos en la pantalla de inicio»",
                 Toast.LENGTH_LONG,
             ).show()
         } else {

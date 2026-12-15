@@ -1,0 +1,85 @@
+name: Lanzadera (launcher) – APK Android
+
+# Lanzadera es un launcher al estilo Pixel que lleva dentro el Buscador de Catapult: se compila desde la misma carpeta
+# de código que usa Catapult, así que también se recompila cuando cambia esa carpeta. Se publica la compilación
+# «release» (optimizada con R8), firmada con la misma clave de siempre.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lanzadera-app/**'
+      - 'atajos-botones-app/app/src/main/java/com/atajosbotones/app/buscador/**'
+      - '.github/workflows/lanzadera-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # necesario para crear la Release
+
+concurrency:
+  group: lanzadera-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lanzadera-app
+    env:
+      APK_NAME: lanzadera-${{ github.run_number }}.apk
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            lanzadera-app/*.gradle.kts
+            lanzadera-app/app/*.gradle.kts
+            lanzadera-app/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Comprobar Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && test -d "$ANDROID_HOME"
+
+      - name: Clave de firma de debug
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            CLAVE="$RUNNER_TEMP/lanzadera-debug.keystore"
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$CLAVE"
+            echo "CLAVE_FIRMA_DEBUG=$CLAVE" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No existe el secreto ANDROID_DEBUG_KEYSTORE: este APK no podrá instalarse encima de versiones anteriores."
+          fi
+
+      - name: Compilar APK (release optimizado y firmado)
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/$APK_NAME"
+
+      - name: Subir como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lanzadera-apk
+          path: ${{ env.APK_NAME }}
+          if-no-files-found: error
+
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: lanzadera-build-${{ github.run_number }}
+          name: Lanzadera (build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          body: |
+            Lanzadera: pantalla de inicio al estilo Pixel, ligera para móviles con poca RAM. Cajón de apps vertical,
+            centro de control personalizable, paquetes de iconos y el Buscador de Catapult de serie.
+            Descarga el archivo `.apk` en el móvil Android y ábrelo para instalarlo
+            (hay que permitir «instalar apps desconocidas» la primera vez). Luego ábrela y toca
+            «Pantalla de inicio» para usarla como launcher.
+          files: ${{ env.APK_NAME }}
+          # La release «Latest» sigue siendo la de Catapult.
+          make_latest: false

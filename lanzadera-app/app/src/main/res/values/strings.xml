@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lanzadera</string>
+    <string name="ajustes_nombre">Lanzadera</string>
+    <string name="centro_nombre">Centro de control</string>
+    <string name="buscador_nombre">Buscador</string>
+</resources>

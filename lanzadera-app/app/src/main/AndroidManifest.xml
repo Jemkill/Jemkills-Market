@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Lista de apps del cajón y del buscador. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+    <!-- Deslizar hacia abajo puede abrir el panel de notificaciones del sistema. -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- Centro de control: estados de wifi, Bluetooth y red, linterna, vibración y modo no molestar. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Brillo y rotación (permiso especial que se concede en Ajustes; se pide al tocar). -->
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Buscador: desinstalar apps y buscar contactos y documentos (los dos últimos, si das permiso). -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+    <application
+        android:name="com.catapult.lanzadera.Lanzadera"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/Tema.Ajustes">
+
+        <!-- La pantalla de inicio. -->
+        <activity
+            android:name="com.catapult.lanzadera.InicioActivity"
+            android:clearTaskOnLaunch="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|density|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="false"
+            android:resumeWhilePausing="true"
+            android:screenOrientation="nosensor"
+            android:stateNotNeeded="true"
+            android:taskAffinity=""
+            android:theme="@style/Tema.Inicio"
+            android:windowSoftInputMode="adjustPan|stateUnchanged">
+            <intent-filter android:priority="1">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER_APP" />
+            </intent-filter>
+        </activity>
+
+        <!-- Icono en el cajón para abrir los ajustes. -->
+        <activity
+            android:name="com.catapult.lanzadera.PreferenciasActivity"
+            android:exported="true"
+            android:label="@string/ajustes_nombre"
+            android:taskAffinity="com.catapult.lanzadera.ajustes">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.catapult.lanzadera.EditarCentroActivity"
+            android:exported="false"
+            android:label="@string/centro_nombre" />
+
+        <activity
+            android:name="com.catapult.lanzadera.OcultasActivity"
+            android:exported="false" />
+
+        <activity
+            android:name="com.catapult.lanzadera.ElegirIconoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- «Añadir a la pantalla de inicio» desde otras apps (Chrome, Iconos de Catapult…). -->
+        <activity
+            android:name="com.catapult.lanzadera.FijarActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Buscador de Catapult. -->
+        <activity
+            android:name="com.atajosbotones.app.buscador.SearchActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Tema.Spotlight"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+
+        <activity
+            android:name="com.atajosbotones.app.buscador.AjustesActivity"
+            android:exported="false"
+            android:label="@string/buscador_nombre"
+            android:theme="@style/Tema.Ajustes" />
+
+        <activity
+            android:name="com.atajosbotones.app.buscador.ErrorActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+    </application>
+</manifest>

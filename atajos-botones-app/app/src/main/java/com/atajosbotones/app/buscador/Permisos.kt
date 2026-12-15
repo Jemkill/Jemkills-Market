@@ -13,10 +13,15 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import com.atajosbotones.app.servicio.ServicioAtajos
 
 /** Comprobaciones de permisos e intents que llevan directamente a cada pantalla del sistema. */
 object Permisos {
+
+    /**
+     * El servicio de accesibilidad de Catapult, por su nombre y no por la clase: así esta carpeta compila
+     * también en Lanzadera, que no lo lleva (ahí nunca está activo).
+     */
+    private fun servicio(c: Context) = ComponentName(c.packageName, "com.atajosbotones.app.servicio.ServicioAtajos")
 
     val esXiaomi: Boolean
         get() = listOf(Build.MANUFACTURER, Build.BRAND).any {
@@ -24,7 +29,7 @@ object Permisos {
         }
 
     fun servicioActivo(c: Context): Boolean {
-        val nuestro = ComponentName(c, ServicioAtajos::class.java)
+        val nuestro = servicio(c)
         val activos = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             ?: return false
         return activos.split(':').any { ComponentName.unflattenFromString(it) == nuestro }
@@ -52,11 +57,11 @@ object Permisos {
             // Lleva directamente a la ficha de nuestro servicio (Android 13+).
             add(
                 Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
-                    .putExtra(Intent.EXTRA_COMPONENT_NAME, ComponentName(c, ServicioAtajos::class.java).flattenToString()),
+                    .putExtra(Intent.EXTRA_COMPONENT_NAME, servicio(c).flattenToString()),
             )
         }
         // Resalta nuestro servicio en la lista de accesibilidad.
-        val clave = ComponentName(c, ServicioAtajos::class.java).flattenToString()
+        val clave = servicio(c).flattenToString()
         add(
             Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                 .putExtra(":settings:fragment_args_key", clave)

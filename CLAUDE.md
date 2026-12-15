@@ -68,6 +68,8 @@ detalle; esto es el resumen.
   sistema y apagar los servicios de anuncios de Xiaomi. **Sin probar en el móvil.**
 - **Buscador** (`buscador/`): estilo Spotlight, sin sugerencias al abrir; en el mejor resultado de una app,
   «Abrir» y «Abrir en Ajustes»; pulsación larga → «Añadir a la pantalla de inicio» / «Desinstalar».
+  **También se compila dentro de Lanzadera** (`lanzadera-app/`, sin copiarla): `buscador/` no debe importar nada
+  de fuera de su carpeta; lo que necesite pasa por `buscador/Enlaces.kt` (`EnlacesBuscador`).
 - **Iconos**: icono de la app = catapulta blanca sobre naranja `#F57C00`. Todas las notificaciones y los
   mosaicos Atajo 1/2/3 usan `ic_catapulta`. Mosaicos con icono propio: Escudo `ic_escudo`, Buscador
   `ic_lupa`, Shh `ic_shh` (perfil mirando a la izquierda con el índice sobre los labios y el puño bajo la
@@ -201,5 +203,11 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   Mistral y Cerebras leen los textos (`importar/IA.kt`, `Gemini.kt`); las reglas quedan de último recurso. Detalles en su README.
   **Probado en el móvil (build 10, 2026-12-14): saca las recetas perfectamente** con la cadena de IAs. Estética pixel
   art con la gata del usuario (`ui/Pixel.kt`, `ui/GatoCocinero.kt`). El usuario quiere subirla a una tienda en el futuro.
+- `lanzadera-app/` → app **Lanzadera** (paquete `com.catapult.lanzadera`, workflow `lanzadera-apk.yml`, release
+  «Lanzadera (build N)», `lanzadera-N.apk`): launcher al estilo Pixel con cajón de apps vertical, centro de control
+  personalizable (deslizar hacia abajo), paquetes de iconos (y cambiar el icono de una sola app) y el **Buscador de
+  Catapult de serie** (compila `buscador/` de Catapult sin copiarlo, como Calladito con Escudo). **El usuario lo quiere
+  lo más optimizado posible: su móvil tiene 4 GB de RAM** → sin Compose ni AppCompat (vistas normales), APK
+  *release* con R8, iconos dibujados una vez y compartidos con el Buscador. Detalles en su README. **Sin probar en el móvil.**
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.
