@@ -48,8 +48,13 @@ Paquete `com.catapult.lanzadera`, se instala junto a Catapult sin chocar.
   aplican su fondo, máscara y brillo) y **cambiar el icono de una sola app** eligiéndolo de cualquier paquete
   (`ElegirIconoActivity`, con buscador). Se guarda en `lanzadera` como `icono:a:paquete/clase` →
   `paquete_de_iconos|dibujo`.
-- **Buscador de Catapult de serie**: la barra de búsqueda de inicio y la del cajón lo abren. En el
-  Buscador, «Añadir a la pantalla de inicio» pone la app directamente en Lanzadera.
+- **Buscador de Catapult de serie**: lo abren la barra del cajón y el **gesto de Catapult** (deslizar hacia
+  abajo empezando en la franja del centro: 40 % del alto, 64 dp, 60 % del ancho, con los mismos ajustes
+  `zona_*` del Buscador; desactivable). Si Catapult está instalado, su propia franja de accesibilidad va
+  encima y es la que lo abre. En el Buscador, «Añadir a la pantalla de inicio» pone la app en Lanzadera.
+- **Barra de abajo** (Ajustes › «Barra de búsqueda de abajo»): por defecto la **de Google**, el mismo widget
+  que pone HyperOS (`googlequicksearchbox/.SearchWidgetProvider`, `BarraGoogle` en `Widgets.kt`); también
+  la del Buscador o ninguna. Sin la app de Google o sin permiso de widgets, sale la del Buscador.
 
 - **Shizuku** (`Consola.kt`, como `diablo/Consola` de Catapult; `newProcess` por reflexión, protegido en
   `proguard-rules.pro`):
@@ -61,7 +66,7 @@ Paquete `com.catapult.lanzadera`, se instala junto a Catapult sin chocar.
   - **Vigilante de permisos** (`Guardian`): cada 15 min (alarma inexacta, `ReceptorGuardian`, también al
     encender y al actualizar), al volver a inicio y al conectar Shizuku mira qué falta y lo concede:
     `WRITE_SECURE_SETTINGS`, `WRITE_SETTINGS`, «No molestar», contactos y archivos (Buscador), sin
-    restricciones de batería, `appwidget grantbind` y, si el sistema le quitó ser la pantalla de inicio y el
+    restricciones de batería, `appwidget grantbind --user 0` (en HyperOS 4 `--user current` falla) y, si el sistema le quitó ser la pantalla de inicio y el
     usuario la había elegido, `cmd role add-role-holder`. Sin Shizuku, con `WRITE_SECURE_SETTINGS` recupera
     «No molestar» escribiendo `enabled_notification_policy_access_packages`.
 
