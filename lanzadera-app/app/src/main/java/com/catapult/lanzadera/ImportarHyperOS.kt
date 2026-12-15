@@ -291,7 +291,13 @@ object ImportarHyperOS {
 
         // Que quepa todo lo leído (en el POCO, HyperOS va en 5 × 8).
         val filasTotales = maxOf(filas, piezas.maxOfOrNull { it.y + it.h } ?: 0).coerceIn(3, 8)
-        guardar(c, piezas, enDock, columnas, filasTotales)
+        // El tamaño de los iconos, el de HyperOS (si no, en 8 filas el nombre pisa el icono de debajo).
+        val lados = pantalla.todos().filter { it.id == "icon_icon" }.map { it.limites.width() }.filter { it > 0 }.sorted().toList()
+        val tamIcono = if (lados.isEmpty()) 0 else {
+            val pct = lados[lados.size / 2] * 100f / (52 * c.resources.displayMetrics.density)
+            ((pct / 10f).roundToInt() * 10).coerceIn(70, 130) // de 10 en 10, como en los ajustes
+        }
+        guardar(c, piezas, enDock, columnas, filasTotales, tamIcono)
         return Resultado(apps, carpetas, widgets, sinEncontrar)
     }
 
@@ -335,7 +341,7 @@ object ImportarHyperOS {
         return candidatos.minByOrNull { abs(it.minWidth - ancho) / ancho + abs(it.minHeight - alto) / alto }
     }
 
-    private fun guardar(c: Context, piezas: MutableList<Pieza>, enDock: List<Elemento>, columnas: Int, filas: Int) {
+    private fun guardar(c: Context, piezas: MutableList<Pieza>, enDock: List<Elemento>, columnas: Int, filas: Int, tamIcono: Int) {
         // Fuera lo que había: sus widgets y carpetas (las apps siguen en el cajón).
         for (p in Escritorio.inicio(c)) {
             when (val e = p.e) {
@@ -352,7 +358,9 @@ object ImportarHyperOS {
             .putInt(Ajustes.FILAS, filas)
             .putBoolean(Ajustes.VISTAZO, false) // HyperOS no tiene «De un vistazo»: arriba van sus widgets
         if (enDock.size in 3..7) e.putInt(Ajustes.COLUMNAS_DOCK, enDock.size)
+        if (tamIcono > 0) e.putInt(Ajustes.ICONO_INICIO, tamIcono)
         e.apply()
+        if (tamIcono > 0) Iconos.revisarTamano(c)
         Escritorio.acomodar(piezas, cols, filas)
         Escritorio.guardarInicio(c, piezas)
         val dock = MutableList<Elemento?>(Ajustes.i(c, Ajustes.COLUMNAS_DOCK)) { null }
