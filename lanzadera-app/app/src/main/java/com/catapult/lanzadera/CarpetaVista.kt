@@ -202,9 +202,9 @@ class CarpetaVista(c: Context, val pieza: Pieza, private val enDock: Boolean) : 
  * botón para añadir más. Mantener pulsada una app da sus opciones (sacarla de la carpeta, quitarla…).
  */
 @SuppressLint("ViewConstructor")
-class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, val id: String) : FrameLayout(act) {
+class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, val carpetaId: String) : FrameLayout(act) {
 
-    var apps: MutableList<Elemento> = Carpetas.apps(act, id)
+    var apps: MutableList<Elemento> = Carpetas.apps(act, carpetaId)
         private set
     var alCerrar: () -> Unit = {}
     private var cerrada = false
@@ -228,7 +228,7 @@ class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, 
             isClickable = true // tocar dentro no cierra
         }
         nombre.apply {
-            setText(Carpetas.nombre(act, id))
+            setText(Carpetas.nombre(act, carpetaId))
             hint = "Carpeta"
             setTextColor(col.texto)
             setHintTextColor(col.textoSec)
@@ -351,7 +351,7 @@ class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, 
         if (apps.isEmpty()) cerrar() else pintar()
     }
 
-    fun guardar() = Carpetas.guardar(act, id, nombre.text.toString().trim().ifEmpty { "Carpeta" }, apps)
+    fun guardar() = Carpetas.guardar(act, carpetaId, nombre.text.toString().trim().ifEmpty { "Carpeta" }, apps)
 
     private fun esconderTeclado() {
         act.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(nombre.windowToken, 0)
