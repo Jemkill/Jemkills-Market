@@ -37,6 +37,7 @@ import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import com.atajosbotones.app.R
+import com.atajosbotones.app.buscador.Prefs
 import com.atajosbotones.app.buscador.SearchActivity
 import java.util.Date
 
@@ -57,6 +58,8 @@ class InicioActivity : Activity() {
     private lateinit var rejilla: Rejilla
     private lateinit var dock: Rejilla
     private lateinit var pildora: LinearLayout
+    private lateinit var abajo: FrameLayout
+    private var barraGoogle: View? = null
     private lateinit var pildoraTexto: TextView
     private lateinit var pildoraLupa: ImageView
     private lateinit var pildoraMicro: ImageView
@@ -310,9 +313,12 @@ class InicioActivity : Activity() {
             setOnClickListener { buscarPorVoz() }
         }
         pildora.addView(pildoraMicro, LinearLayout.LayoutParams(dp(44), dp(44)))
-        inicio.addView(pildora, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)).apply {
+        // Abajo va la barra de Google (como en HyperOS) o, si no hay, esta del Buscador.
+        abajo = FrameLayout(this)
+        abajo.addView(pildora, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)).apply {
             setMargins(dp(20), dp(4), dp(20), dp(14))
         })
+        inicio.addView(abajo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         raiz.addView(inicio, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         cajon = Cajon(this)
@@ -377,6 +383,7 @@ class InicioActivity : Activity() {
         listaInicio = Escritorio.inicio(this)
         listaDock = Escritorio.dock(this)
         pintarInicio()
+        ponerBarra()
         cajon.recargar()
         centro.construir()
         actualizarVistazo(null)
@@ -494,6 +501,39 @@ class InicioActivity : Activity() {
         }
         linea.text = partes.joinToString("     ")
         linea.visibility = if (partes.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    /** La barra de abajo: la de Google (un widget de su app, como en HyperOS), la del Buscador o ninguna. */
+    private fun ponerBarra() {
+        barraGoogle?.let { abajo.removeView(it) }
+        barraGoogle = null
+        val modo = Ajustes.i(this, Ajustes.BARRA)
+        abajo.visibility = if (modo == 2) View.GONE else View.VISIBLE
+        pildora.visibility = View.VISIBLE
+        if (modo != 0) return
+        val id = BarraGoogle.id(this)
+        val v = (if (id > 0) Widgets.vista(this, id) else null) ?: return // sin la app de Google: la del Buscador
+        pildora.visibility = View.GONE
+        v.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, ord, ob ->
+            if (r - l != ord - ol || b - t != ob - ot) Widgets.tamano(v, r - l, b - t)
+        }
+        abajo.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60)).apply {
+            setMargins(dp(12), 0, dp(12), dp(10))
+        })
+        barraGoogle = v
+    }
+
+    /**
+     * La franja del gesto del Buscador, la misma que en Catapult (y con sus mismos ajustes): deslizar hacia
+     * abajo empezando en ella abre el Buscador; en el resto de la pantalla, lo de «Al deslizar hacia abajo».
+     */
+    private fun enFranjaBuscador(x: Float, y: Float): Boolean {
+        if (!Ajustes.b(this, Ajustes.GESTO_BUSCADOR)) return false
+        val m = resources.displayMetrics
+        val ancho = m.widthPixels * Prefs.i(this, Prefs.ZONA_ANCHO).coerceIn(30, 100) / 100f
+        val alto = dp(Prefs.i(this, Prefs.ZONA_ALTO).coerceIn(32, 200))
+        val arriba = (m.heightPixels * Prefs.i(this, Prefs.ZONA_POSICION).coerceIn(0, 90) / 100).coerceAtMost(m.heightPixels - alto)
+        return y >= arriba && y <= arriba + alto && kotlin.math.abs(x - m.widthPixels / 2f) <= ancho / 2f
     }
 
     // ------------------------------------------------------------------ acciones
@@ -902,6 +942,9 @@ class InicioActivity : Activity() {
             empezar = { dy ->
                 objetivo = if (dy < 0) {
                     desCajon
+                } else if (enFranjaBuscador(toqueX, toqueY)) {
+                    abrirBuscador()
+                    null
                 } else {
                     when (Ajustes.i(this@InicioActivity, Ajustes.DESLIZAR_ABAJO)) {
                         1 -> { abrirBuscador(); null }

@@ -37,6 +37,9 @@ object Ajustes {
     const val BLOQUEAR_PANEL = "bloquear_panel" // con Shizuku: el panel de HyperOS no baja en la pantalla de inicio
     const val MANTENER_INICIO = "mantener_inicio" // con Shizuku: si el sistema cambia de launcher, se vuelve a Lanzadera
     const val ERA_INICIO = "era_inicio"
+    const val BARRA = "barra" // barra de abajo: 0 la de Google (como en HyperOS) · 1 la del Buscador · 2 ninguna
+    const val BARRA_WIDGET = "barra_widget" // id del widget de la barra de Google
+    const val GESTO_BUSCADOR = "gesto_buscador" // deslizar hacia abajo por el centro abre el Buscador
     /** Prefijo de cada carpeta: «carpeta:id» → nombre y, debajo, una clave por línea. */
     const val CARPETA = "carpeta:"
     /** Prefijo de los iconos cambiados a mano: «icono:a:paquete/clase» → «paquete_de_iconos|drawable». */
@@ -58,6 +61,7 @@ object Ajustes {
         VISTAZO to true,
         BLOQUEAR_PANEL to true,
         MANTENER_INICIO to true,
+        GESTO_BUSCADOR to true,
     )
     private val enteros = mapOf(
         COLUMNAS to 5,

@@ -5,7 +5,9 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
 import android.content.Context
+import android.os.Process
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
@@ -24,6 +26,43 @@ import kotlin.math.ceil
  * (`appwidget grantbind`); sin él, el sistema enseña su diálogo «¿Permitir crear widgets?» una vez.
  * Solo escuchan actualizaciones mientras se ve la pantalla de inicio (no gastan nada en segundo plano).
  */
+/** La barra de búsqueda de Google de abajo, la misma que pone HyperOS (es un widget de la app de Google). */
+object BarraGoogle {
+    private const val GOOGLE = "com.google.android.googlequicksearchbox"
+    private val PROVEEDORES = listOf(
+        ComponentName(GOOGLE, "$GOOGLE.SearchWidgetProvider"),
+        ComponentName(GOOGLE, "com.google.android.apps.gsa.staticplugins.searchwidget.GoogleSearchWidgetProvider"),
+    )
+
+    /** El id del widget, ya vinculado; -1 si no hay app de Google o no se puede poner sin preguntar. */
+    fun id(c: Context): Int {
+        val sp = Ajustes.sp(c)
+        val guardado = sp.getInt(Ajustes.BARRA_WIDGET, -1)
+        if (guardado > 0) {
+            if (Widgets.info(c, guardado)?.provider in PROVEEDORES) return guardado
+            Widgets.borrar(c, guardado)
+            sp.edit().remove(Ajustes.BARRA_WIDGET).apply()
+        }
+        val instalados = try {
+            Widgets.gestor(c).getInstalledProvidersForProfile(Process.myUserHandle())
+        } catch (_: Exception) {
+            return -1
+        }
+        val info = PROVEEDORES.firstNotNullOfOrNull { cn -> instalados.firstOrNull { it.provider == cn } } ?: return -1
+        val id = try {
+            Widgets.reservar(c)
+        } catch (_: Exception) {
+            return -1
+        }
+        if (!Widgets.vincular(c, id, info)) {
+            Widgets.borrar(c, id)
+            return -1
+        }
+        sp.edit().putInt(Ajustes.BARRA_WIDGET, id).apply()
+        return id
+    }
+}
+
 object Widgets {
     private const val ANFITRION = 4_711
     private var host: AppWidgetHost? = null

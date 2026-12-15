@@ -56,6 +56,17 @@ class PreferenciasActivity : Pantalla() {
             listOf(0, 1, 2),
             Ajustes.DESLIZAR_ABAJO,
         )
+        interruptor(
+            "Gesto del Buscador",
+            "Deslizar hacia abajo por el centro de la pantalla abre el Buscador, como en Catapult",
+            Ajustes.GESTO_BUSCADOR,
+        )
+        elegir(
+            "Barra de búsqueda de abajo",
+            listOf("Google (como en HyperOS)", "Buscador", "Ninguna"),
+            listOf(0, 1, 2),
+            Ajustes.BARRA,
+        )
         interruptor("Próxima alarma", "En «De un vistazo», si suena en menos de 12 horas", Ajustes.VISTAZO_ALARMA)
         interruptor("Carga de la batería", "En «De un vistazo», mientras se carga", Ajustes.VISTAZO_CARGA)
 
