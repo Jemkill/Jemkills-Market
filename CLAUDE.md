@@ -212,6 +212,7 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   Build 2: **Shizuku** (mosaicos de verdad, panel de HyperOS bloqueado en inicio, vigilante que se vuelve a dar
   los permisos), carpetas dinámicas redimensionables y widgets como en HyperOS, **copiar la pantalla de
   inicio de HyperOS** y cuadrículas separadas para inicio, dock y cajón. El usuario la usa en el **POCO**
-  (HyperOS 4, Android 17, inicio de 5 × 8). Detalles en su README. Build 2 **sin probar en el móvil.**
+  (HyperOS 4, Android 17, inicio de 5 × 8). Detalles en su README. Probado por ADB en el POCO (2026-12-15, build 10): copia de la pantalla de HyperOS,
+  bloqueo del panel, barra de Google abajo y gesto del Buscador funcionan; Lanzadera es su pantalla de inicio.
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.

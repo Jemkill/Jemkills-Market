@@ -24,7 +24,12 @@ Paquete `com.catapult.lanzadera`, se instala junto a Catapult sin chocar.
     saca los widgets exactos de `dumpsys appwidget` (los de su app con el tamaño más parecido). Pone la misma
     rejilla (`miui_home_screen_columns_size` y las casillas medidas), dock, carpetas con su tamaño y widgets.
     La base de datos de HyperOS (`content://com.miui.home.launcher.settings`) no se puede leer: pide un
-    permiso de firma. Comprobado por ADB en el POCO (HyperOS 4, rejilla 5 × 8); la copia en sí **sin probar**.
+    permiso de firma. **Lo lee un guion de shell aparte** (`empezar`, lanzado con `setsid` por Shizuku): si
+    Lanzadera es la pantalla de inicio, HyperOS esconde su launcher, y al devolverle ese papel mata el proceso
+    de Lanzadera («switched back to MIUI Home, killing process»). El guion deja los volcados en
+    `/data/local/tmp/lanzadera-copia/`, devuelve la pantalla de inicio a Lanzadera y la abre con
+    `--ez copiar_hyperos true`; `terminar` lo junta. **Probado en el POCO (2026-12-15): funciona** (29 apps,
+    3 carpetas, 5 widgets, rejilla 5 × 8). Con 8 filas, a 100 % el nombre casi toca el icono de debajo: 90 %.
   - Mantener pulsado un icono: sus **accesos directos** (los de la app), Quitar, Cambiar icono, Información y
     Desinstalar. Si además se arrastra, el menú se cierra y el icono se mueve (también entre inicio y dock).
   - Mantener pulsado un hueco: fondo de pantalla, editar el centro de control y ajustes.
