@@ -26,6 +26,12 @@ object ImportarHyperOS {
 
     private const val LAUNCHER = "com.miui.home/.launcher.Launcher"
     private const val VOLCADO = "/data/local/tmp/lanzadera-inicio.xml"
+    private const val MIUI = "com.miui.home"
+    private const val ROL = "android.app.role.HOME"
+
+    /** Si se le ha prestado a HyperOS el papel de pantalla de inicio durante la copia. */
+    @Volatile
+    private var prestado = false
 
     class Resultado(
         val apps: Int,
@@ -130,14 +136,25 @@ object ImportarHyperOS {
     // ------------------------------------------------------------------ copiar
 
     /** Bloquea (llamar en segundo plano). Necesita Shizuku listo. */
-    fun copiar(c: Context): Resultado {
+    fun copiar(c: Context): Resultado = try {
+        copiarYa(c)
+    } catch (e: Throwable) {
+        if (prestado) volver(c) // que no se quede HyperOS como pantalla de inicio
+        throw e
+    }
+
+    private fun copiarYa(c: Context): Resultado {
         if (!Apps.cargadas) return Resultado(0, 0, 0, emptyList(), "La lista de apps aún se está cargando; prueba en unos segundos.")
         val buscador = Buscador()
         val sinEncontrar = mutableListOf<String>()
         // Los widgets se ponen sin preguntar, con el mismo permiso que les dará Shizuku.
         sh("appwidget grantbind --package ${c.packageName} --user current")
 
-        sh("am start -W -n $LAUNCHER >/dev/null 2>&1; sleep 2")
+        // Si Lanzadera es la pantalla de inicio, HyperOS no deja ver la suya (se abre y se esconde al momento):
+        // se le devuelve un momento el papel de pantalla de inicio y al terminar se recupera.
+        prestado = Guardian.esInicio(c)
+        if (prestado) sh("cmd role add-role-holder --user 0 $ROL $MIUI; sleep 1; input keyevent 3; sleep 2")
+        else sh("am start -W -n $LAUNCHER >/dev/null 2>&1; sleep 2")
         val pantalla = volcar()
         val contenido = pantalla?.buscar("screen_content")
         if (pantalla == null || contenido == null) {
@@ -256,7 +273,13 @@ object ImportarHyperOS {
         return Resultado(apps, carpetas, widgets, sinEncontrar)
     }
 
-    private fun volver(c: Context) = sh("am start -n ${c.packageName}/${InicioActivity::class.java.name} >/dev/null 2>&1")
+    private fun volver(c: Context) {
+        if (prestado) {
+            sh("cmd role add-role-holder --user 0 $ROL ${c.packageName}; sleep 1")
+            prestado = false
+        }
+        sh("am start -n ${c.packageName}/${InicioActivity::class.java.name} >/dev/null 2>&1")
+    }
 
     /** Los widgets que tiene puestos el launcher de HyperOS (salvo la barra de Google del dock, que Lanzadera ya tiene). */
     private fun widgetsDeHyperOS(c: Context): List<AppWidgetProviderInfo> {
