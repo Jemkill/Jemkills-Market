@@ -103,6 +103,7 @@ class InicioActivity : Activity() {
         modoNoche = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         textoOscuro = Colores.fondoClaro(this)
         construir()
+        if (savedInstanceState == null) revisarCopia(intent)
         Apps.escuchar(oyenteApps)
         try {
             WallpaperManager.getInstance(this).addOnColorsChangedListener(oyenteFondo, Handler(Looper.getMainLooper()))
@@ -159,6 +160,7 @@ class InicioActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        revisarCopia(intent)
         // Botón de inicio: se cierran el cajón y el centro de control (con animación si ya estábamos aquí).
         if (intent.action == Intent.ACTION_MAIN) {
             menu?.cerrar()
@@ -534,6 +536,29 @@ class InicioActivity : Activity() {
         val alto = dp(Prefs.i(this, Prefs.ZONA_ALTO).coerceIn(32, 200))
         val arriba = (m.heightPixels * Prefs.i(this, Prefs.ZONA_POSICION).coerceIn(0, 90) / 100).coerceAtMost(m.heightPixels - alto)
         return y >= arriba && y <= arriba + alto && kotlin.math.abs(x - m.widthPixels / 2f) <= ancho / 2f
+    }
+
+    /** Vuelve el guion de «Copiar mi pantalla de inicio de HyperOS»: se junta lo que leyó y se monta. */
+    private fun revisarCopia(i: Intent?) {
+        if (i?.getBooleanExtra(ImportarHyperOS.EXTRA, false) != true) return
+        i.removeExtra(ImportarHyperOS.EXTRA)
+        Toast.makeText(this, "Montando la copia de HyperOS…", Toast.LENGTH_SHORT).show()
+        val app = applicationContext
+        Thread {
+            // Recién arrancada, Shizuku tarda un momento en conectar.
+            repeat(40) { if (!Consola.listo(app)) Thread.sleep(250) }
+            val r = try {
+                ImportarHyperOS.terminar(app)
+            } catch (e: Throwable) {
+                ImportarHyperOS.Resultado(0, 0, 0, emptyList(), "Algo ha fallado: ${e.message}")
+            }
+            val texto = r.resumen()
+            Ajustes.sp(app).edit().putString(Ajustes.ULTIMA_COPIA, texto).apply()
+            Consola.enPrincipal {
+                Toast.makeText(app, texto, Toast.LENGTH_LONG).show()
+                if (!isDestroyed) reconstruir()
+            }
+        }.start()
     }
 
     // ------------------------------------------------------------------ acciones

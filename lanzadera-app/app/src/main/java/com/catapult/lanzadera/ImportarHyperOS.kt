@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.graphics.Rect
 import android.os.Process
+import android.util.Base64
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
@@ -25,13 +26,10 @@ import kotlin.math.roundToInt
 object ImportarHyperOS {
 
     private const val LAUNCHER = "com.miui.home/.launcher.Launcher"
-    private const val VOLCADO = "/data/local/tmp/lanzadera-inicio.xml"
+    private const val DIR = "/data/local/tmp/lanzadera-copia"
+    const val EXTRA = "copiar_hyperos"
     private const val MIUI = "com.miui.home"
     private const val ROL = "android.app.role.HOME"
-
-    /** Si se le ha prestado a HyperOS el papel de pantalla de inicio durante la copia. */
-    @Volatile
-    private var prestado = false
 
     class Resultado(
         val apps: Int,
@@ -86,31 +84,22 @@ object ImportarHyperOS {
         }
     }
 
-    /** Lo que hay ahora en pantalla (con reintentos: uiautomator falla si algo se está animando). */
-    private fun volcar(): Nodo? {
-        repeat(3) {
-            val s = try {
-                Consola.ejecutar("uiautomator dump $VOLCADO >/dev/null 2>&1; cat $VOLCADO; rm -f $VOLCADO")
-            } catch (_: Throwable) {
-                ""
-            }
-            val i = s.indexOf("<?xml")
-            if (i >= 0) {
-                try {
-                    return leer(s.substring(i))
-                } catch (_: Exception) {
-                }
-            }
-            Thread.sleep(700)
+    /** Un volcado de pantalla que dejó el guion (se lee con Shizuku: las apps no pueden leer /data/local/tmp). */
+    private fun archivo(ruta: String): Nodo? {
+        val s = sh("cat $ruta")
+        val i = s.indexOf("<?xml")
+        if (i < 0) return null
+        return try {
+            leer(s.substring(i))
+        } catch (_: Exception) {
+            null
         }
-        return null
     }
 
-    private fun sh(orden: String) {
-        try {
-            Consola.ejecutar(orden)
-        } catch (_: Throwable) {
-        }
+    private fun sh(orden: String): String = try {
+        Consola.ejecutar(orden)
+    } catch (_: Throwable) {
+        ""
     }
 
     // ------------------------------------------------------------------ apps por su nombre
@@ -135,42 +124,76 @@ object ImportarHyperOS {
 
     // ------------------------------------------------------------------ copiar
 
-    /** Bloquea (llamar en segundo plano). Necesita Shizuku listo. */
-    fun copiar(c: Context): Resultado = try {
-        copiarYa(c)
-    } catch (e: Throwable) {
-        if (prestado) volver(c) // que no se quede HyperOS como pantalla de inicio
-        throw e
+    /**
+     * Primera parte: un guion de shell que corre por su cuenta con Shizuku (fuera del proceso de Lanzadera).
+     * Hace falta así porque, si Lanzadera es la pantalla de inicio, para ver la de HyperOS hay que devolverle
+     * ese papel un momento, y HyperOS mata entonces al launcher anterior («switched back to MIUI Home,
+     * killing process»). El guion lee la pantalla y cada carpeta, deja Lanzadera otra vez como pantalla de
+     * inicio y la abre con [EXTRA]; entonces [terminar] lo junta todo. null: empezado; si no, el error.
+     */
+    fun empezar(c: Context): String? {
+        if (!Consola.listo(c)) return "Hace falta Shizuku en marcha y con permiso."
+        val yo = c.packageName
+        val prestar = Guardian.esInicio(c)
+        // «¤» hace de «$» del shell (en Kotlin «$» es una plantilla).
+        val guion = buildString {
+            appendLine("D=$DIR")
+            appendLine("appwidget grantbind --package $yo --user 0 >/dev/null 2>&1")
+            if (prestar) appendLine("cmd role add-role-holder --user 0 $ROL $MIUI; sleep 1.5; input keyevent 3")
+            else appendLine("am start -W -n $LAUNCHER >/dev/null 2>&1")
+            appendLine("sleep 2.5")
+            appendLine("for i in 1 2 3 4; do uiautomator dump ¤D/inicio.xml >/dev/null 2>&1; grep -q screen_content ¤D/inicio.xml && break; sleep 1; done")
+            // Cada carpeta: tocarla, leerla y cerrarla. El archivo lleva la esquina de la carpeta para reconocerla.
+            appendLine(
+                "for t in ¤(grep -o 'id/folder\"[^>]*bounds=\"[^\"]*\"' ¤D/inicio.xml | " +
+                    "sed 's/.*bounds=\"\\[\\([0-9]*\\),\\([0-9]*\\)\\]\\[\\([0-9]*\\),\\([0-9]*\\)\\]\"/\\1,\\2,\\3,\\4/'); do",
+            )
+            appendLine("  set -- ¤(echo ¤t | tr , ' ')")
+            appendLine("  input tap ¤(( (¤1 + ¤3) / 2 )) ¤(( (¤2 + ¤4) / 2 )); sleep 1.3")
+            appendLine("  uiautomator dump ¤D/carpeta_¤{1}_¤{2}.xml >/dev/null 2>&1")
+            appendLine("  input keyevent 4; sleep 0.9")
+            appendLine("done")
+            appendLine("dumpsys appwidget > ¤D/widgets.txt")
+            appendLine("settings get system miui_home_screen_columns_size > ¤D/columnas.txt")
+            appendLine("echo ok > ¤D/listo")
+            if (prestar) appendLine("cmd role add-role-holder --user 0 $ROL $yo; sleep 1.5")
+            appendLine("am start -n $yo/${InicioActivity::class.java.name} --ez $EXTRA true >/dev/null 2>&1")
+        }.replace("¤", "$")
+        val b64 = Base64.encodeToString(guion.toByteArray(), Base64.NO_WRAP)
+        val r = sh(
+            "rm -rf $DIR; mkdir -p $DIR; echo $b64 | base64 -d > $DIR.sh && " +
+                "(setsid sh $DIR.sh >/dev/null 2>&1 </dev/null &); echo lanzado",
+        )
+        return if (r.contains("lanzado")) null else "No se ha podido empezar la copia. $r".trim()
     }
 
-    private fun copiarYa(c: Context): Resultado {
-        if (!Apps.cargadas) return Resultado(0, 0, 0, emptyList(), "La lista de apps aún se está cargando; prueba en unos segundos.")
+    /** Segunda parte, al volver Lanzadera: junta lo que leyó el guion. Bloquea (llamar en segundo plano). */
+    fun terminar(c: Context): Resultado {
+        // Recién arrancada, la lista de apps tarda un poco.
+        repeat(50) { if (!Apps.cargadas) Thread.sleep(200) }
+        if (!Apps.cargadas) return Resultado(0, 0, 0, emptyList(), "La lista de apps no se ha cargado a tiempo.")
+        if (sh("cat $DIR/listo").trim() != "ok") return Resultado(0, 0, 0, emptyList(), "La copia no llegó a terminar.")
+        val r = try {
+            juntar(c)
+        } finally {
+            sh("rm -rf $DIR $DIR.sh")
+        }
+        return r
+    }
+
+    private fun juntar(c: Context): Resultado {
         val buscador = Buscador()
         val sinEncontrar = mutableListOf<String>()
-        // Los widgets se ponen sin preguntar, con el mismo permiso que les dará Shizuku.
-        sh("appwidget grantbind --package ${c.packageName} --user 0")
-
-        // Si Lanzadera es la pantalla de inicio, HyperOS no deja ver la suya (se abre y se esconde al momento):
-        // se le devuelve un momento el papel de pantalla de inicio y al terminar se recupera.
-        prestado = Guardian.esInicio(c)
-        if (prestado) sh("cmd role add-role-holder --user 0 $ROL $MIUI; sleep 1; input keyevent 3; sleep 2")
-        else sh("am start -W -n $LAUNCHER >/dev/null 2>&1; sleep 2")
-        val pantalla = volcar()
+        val pantalla = archivo("$DIR/inicio.xml")
         val contenido = pantalla?.buscar("screen_content")
         if (pantalla == null || contenido == null) {
-            volver(c)
             return Resultado(0, 0, 0, emptyList(), "No se ha podido leer la pantalla de inicio de HyperOS.")
         }
 
         // Rejilla: columnas de los ajustes de HyperOS; el tamaño de casilla, de lo que hay puesto.
-        val cols = try {
-            Consola.ejecutar("settings get system miui_home_screen_columns_size").trim().toInt()
-        } catch (_: Exception) {
-            0
-        }
+        val cols = sh("cat $DIR/columnas.txt").trim().toIntOrNull() ?: 0
         val hijos = contenido.hijos.filter { it.limites.width() > 0 && it.limites.height() > 0 }
         if (hijos.isEmpty()) {
-            volver(c)
             return Resultado(0, 0, 0, emptyList(), "La pantalla de inicio de HyperOS está vacía.")
         }
         val izq = hijos.minOf { it.limites.left }
@@ -191,11 +214,9 @@ object ImportarHyperOS {
         var apps = 0
         var carpetas = 0
 
-        fun carpeta(nodo: Nodo, marco: Rect): Elemento.Carpeta? {
-            // Se abre tocándola, se lee y se cierra con «atrás».
-            sh("input tap ${marco.centerX()} ${marco.centerY()}; sleep 1.2")
-            val abierta = volcar()
-            sh("input keyevent 4; sleep 0.8")
+        fun carpeta(nodo: Nodo): Elemento.Carpeta? {
+            // El guion la abrió y la guardó con su esquina en el nombre.
+            val abierta = archivo("$DIR/carpeta_${nodo.limites.left}_${nodo.limites.top}.xml")
             val nombres = abierta?.buscar("folder_grid_view")?.todos()?.filter { it.id == "icon_icon" }?.map { it.desc }?.toList()
                 ?: nodo.todos().drop(1).map { it.desc }.filter { it.isNotEmpty() }.toList() // lo que se ve desde fuera
             val dentro = nombres.mapNotNull { n -> buscador.app(n).also { if (it == null) sinEncontrar.add(n) } }.distinctBy { it.clave }
@@ -214,7 +235,7 @@ object ImportarHyperOS {
             val nodoCarpeta = h.todos().firstOrNull { it.id == "folder" }
             val nodoWidget = h.todos().firstOrNull { it.id == "widget_container" }
             when {
-                nodoCarpeta != null -> carpeta(nodoCarpeta, r)?.let { piezas.add(Pieza(it, x, y, w, alto)) }
+                nodoCarpeta != null -> carpeta(nodoCarpeta)?.let { piezas.add(Pieza(it, x, y, w, alto)) }
                 nodoWidget != null -> widgetsPendientes.add(h.desc.ifEmpty { nodoWidget.desc } to Pieza(Elemento.Widget(-1), x, y, w, alto))
                 else -> {
                     val nombre = h.todos().map { it.desc }.firstOrNull { it.isNotEmpty() } ?: continue
@@ -232,7 +253,7 @@ object ImportarHyperOS {
         dock?.hijos?.sortedBy { it.limites.left }?.forEach { h ->
             val nodoCarpeta = h.todos().firstOrNull { it.id == "folder" }
             if (nodoCarpeta != null) {
-                carpeta(nodoCarpeta, h.limites)?.let { enDock.add(it) }
+                carpeta(nodoCarpeta)?.let { enDock.add(it) }
             } else {
                 val nombre = h.todos().map { it.desc }.firstOrNull { it.isNotEmpty() } ?: return@forEach
                 val app = buscador.app(nombre)
@@ -268,26 +289,15 @@ object ImportarHyperOS {
             }
         }
 
-        volver(c)
-        guardar(c, piezas, enDock, columnas, filas)
+        // Que quepa todo lo leído (en el POCO, HyperOS va en 5 × 8).
+        val filasTotales = maxOf(filas, piezas.maxOfOrNull { it.y + it.h } ?: 0).coerceIn(3, 8)
+        guardar(c, piezas, enDock, columnas, filasTotales)
         return Resultado(apps, carpetas, widgets, sinEncontrar)
-    }
-
-    private fun volver(c: Context) {
-        if (prestado) {
-            sh("cmd role add-role-holder --user 0 $ROL ${c.packageName}; sleep 1")
-            prestado = false
-        }
-        sh("am start -n ${c.packageName}/${InicioActivity::class.java.name} >/dev/null 2>&1")
     }
 
     /** Los widgets que tiene puestos el launcher de HyperOS (salvo la barra de Google del dock, que Lanzadera ya tiene). */
     private fun widgetsDeHyperOS(c: Context): List<AppWidgetProviderInfo> {
-        val texto = try {
-            Consola.ejecutar("dumpsys appwidget")
-        } catch (_: Throwable) {
-            return emptyList()
-        }
+        val texto = sh("cat $DIR/widgets.txt")
         val instalados = try {
             Widgets.gestor(c).getInstalledProvidersForProfile(Process.myUserHandle()).associateBy { it.provider }
         } catch (_: Exception) {

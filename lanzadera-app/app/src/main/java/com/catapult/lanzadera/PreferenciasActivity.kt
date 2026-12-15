@@ -15,7 +15,6 @@ class PreferenciasActivity : Pantalla() {
 
     private companion object {
         val TAMANOS = listOf(70, 80, 90, 100, 110, 120, 130)
-        const val ULTIMA_COPIA = "ultima_copia_hyperos"
     }
 
     override val titulo = "Lanzadera"
@@ -196,7 +195,7 @@ class PreferenciasActivity : Pantalla() {
             "Las mismas apps en el mismo sitio, carpetas, dock y widgets",
             R.drawable.ic_copiar,
         ) { copiarHyperOS() }
-        Ajustes.s(this, ULTIMA_COPIA).takeIf { it.isNotEmpty() }?.let { nota("Última copia: $it") }
+        Ajustes.s(this, Ajustes.ULTIMA_COPIA).takeIf { it.isNotEmpty() }?.let { nota("Última copia: $it") }
     }
 
     private fun verPermisos() {
@@ -238,17 +237,13 @@ class PreferenciasActivity : Pantalla() {
                     "de inicio de Lanzadera se sustituye (las apps siguen en el cajón).",
             )
             .setPositiveButton("Copiar") { _, _ ->
-                Toast.makeText(this, "Copiando… no toques el móvil", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Copiando… no toques el móvil hasta que vuelva Lanzadera", Toast.LENGTH_LONG).show()
                 val app = applicationContext
+                // Lo lee un guion aparte; Lanzadera se cerrará y volverá sola con la copia hecha.
                 Thread {
-                    val r = try {
-                        ImportarHyperOS.copiar(app)
-                    } catch (e: Throwable) {
-                        ImportarHyperOS.Resultado(0, 0, 0, emptyList(), "Algo ha fallado: ${e.message}")
-                    }
-                    val texto = r.resumen()
-                    Ajustes.sp(app).edit().putString(ULTIMA_COPIA, texto).apply()
-                    Consola.enPrincipal { Toast.makeText(app, texto, Toast.LENGTH_LONG).show() }
+                    val error = ImportarHyperOS.empezar(app) ?: return@Thread
+                    Ajustes.sp(app).edit().putString(Ajustes.ULTIMA_COPIA, error).apply()
+                    Consola.enPrincipal { Toast.makeText(app, error, Toast.LENGTH_LONG).show() }
                 }.start()
             }
             .setNegativeButton("Cancelar", null)
