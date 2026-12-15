@@ -32,6 +32,20 @@ class Lanzadera : Application() {
         Escritorio.prepararPrimeraVez(this)
         Iconos.iniciar(this)
         Apps.iniciar(this)
+
+        // Si la app se cierra por un error con el panel del sistema bloqueado, se desbloquea antes.
+        val anterior = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { hilo, error ->
+            Bloqueo.alFallar()
+            anterior?.uncaughtException(hilo, error)
+        }
+        // En cuanto Shizuku conecta: fuera un bloqueo que se quedara puesto (proceso cerrado de golpe) y a
+        // revisar permisos. El vigilante se programa cada vez (no duplica: la alarma es la misma).
+        Consola.alConectar {
+            if (!Bloqueo.enInicio) Bloqueo.quitar(this, forzar = true)
+            Guardian.revisar(this)
+        }
+        Guardian.programar(this)
     }
 
     override fun onTrimMemory(level: Int) {

@@ -51,6 +51,7 @@ class InicioActivity : Activity() {
 
     private lateinit var raiz: Raiz
     private lateinit var inicio: LinearLayout
+    private lateinit var vistazo: LinearLayout
     private lateinit var fecha: TextClock
     private lateinit var linea: TextView
     private lateinit var rejilla: Rejilla
@@ -66,9 +67,11 @@ class InicioActivity : Activity() {
 
     private lateinit var col: Colores
     private var textoOscuro = false
-    private var listaInicio: MutableList<Elemento?> = mutableListOf()
+    private var listaInicio: MutableList<Pieza> = mutableListOf()
     private var listaDock: MutableList<Elemento?> = mutableListOf()
     private var menu: Menu? = null
+    private var carpeta: CarpetaAbierta? = null
+    private var marco: MarcoTamano? = null
     private var cambiosVistos = -1
     private var modoNoche = 0
     private var reanudada = false
@@ -107,9 +110,22 @@ class InicioActivity : Activity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        Widgets.escuchar(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Widgets.dejarDeEscuchar(this)
+    }
+
     override fun onResume() {
         super.onResume()
         reanudada = true
+        // Con Shizuku: el panel de HyperOS no baja mientras se ve la pantalla de inicio.
+        Bloqueo.entrar(this)
+        Guardian.revisarSiToca(this)
         if (cambiosVistos != Ajustes.cambios) reconstruir()
         try {
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(bateria, IntentFilter(Intent.ACTION_BATTERY_CHANGED), Context.RECEIVER_NOT_EXPORTED)
@@ -123,11 +139,19 @@ class InicioActivity : Activity() {
     override fun onPause() {
         super.onPause()
         reanudada = false
+        Bloqueo.salir(this)
         menu?.cerrar()
+        marco?.terminar()
         try {
             unregisterReceiver(bateria)
         } catch (_: Exception) {
         }
+    }
+
+    override fun onWindowFocusChanged(conFoco: Boolean) {
+        super.onWindowFocusChanged(conFoco)
+        // Al volver de bajar el panel del sistema a propósito (mosaico o gesto «Notificaciones»).
+        if (conFoco && reanudada && !Bloqueo.puesto) Bloqueo.entrar(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -135,6 +159,8 @@ class InicioActivity : Activity() {
         // Botón de inicio: se cierran el cajón y el centro de control (con animación si ya estábamos aquí).
         if (intent.action == Intent.ACTION_MAIN) {
             menu?.cerrar()
+            carpeta?.cerrar(reanudada)
+            marco?.terminar()
             if (desCajon.abierto) desCajon.cerrar(reanudada)
             if (desCentro.abierto) desCentro.cerrar(reanudada)
         }
@@ -156,6 +182,8 @@ class InicioActivity : Activity() {
     private fun atras() {
         menu?.cerrar()
         when {
+            marco != null -> marco?.terminar()
+            carpeta != null -> carpeta?.cerrar()
             desCajon.abierto -> desCajon.cerrar()
             desCentro.abierto -> desCentro.cerrar()
         }
@@ -223,7 +251,7 @@ class InicioActivity : Activity() {
         }
 
         // «De un vistazo».
-        val vistazo = LinearLayout(this).apply {
+        vistazo = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(26), dp(28), dp(26), dp(8))
         }
@@ -254,10 +282,9 @@ class InicioActivity : Activity() {
         inicio.addView(dock, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(80)))
 
         for (r in listOf(rejilla, dock)) {
-            r.alPulsar = { e, v -> Apps.abrirElemento(this, e, v) }
-            r.alMantener = { e, v, i -> menuElemento(e, v, r, i) }
+            r.alMantener = { p, v -> menuPieza(p, v, r) }
             r.alEmpezarMover = { menu?.cerrar() }
-            r.alSoltar = { o, i, x, y -> soltar(o, i, x, y) }
+            r.alSoltar = { o, p, v, x, y -> soltar(o, p, v, x, y) }
         }
 
         // Barra de búsqueda (la «píldora» de abajo): abre el Buscador de Catapult.
@@ -339,11 +366,14 @@ class InicioActivity : Activity() {
     private fun reconstruir() {
         cambiosVistos = Ajustes.cambios
         col = Colores(this)
-        val columnas = Ajustes.i(this, Ajustes.COLUMNAS)
-        rejilla.columnas = columnas
+        rejilla.columnas = Ajustes.i(this, Ajustes.COLUMNAS)
         rejilla.filas = Ajustes.i(this, Ajustes.FILAS)
         rejilla.conEtiquetas = Ajustes.b(this, Ajustes.NOMBRES_INICIO)
-        dock.columnas = columnas
+        val tam = dp(52 * Ajustes.i(this, Ajustes.ICONO_INICIO) / 100)
+        rejilla.tamIcono = tam
+        dock.tamIcono = tam
+        dock.columnas = Ajustes.i(this, Ajustes.COLUMNAS_DOCK)
+        vistazo.visibility = if (Ajustes.b(this, Ajustes.VISTAZO)) View.VISIBLE else View.GONE
         listaInicio = Escritorio.inicio(this)
         listaDock = Escritorio.dock(this)
         pintarInicio()
@@ -354,35 +384,64 @@ class InicioActivity : Activity() {
         actualizarBarras()
     }
 
-    /** Las apps han cambiado (instaladas, quitadas, iconos nuevos). */
+    /** Las apps han cambiado (instaladas, quitadas, iconos nuevos): fuera las que ya no están. */
     private fun refrescar() {
         if (Apps.cargadas) {
-            fun limpiar(l: MutableList<Elemento?>): Boolean {
-                var cambio = false
-                for (i in l.indices) {
-                    val e = l[i]
-                    if (e is Elemento.App && !Apps.instalada(e.cn)) {
-                        l[i] = null
-                        cambio = true
-                    }
+            fun falta(e: Elemento?) = e is Elemento.App && !Apps.instalada(e.cn)
+            var cambio = listaInicio.removeAll { falta(it.e) }
+            for (i in listaDock.indices) {
+                if (falta(listaDock[i])) {
+                    listaDock[i] = null
+                    cambio = true
                 }
-                return cambio
             }
-            if (limpiar(listaInicio)) Escritorio.guardarInicio(this, listaInicio)
-            if (limpiar(listaDock)) Escritorio.guardarDock(this, listaDock)
+            val carpetas = listaInicio.map { it.e } + listaDock.filterNotNull()
+            for (cp in carpetas.filterIsInstance<Elemento.Carpeta>()) {
+                val apps = Carpetas.apps(this, cp.id)
+                if (apps.removeAll { falta(it) }) Carpetas.guardar(this, cp.id, Carpetas.nombre(this, cp.id), apps)
+            }
+            if (cambio) guardarListas()
         }
         poner()
         cajon.recargar()
     }
 
-    private fun poner() {
-        rejilla.poner(listaInicio, this::nombre)
-        dock.poner(listaDock, this::nombre)
+    /** Vuelve a leer lo guardado (tras cambios desde una carpeta, los ajustes o el selector de widgets). */
+    private fun recargarListas() {
+        listaInicio = Escritorio.inicio(this)
+        listaDock = Escritorio.dock(this)
+        poner()
     }
 
-    private fun nombre(e: Elemento): String = when (e) {
+    private fun poner() {
+        rejilla.poner(listaInicio) { crearVista(it, rejilla, false) }
+        dock.poner(listaDock.mapIndexedNotNull { i, e -> e?.let { Pieza(it, i, 0) } }) { crearVista(it, dock, true) }
+    }
+
+    /** La vista de cada cosa: icono, carpeta (pequeña o grande) o widget. */
+    private fun crearVista(p: Pieza, r: Rejilla, enDock: Boolean): View = when (val e = p.e) {
+        is Elemento.Carpeta -> CarpetaVista(this, p, enDock).apply {
+            conEtiqueta = r.conEtiquetas
+            tamIcono = r.tamIcono
+            colores(r.colorTexto, r.sombra, textoOscuro)
+            poner(Carpetas.nombre(this@InicioActivity, e.id), Carpetas.apps(this@InicioActivity, e.id))
+            alTocar = { app -> if (app != null) Apps.abrirElemento(this@InicioActivity, app, this) else abrirCarpeta(e.id) }
+        }
+        is Elemento.Widget -> WidgetMarco(this, Widgets.vista(this, e.id))
+        else -> IconoVista(this).apply {
+            conEtiqueta = r.conEtiquetas
+            tamIcono = r.tamIcono
+            colorTexto(r.colorTexto, r.sombra)
+            mostrar(e, nombre(e))
+            setOnClickListener { Apps.abrirElemento(this@InicioActivity, e, this) }
+        }
+    }
+
+    fun nombre(e: Elemento): String = when (e) {
         is Elemento.App -> Apps.etiqueta(e.cn)
         is Elemento.Atajo -> Apps.atajoFijado(this, e)?.shortLabel?.toString() ?: ""
+        is Elemento.Carpeta -> Carpetas.nombre(this, e.id)
+        is Elemento.Widget -> ""
     }
 
     /** Colores de la pantalla de inicio según el fondo (texto claro u oscuro, como en un Pixel). */
@@ -479,6 +538,15 @@ class InicioActivity : Activity() {
 
     private fun menuInicio() {
         val m = nuevoMenu()
+        val celda = if (rejilla.dentro(toqueX, toqueY)) rejilla.celdaEn(toqueX, toqueY) else null
+        m.opcion(R.drawable.ic_widgets, "Añadir widget") {
+            val i = Intent(this, ElegirWidgetActivity::class.java)
+                .putExtra(ElegirWidgetActivity.ANCHO, rejilla.anchoCelda())
+                .putExtra(ElegirWidgetActivity.ALTO, rejilla.altoCelda())
+            if (celda != null) i.putExtra(ElegirWidgetActivity.X, celda.first).putExtra(ElegirWidgetActivity.Y, celda.second)
+            startActivity(i)
+        }
+        m.opcion(R.drawable.ic_carpeta, "Nueva carpeta") { nuevaCarpeta(celda) }
         m.opcion(R.drawable.ic_pincel, "Fondo de pantalla") {
             try {
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fondo de pantalla"))
@@ -494,6 +562,22 @@ class InicioActivity : Activity() {
         m.mostrarEn(raiz, toqueX.toInt(), toqueY.toInt(), toqueY.toInt())
     }
 
+    private fun nuevaCarpeta(celda: Pair<Int, Int>?) {
+        val cols = rejilla.columnas
+        val filas = rejilla.filas
+        val sitio = celda?.takeIf { Escritorio.cabe(listaInicio, it.first, it.second, 1, 1, cols, filas, null) }
+            ?: Escritorio.libre(listaInicio, cols, filas, 1, 1)
+        if (sitio == null) {
+            Toast.makeText(this, "No queda sitio en la pantalla de inicio", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val c = Carpetas.nueva(this, "Carpeta", emptyList())
+        listaInicio.add(Pieza(c, sitio.first, sitio.second))
+        guardarListas()
+        poner()
+        abrirCarpeta(c.id, renombrar = true)
+    }
+
     private fun anadirAtajos(m: Menu, e: Elemento.App, v: View) {
         val dpi = resources.displayMetrics.densityDpi
         for (si in Apps.atajos(this, e.cn)) {
@@ -506,10 +590,97 @@ class InicioActivity : Activity() {
         }
     }
 
-    private fun menuElemento(e: Elemento, v: IconoVista, origen: Rejilla, i: Int) {
+    /** Mantener pulsado algo de la pantalla de inicio o del dock. */
+    private fun menuPieza(p: Pieza, v: View, r: Rejilla) {
+        val m = nuevoMenu()
+        when (val e = p.e) {
+            is Elemento.App, is Elemento.Atajo -> {
+                if (e is Elemento.App) anadirAtajos(m, e, v)
+                m.opcion(R.drawable.ic_quitar, "Quitar") { quitar(r, p) }
+                if (e is Elemento.App) {
+                    m.opcion(R.drawable.ic_pincel, "Cambiar icono") { elegirIcono(e) }
+                    m.opcion(R.drawable.ic_info, "Información de la app") { Apps.infoApp(this, e.cn.packageName) }
+                    if (desinstalable(e.cn.packageName)) m.opcion(R.drawable.ic_papelera, "Desinstalar") { desinstalar(e.cn.packageName) }
+                }
+            }
+            is Elemento.Carpeta -> {
+                m.opcion(R.drawable.ic_carpeta, "Abrir") { abrirCarpeta(e.id) }
+                m.opcion(R.drawable.ic_editar, "Cambiar nombre") { abrirCarpeta(e.id, renombrar = true) }
+                if (r === rejilla) m.opcion(R.drawable.ic_tamano, "Cambiar tamaño") { cambiarTamano(p) }
+                m.opcion(R.drawable.ic_inicio, "Deshacer carpeta") { deshacerCarpeta(r, p, e) }
+                m.opcion(R.drawable.ic_quitar, "Quitar carpeta") { quitar(r, p) }
+            }
+            is Elemento.Widget -> {
+                m.opcion(R.drawable.ic_tamano, "Cambiar tamaño") { cambiarTamano(p) }
+                if (Widgets.info(this, e.id)?.configure != null) {
+                    m.opcion(R.drawable.ic_ajustes, "Ajustes del widget") {
+                        try {
+                            Widgets.host(this).startAppWidgetConfigureActivityForResult(this, e.id, 0, 77, null)
+                        } catch (_: Exception) {
+                            Toast.makeText(this, "Este widget no deja cambiar sus ajustes", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+                m.opcion(R.drawable.ic_quitar, "Quitar widget") { quitar(r, p) }
+            }
+        }
+        m.mostrar(raiz, v)
+    }
+
+    // ------------------------------------------------------------------ carpetas
+
+    fun abrirCarpeta(id: String, renombrar: Boolean = false) {
+        menu?.cerrar()
+        carpeta?.cerrar(false)
+        val c = CarpetaAbierta(this, col, id)
+        c.alCerrar = {
+            carpeta = null
+            alCerrarCarpeta(id)
+        }
+        carpeta = c
+        raiz.addView(c, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        if (renombrar) c.editarNombre()
+    }
+
+    /** Al cerrar: una carpeta vacía desaparece y una con una sola app se convierte en esa app (como en HyperOS). */
+    private fun alCerrarCarpeta(id: String) {
+        val apps = Carpetas.apps(this, id)
+        val clave = "c:$id"
+        if (apps.size <= 1) {
+            val sola = apps.firstOrNull()
+            listaInicio.firstOrNull { it.e.clave == clave }?.let { p ->
+                if (sola == null) listaInicio.remove(p) else {
+                    p.e = sola
+                    p.w = 1
+                    p.h = 1
+                }
+            }
+            val i = listaDock.indexOfFirst { it?.clave == clave }
+            if (i >= 0) listaDock[i] = sola
+            Carpetas.borrar(this, id)
+            guardarListas()
+        }
+        poner()
+    }
+
+    /** Mantener pulsada una app dentro de una carpeta abierta. */
+    fun menuEnCarpeta(panel: CarpetaAbierta, e: Elemento, v: View) {
         val m = nuevoMenu()
         if (e is Elemento.App) anadirAtajos(m, e, v)
-        m.opcion(R.drawable.ic_quitar, "Quitar") { quitar(origen, i) }
+        m.opcion(R.drawable.ic_inicio, "Sacar a la pantalla de inicio") {
+            panel.quitar(e)
+            if (Escritorio.anadir(this, e)) {
+                listaInicio = Escritorio.inicio(this)
+                poner()
+            } else {
+                Toast.makeText(this, "No queda sitio en la pantalla de inicio", Toast.LENGTH_SHORT).show()
+            }
+        }
+        m.opcion(R.drawable.ic_quitar, "Quitar de la carpeta") {
+            panel.quitar(e)
+            if (e is Elemento.Atajo) Apps.soltarAtajo(this, e)
+            poner()
+        }
         if (e is Elemento.App) {
             m.opcion(R.drawable.ic_pincel, "Cambiar icono") { elegirIcono(e) }
             m.opcion(R.drawable.ic_info, "Información de la app") { Apps.infoApp(this, e.cn.packageName) }
@@ -518,13 +689,63 @@ class InicioActivity : Activity() {
         m.mostrar(raiz, v)
     }
 
+    /** Las apps salen de la carpeta: la primera ocupa su sitio y las demás van a los huecos libres. */
+    private fun deshacerCarpeta(r: Rejilla, p: Pieza, c: Elemento.Carpeta) {
+        val apps = Carpetas.apps(this, c.id)
+        val primera = apps.firstOrNull()
+        if (r === dock) listaDock[p.x] = primera else if (primera != null) {
+            p.e = primera
+            p.w = 1
+            p.h = 1
+        } else {
+            listaInicio.remove(p)
+        }
+        var sinSitio = 0
+        for (e in apps.drop(1)) {
+            val sitio = Escritorio.libre(listaInicio, rejilla.columnas, rejilla.filas, 1, 1)
+            if (sitio == null) sinSitio++ else listaInicio.add(Pieza(e, sitio.first, sitio.second))
+        }
+        Carpetas.borrar(this, c.id)
+        guardarListas()
+        poner()
+        if (sinSitio > 0) Toast.makeText(this, "$sinSitio app(s) no cabían: siguen en el cajón", Toast.LENGTH_LONG).show()
+    }
+
+    // ------------------------------------------------------------------ tamaño
+
+    /** Marco con tiradores para agrandar o encoger una carpeta o un widget en la propia pantalla. */
+    private fun cambiarTamano(p: Pieza) {
+        menu?.cerrar()
+        marco?.terminar()
+        val e = p.e
+        val (minW, minH) = if (e is Elemento.Widget) {
+            Widgets.minimas(Widgets.info(this, e.id), rejilla.anchoCelda(), rejilla.altoCelda())
+        } else {
+            1 to 1
+        }
+        val m = MarcoTamano(
+            this, rejilla, p, listaInicio, minW, minH,
+            alCambiar = {
+                (rejilla.vistaDe(p) as? CarpetaVista)?.let { it.poner(it.nombre, it.apps) }
+                rejilla.requestLayout()
+            },
+            alTerminar = {
+                marco = null
+                guardarListas()
+                poner()
+            },
+        )
+        marco = m
+        raiz.addView(m, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        Toast.makeText(this, "Arrastra los puntos para cambiar el tamaño. Toca fuera para terminar.", Toast.LENGTH_SHORT).show()
+    }
+
     fun menuCajon(e: Elemento.App, v: IconoVista) {
         val m = nuevoMenu()
         anadirAtajos(m, e, v)
         m.opcion(R.drawable.ic_inicio, "Añadir a inicio") {
             if (Escritorio.anadir(this, e)) {
-                listaInicio = Escritorio.inicio(this)
-                poner()
+                recargarListas()
                 Toast.makeText(this, "Añadida a la pantalla de inicio", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, "Ya está en inicio o no queda sitio", Toast.LENGTH_SHORT).show()
@@ -561,34 +782,110 @@ class InicioActivity : Activity() {
         }
     }
 
-    private fun listaDe(r: Rejilla) = if (r === dock) listaDock else listaInicio
-
     private fun guardarListas() {
         Escritorio.guardarInicio(this, listaInicio)
         Escritorio.guardarDock(this, listaDock)
     }
 
-    private fun quitar(r: Rejilla, i: Int) {
-        val l = listaDe(r)
-        val e = l.getOrNull(i) ?: return
-        l[i] = null
+    private fun quitar(r: Rejilla, p: Pieza) {
+        if (r === dock) listaDock[p.x] = null else listaInicio.remove(p)
         guardarListas()
-        if (e is Elemento.Atajo) Apps.soltarAtajo(this, e)
+        when (val e = p.e) {
+            is Elemento.Atajo -> Apps.soltarAtajo(this, e)
+            is Elemento.Widget -> Widgets.borrar(this, e.id)
+            is Elemento.Carpeta -> {
+                val dentro = Carpetas.apps(this, e.id)
+                Carpetas.borrar(this, e.id)
+                dentro.filterIsInstance<Elemento.Atajo>().forEach { Apps.soltarAtajo(this, it) }
+            }
+            else -> Unit
+        }
         poner()
     }
 
-    /** Se ha soltado un icono arrastrado: se cambia por lo que haya en la casilla de destino. */
-    private fun soltar(origen: Rejilla, i: Int, x: Float, y: Float) {
-        val destino = listOf(rejilla, dock).firstOrNull { it.indiceEn(x, y) != null } ?: return
-        val j = destino.indiceEn(x, y) ?: return
-        val lo = listaDe(origen)
-        val ld = listaDe(destino)
-        if (lo === ld && i == j) return
-        val movido = lo[i]
-        lo[i] = ld[j]
-        ld[j] = movido
+    /**
+     * Se ha soltado algo arrastrado:
+     * - Sobre una carpeta: entra en ella. Icono sobre el centro de otro icono: carpeta nueva con los dos.
+     * - En un hueco: se mueve ahí. Sobre otro icono (fuera del centro): se cambian de sitio.
+     * - Al dock solo van iconos y carpetas de una casilla.
+     */
+    private fun soltar(origen: Rejilla, p: Pieza, v: View, x: Float, y: Float) {
+        val destino = listOf(rejilla, dock).firstOrNull { it.dentro(x, y) } ?: return
+        val desdeDock = origen === dock
+        val alDock = destino === dock
+        val bajo = destino.piezaEn(x, y)?.takeIf { if (desdeDock && alDock) it.x != p.x else it !== p }
+
+        fun quitarDelOrigen() {
+            if (desdeDock) listaDock[p.x] = null else listaInicio.remove(p)
+        }
+
+        fun cambiarEnDestino(q: Pieza, e: Elemento) {
+            if (alDock) listaDock[q.x] = e else q.e = e
+        }
+
+        val bajoE = bajo?.e
+        when {
+            bajo != null && p.e.esIcono && bajoE is Elemento.Carpeta -> {
+                val apps = Carpetas.apps(this, bajoE.id)
+                if (apps.none { it.clave == p.e.clave }) apps.add(p.e)
+                Carpetas.guardar(this, bajoE.id, Carpetas.nombre(this, bajoE.id), apps)
+                quitarDelOrigen()
+            }
+            bajo != null && bajoE != null && p.e.esIcono && bajoE.esIcono && destino.cercaDelCentro(x, y) -> {
+                val c = Carpetas.nueva(this, "Carpeta", listOf(bajoE, p.e))
+                cambiarEnDestino(bajo, c)
+                quitarDelOrigen()
+            }
+            alDock -> {
+                if (p.w != 1 || p.h != 1 || p.e is Elemento.Widget) {
+                    Toast.makeText(this, "En el dock solo caben iconos y carpetas pequeñas", Toast.LENGTH_SHORT).show()
+                    return
+                }
+                val j = destino.celdaEn(x, y).first
+                if (j >= listaDock.size) return
+                val ocupante = listaDock[j]
+                if (desdeDock) {
+                    listaDock[p.x] = ocupante
+                    listaDock[j] = p.e
+                } else {
+                    listaDock[j] = p.e
+                    if (ocupante != null) p.e = ocupante else listaInicio.remove(p)
+                }
+            }
+            else -> {
+                val (nx, ny) = destino.destinoPara(p, v, x, y)
+                val cols = rejilla.columnas
+                val filas = rejilla.filas
+                if (desdeDock) {
+                    val ahi = listaInicio.firstOrNull { it.ocupa(nx, ny) }
+                    when {
+                        ahi == null -> {
+                            listaInicio.add(Pieza(p.e, nx, ny))
+                            listaDock[p.x] = null
+                        }
+                        ahi.w == 1 && ahi.h == 1 && ahi.e !is Elemento.Widget -> {
+                            listaDock[p.x] = ahi.e
+                            ahi.e = p.e
+                        }
+                        else -> return
+                    }
+                } else if (Escritorio.cabe(listaInicio, nx, ny, p.w, p.h, cols, filas, p)) {
+                    p.x = nx
+                    p.y = ny
+                } else {
+                    val otro = listaInicio.firstOrNull { it !== p && it.ocupa(nx, ny) } ?: return
+                    if (p.w != 1 || p.h != 1 || otro.w != 1 || otro.h != 1) return
+                    val ox = otro.x
+                    val oy = otro.y
+                    otro.x = p.x
+                    otro.y = p.y
+                    p.x = ox
+                    p.y = oy
+                }
+            }
+        }
         guardarListas()
-        // Tras la animación de vuelta del icono arrastrado.
+        // Tras la animación de vuelta de lo arrastrado.
         raiz.postDelayed({ poner() }, 160)
     }
 
@@ -601,14 +898,14 @@ class InicioActivity : Activity() {
 
         private val arrastre = Arrastre(
             context,
-            puedeEmpezar = { menu?.mostrando != true },
+            puedeEmpezar = { menu?.mostrando != true && carpeta == null && marco == null },
             empezar = { dy ->
                 objetivo = if (dy < 0) {
                     desCajon
                 } else {
                     when (Ajustes.i(this@InicioActivity, Ajustes.DESLIZAR_ABAJO)) {
                         1 -> { abrirBuscador(); null }
-                        2 -> { Sistema.abrirNotificaciones(this@InicioActivity); null }
+                        2 -> { Bloqueo.soltarPara(this@InicioActivity) { Sistema.abrirNotificaciones(this@InicioActivity) }; null }
                         else -> { centro.refrescar(); desCentro }
                     }
                 }

@@ -186,8 +186,10 @@ class CentroControl(private val act: InicioActivity) : FrameLayout(act) {
             isClickable = true
             setOnClickListener {
                 if (Mosaicos.tocar(act, m.id)) act.desCentro.cerrar(false)
-                // Algunos cambios tardan un poco en reflejarse.
+                // Algunos cambios tardan un poco en reflejarse (con Shizuku, el wifi o los datos, más).
                 postDelayed({ refrescar() }, 150)
+                postDelayed({ refrescar() }, 900)
+                postDelayed({ refrescar() }, 2000)
             }
             setOnLongClickListener {
                 if (Mosaicos.mantener(act, m.id)) act.desCentro.cerrar(false)

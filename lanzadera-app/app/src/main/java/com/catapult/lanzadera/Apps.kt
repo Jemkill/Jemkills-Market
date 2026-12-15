@@ -171,6 +171,7 @@ object Apps {
                 }
                 abrirAtajo(c, si, v)
             }
+            is Elemento.Carpeta, is Elemento.Widget -> Unit // los abre la pantalla de inicio
         }
     }
 
@@ -233,7 +234,7 @@ object Apps {
     /** Tras quitar un acceso fijado, se le dice al sistema cuáles quedan de esa app. */
     fun soltarAtajo(c: Context, e: Elemento.Atajo) {
         if (!puedeAtajos(c)) return
-        val quedan = (Escritorio.inicio(c) + Escritorio.dock(c))
+        val quedan = Escritorio.todo(c)
             .filterIsInstance<Elemento.Atajo>()
             .filter { it.paquete == e.paquete && it.id != e.id }
             .map { it.id }

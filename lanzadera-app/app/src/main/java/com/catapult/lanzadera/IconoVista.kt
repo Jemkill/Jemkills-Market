@@ -37,6 +37,12 @@ class IconoVista(c: Context) : View(c) {
             requestLayout()
         }
     var tamIcono = c.dp(52)
+        set(v) {
+            if (field != v) {
+                field = v
+                requestLayout()
+            }
+        }
     private val hueco = c.dp(6)
     private val relleno = c.dp(4)
 

@@ -7,8 +7,24 @@ Paquete `com.catapult.lanzadera`, se instala junto a Catapult sin chocar.
 ## Qué hace
 
 - **Pantalla de inicio**: «De un vistazo» arriba (fecha, próxima alarma si suena en menos de 12 h y carga de
-  la batería), rejilla de apps (4 o 5 columnas, 4 a 6 filas), dock y la barra de búsqueda abajo, como en un
-  Pixel. El texto pasa a oscuro solo si el fondo de pantalla es claro.
+  la batería; se puede quitar), rejilla (3–7 columnas, 3–8 filas), dock (3–7 iconos) y la barra de búsqueda
+  abajo, como en un Pixel. El texto pasa a oscuro solo si el fondo de pantalla es claro. **Cada zona con su
+  cuadrícula**: inicio, dock y cajón tienen sus columnas, tamaño de icono (70–130 %) y nombres por separado.
+  - Lo que hay en inicio son `Pieza`s (`Ajustes.kt`): casilla de arriba a la izquierda y cuántas ocupa. Se
+    guarda en `inicio` como `x,y,w,h|clave` (el formato de la build 1, una clave por casilla, se convierte solo).
+  - **Carpetas dinámicas como las de HyperOS** (`CarpetaVista.kt`): soltar un icono en el centro de otro crea
+    una; soltarlo encima de una carpeta lo mete. De 1 × 1 enseña 9 apps en pequeño; **más grande** (se
+    estira en pantalla, «Cambiar tamaño») las apps se abren desde fuera y la última casilla agrupa el resto.
+    Abierta: nombre editable, añadir apps, mantener pulsada una app para sacarla. Con una sola app se deshace.
+    Se guardan en `carpeta:id` (nombre y una clave por línea).
+  - **Widgets** (`Widgets.kt`, `ElegirWidgetActivity`): mantener pulsado un hueco › «Añadir widget». Se
+    estiran igual (`MarcoTamano`: marco con cuatro tiradores que encaja por casillas sin pisar nada).
+  - **Copiar la pantalla de HyperOS** (`ImportarHyperOS.kt`, Ajustes › HyperOS, con Shizuku): abre el
+    launcher de HyperOS, lo lee con `uiautomator dump`, abre cada carpeta con `input tap` para ver sus apps y
+    saca los widgets exactos de `dumpsys appwidget` (los de su app con el tamaño más parecido). Pone la misma
+    rejilla (`miui_home_screen_columns_size` y las casillas medidas), dock, carpetas con su tamaño y widgets.
+    La base de datos de HyperOS (`content://com.miui.home.launcher.settings`) no se puede leer: pide un
+    permiso de firma. Comprobado por ADB en el POCO (HyperOS 4, rejilla 5 × 8); la copia en sí **sin probar**.
   - Mantener pulsado un icono: sus **accesos directos** (los de la app), Quitar, Cambiar icono, Información y
     Desinstalar. Si además se arrastra, el menú se cierra y el icono se mueve (también entre inicio y dock).
   - Mantener pulsado un hueco: fondo de pantalla, editar el centro de control y ajustes.
@@ -21,8 +37,10 @@ Paquete `com.catapult.lanzadera`, se instala junto a Catapult sin chocar.
   Se eligen y ordenan en Ajustes › Mosaicos (`EditarCentroActivity`). Mosaicos: Wi-Fi, Bluetooth, Internet,
   linterna, no molestar, sonido (sonido/vibración/silencio), girar pantalla, modo avión, ubicación, ahorro de
   batería, tema oscuro, notificaciones, cámara, alarmas, calculadora, Buscador, Catapult y Ajustes.
-  - Android **no deja** a las apps encender wifi, Bluetooth, datos, avión ni ubicación: esos abren su panel
-    del sistema (wifi e Internet salen encima, sin salir de inicio). Mantener pulsado → sus ajustes.
+  - Android **no deja** a las apps encender wifi, Bluetooth, datos, avión ni ubicación: sin Shizuku esos
+    abren su panel del sistema. **Con Shizuku** se cambian de verdad: `cmd wifi set-wifi-enabled`,
+    `cmd phone data`, `cmd bluetooth_manager`, `cmd connectivity airplane-mode`, `cmd location
+    set-location-enabled`, `cmd power set-mode` y `cmd uimode night` (Android 17 ya no tiene `svc wifi/data`).
   - Brillo y girar pantalla necesitan «Modificar ajustes del sistema»; no molestar y silencio, el acceso a
     «No molestar». Se piden al tocarlos.
 - **Iconos**: redondos como en un Pixel, **iconos temáticos** (Android 13+), **paquetes de iconos** de Play
@@ -33,9 +51,25 @@ Paquete `com.catapult.lanzadera`, se instala junto a Catapult sin chocar.
 - **Buscador de Catapult de serie**: la barra de búsqueda de inicio y la del cajón lo abren. En el
   Buscador, «Añadir a la pantalla de inicio» pone la app directamente en Lanzadera.
 
+- **Shizuku** (`Consola.kt`, como `diablo/Consola` de Catapult; `newProcess` por reflexión, protegido en
+  `proguard-rules.pro`):
+  - **Panel de HyperOS bloqueado en la pantalla de inicio** (`Bloqueo` en `Guardian.kt`):
+    `cmd statusbar send-disable-flag statusbar-expansion` al entrar y `… none` al salir (onPause), en una
+    cola de un solo hilo para que no se adelanten. Para bajar el panel a propósito se suelta antes. Si la app
+    se cierra por un error o el proceso muere, se quita (manejador de errores y al reconectar Shizuku).
+    Probado por ADB: con la marca puesta, `expand-settings` y `expand-notifications` no hacen nada.
+  - **Vigilante de permisos** (`Guardian`): cada 15 min (alarma inexacta, `ReceptorGuardian`, también al
+    encender y al actualizar), al volver a inicio y al conectar Shizuku mira qué falta y lo concede:
+    `WRITE_SECURE_SETTINGS`, `WRITE_SETTINGS`, «No molestar», contactos y archivos (Buscador), sin
+    restricciones de batería, `appwidget grantbind` y, si el sistema le quitó ser la pantalla de inicio y el
+    usuario la había elegido, `cmd role add-role-holder`. Sin Shizuku, con `WRITE_SECURE_SETTINGS` recupera
+    «No molestar» escribiendo `enabled_notification_policy_access_packages`.
+
 ## Rendimiento (lo más importante para el usuario)
 
-- **Sin Compose ni AppCompat**: todo son vistas normales. Única librería: `recyclerview` (cajón).
+- **Sin Compose ni AppCompat**: todo son vistas normales. Librerías: `recyclerview` (cajón) y Shizuku.
+- Las carpetas se pintan enteras en una sola vista (`CarpetaVista`) y solo piden los iconos que se ven. Los
+  widgets solo escuchan actualizaciones con la pantalla de inicio delante (`onStart`/`onStop`).
 - Se publica la compilación **release con R8** (`isMinifyEnabled` + `isShrinkResources`), no la debug.
 - Cada icono se dibuja **una vez**, ya redondo y a un solo tamaño (52 dp), en un hilo de baja prioridad, y se
   comparte con el Buscador (`Catalogo.iconos`) para no tenerlo dos veces en memoria.
@@ -65,9 +99,8 @@ Paquete `com.catapult.lanzadera`, se instala junto a Catapult sin chocar.
 
 ## Sin hacer (ideas)
 
-- Widgets de otras apps en la pantalla de inicio (`AppWidgetHost`), varias páginas, carpetas.
+- Varias páginas en la pantalla de inicio (la copia de HyperOS solo lee la que está a la vista).
 - El tiempo en «De un vistazo» (haría falta ubicación e Internet).
-- Mosaicos que enciendan wifi/datos de verdad con Shizuku (como `logica/Poderes.kt` de Catapult).
 - En Xiaomi/HyperOS, los gestos de navegación a pantalla completa con un launcher de terceros pueden ir peor
   que con el de Xiaomi (lo decide el sistema). **Sin probar en el móvil.**
 

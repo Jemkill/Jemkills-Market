@@ -13,9 +13,15 @@ fun Context.dpf(v: Float): Float = TypedValue.applyDimension(TypedValue.COMPLEX_
 
 /** Preferencias de Lanzadera (SharedPreferences «lanzadera»). */
 object Ajustes {
-    const val COLUMNAS = "columnas"
+    // Cada zona con su propia cuadrícula.
+    const val COLUMNAS = "columnas" // pantalla de inicio
     const val FILAS = "filas"
     const val NOMBRES_INICIO = "nombres_inicio"
+    const val ICONO_INICIO = "icono_inicio" // tamaño en % (100 = normal)
+    const val COLUMNAS_DOCK = "columnas_dock"
+    const val COLUMNAS_CAJON = "columnas_cajon"
+    const val NOMBRES_CAJON = "nombres_cajon"
+    const val ICONO_CAJON = "icono_cajon"
     const val TEMATICOS = "tematicos"
     const val PAQUETE_ICONOS = "paquete_iconos"
     const val DESLIZAR_ABAJO = "deslizar_abajo" // 0 centro de control · 1 buscador · 2 notificaciones
@@ -27,6 +33,12 @@ object Ajustes {
     const val OCULTAS = "ocultas"
     const val MOSAICOS = "mosaicos"
     const val CONFIGURADO = "configurado"
+    const val VISTAZO = "vistazo" // «De un vistazo» (fecha) encima de la rejilla
+    const val BLOQUEAR_PANEL = "bloquear_panel" // con Shizuku: el panel de HyperOS no baja en la pantalla de inicio
+    const val MANTENER_INICIO = "mantener_inicio" // con Shizuku: si el sistema cambia de launcher, se vuelve a Lanzadera
+    const val ERA_INICIO = "era_inicio"
+    /** Prefijo de cada carpeta: «carpeta:id» → nombre y, debajo, una clave por línea. */
+    const val CARPETA = "carpeta:"
     /** Prefijo de los iconos cambiados a mano: «icono:a:paquete/clase» → «paquete_de_iconos|drawable». */
     const val ICONO = "icono:"
 
@@ -38,12 +50,24 @@ object Ajustes {
 
     private val booleanos = mapOf(
         NOMBRES_INICIO to true,
+        NOMBRES_CAJON to true,
         TEMATICOS to false,
         VISTAZO_ALARMA to true,
         VISTAZO_CARGA to true,
         SUGERENCIAS to true,
+        VISTAZO to true,
+        BLOQUEAR_PANEL to true,
+        MANTENER_INICIO to true,
     )
-    private val enteros = mapOf(COLUMNAS to 5, FILAS to 5, DESLIZAR_ABAJO to 0)
+    private val enteros = mapOf(
+        COLUMNAS to 5,
+        FILAS to 5,
+        ICONO_INICIO to 100,
+        COLUMNAS_DOCK to 5,
+        COLUMNAS_CAJON to 5,
+        ICONO_CAJON to 100,
+        DESLIZAR_ABAJO to 0,
+    )
 
     fun b(c: Context, k: String) = sp(c).getBoolean(k, booleanos[k] ?: false)
     fun i(c: Context, k: String) = sp(c).getInt(k, enteros[k] ?: 0)
@@ -70,7 +94,7 @@ object Ajustes {
     }
 }
 
-/** Lo que puede haber en una casilla de la pantalla de inicio o del dock. */
+/** Lo que puede haber en la pantalla de inicio o en el dock. */
 sealed class Elemento {
     abstract val clave: String
 
@@ -85,6 +109,19 @@ sealed class Elemento {
         override val clave = "s:$paquete/$id"
     }
 
+    /** Una carpeta (su nombre y sus apps se guardan aparte, ver [Carpetas]). */
+    data class Carpeta(val id: String) : Elemento() {
+        override val clave = "c:$id"
+    }
+
+    /** Un widget de otra app (su id del sistema). */
+    data class Widget(val id: Int) : Elemento() {
+        override val clave = "w:$id"
+    }
+
+    /** Apps y accesos: lo único que puede ir dentro de una carpeta. */
+    val esIcono get() = this is App || this is Atajo
+
     companion object {
         fun de(s: String): Elemento? = when {
             s.startsWith("a:") -> ComponentName.unflattenFromString(s.substring(2))?.let { App(it) }
@@ -93,26 +130,122 @@ sealed class Elemento {
                 val i = r.indexOf('/')
                 if (i > 0) Atajo(r.substring(0, i), r.substring(i + 1)) else null
             }
+            s.startsWith("c:") && s.length > 2 -> Carpeta(s.substring(2))
+            s.startsWith("w:") -> s.substring(2).toIntOrNull()?.let { Widget(it) }
             else -> null
         }
     }
 }
 
-/** Casillas de la pantalla de inicio y del dock (una lista con huecos). */
+/**
+ * Un elemento colocado en la pantalla de inicio: casilla de arriba a la izquierda ([x], [y]) y cuántas
+ * ocupa ([w] × [h]). Las apps ocupan una; las carpetas y los widgets, las que se quiera.
+ */
+class Pieza(var e: Elemento, var x: Int, var y: Int, var w: Int = 1, var h: Int = 1) {
+    /** Fuera de la rejilla (no cabe con las columnas y filas actuales): se guarda, pero no se ve. */
+    val fuera get() = x < 0
+
+    fun ocupa(cx: Int, cy: Int) = !fuera && cx >= x && cx < x + w && cy >= y && cy < y + h
+
+    fun choca(ox: Int, oy: Int, ow: Int, oh: Int) = !fuera && ox < x + w && x < ox + ow && oy < y + h && y < oy + oh
+
+    override fun toString() = "$x,$y,$w,$h|${e.clave}"
+}
+
+/** Las carpetas: nombre y apps («carpeta:id» en las preferencias). */
+object Carpetas {
+
+    fun nombre(c: Context, id: String): String = Ajustes.s(c, Ajustes.CARPETA + id).substringBefore('\n')
+
+    fun apps(c: Context, id: String): MutableList<Elemento> =
+        Ajustes.s(c, Ajustes.CARPETA + id).split('\n').drop(1).mapNotNull { Elemento.de(it) }.filter { it.esIcono }.toMutableList()
+
+    fun guardar(c: Context, id: String, nombre: String, apps: List<Elemento>) {
+        val texto = (listOf(nombre.replace('\n', ' ')) + apps.map { it.clave }).joinToString("\n")
+        Ajustes.sp(c).edit().putString(Ajustes.CARPETA + id, texto).apply()
+    }
+
+    fun nueva(c: Context, nombre: String, apps: List<Elemento>): Elemento.Carpeta {
+        val id = System.currentTimeMillis().toString(36) + (0..999).random()
+        guardar(c, id, nombre, apps)
+        return Elemento.Carpeta(id)
+    }
+
+    fun borrar(c: Context, id: String) = Ajustes.sp(c).edit().remove(Ajustes.CARPETA + id).apply()
+}
+
+/** La pantalla de inicio (piezas) y el dock (una lista de casillas con huecos). */
 object Escritorio {
 
-    fun inicio(c: Context): MutableList<Elemento?> = leer(c, Ajustes.INICIO, tamInicio(c))
-    fun dock(c: Context): MutableList<Elemento?> = leer(c, Ajustes.DOCK, Ajustes.i(c, Ajustes.COLUMNAS))
+    fun columnas(c: Context) = Ajustes.i(c, Ajustes.COLUMNAS)
+    fun filas(c: Context) = Ajustes.i(c, Ajustes.FILAS)
 
-    fun tamInicio(c: Context) = Ajustes.i(c, Ajustes.COLUMNAS) * Ajustes.i(c, Ajustes.FILAS)
+    /** Lo que hay en la pantalla de inicio, ya acomodado a la rejilla actual. */
+    fun inicio(c: Context): MutableList<Pieza> {
+        val texto = Ajustes.s(c, Ajustes.INICIO)
+        val cols = columnas(c)
+        val piezas = mutableListOf<Pieza>()
+        val lineas = texto.split('\n')
+        if (lineas.any { '|' in it }) {
+            for (l in lineas) {
+                val i = l.indexOf('|')
+                if (i < 0) continue
+                val n = l.substring(0, i).split(',').mapNotNull { it.toIntOrNull() }
+                val e = Elemento.de(l.substring(i + 1)) ?: continue
+                if (n.size == 4) piezas.add(Pieza(e, n[0], n[1], n[2].coerceAtLeast(1), n[3].coerceAtLeast(1)))
+            }
+        } else {
+            // Formato de la build 1: una casilla por línea, de izquierda a derecha y de arriba abajo.
+            lineas.forEachIndexed { i, l -> Elemento.de(l)?.let { piezas.add(Pieza(it, i % cols, i / cols)) } }
+        }
+        acomodar(piezas, cols, filas(c))
+        return piezas
+    }
 
-    private fun leer(c: Context, k: String, tam: Int): MutableList<Elemento?> {
-        val partes = Ajustes.s(c, k).split('\n')
+    /**
+     * Lo que no cabe con la rejilla actual (o se pisa con otra cosa) se mueve a un hueco libre; si no hay,
+     * se queda guardado fuera de la vista y vuelve en cuanto haya sitio.
+     */
+    fun acomodar(piezas: List<Pieza>, cols: Int, filas: Int) {
+        val puestas = mutableListOf<Pieza>()
+        val pendientes = mutableListOf<Pieza>()
+        for (p in piezas) {
+            p.w = p.w.coerceIn(1, cols)
+            p.h = p.h.coerceIn(1, filas)
+            if (!p.fuera && cabe(puestas, p.x, p.y, p.w, p.h, cols, filas, null)) puestas.add(p) else pendientes.add(p)
+        }
+        for (p in pendientes) {
+            val sitio = libre(puestas, cols, filas, p.w, p.h)
+            if (sitio != null) {
+                p.x = sitio.first
+                p.y = sitio.second
+                puestas.add(p)
+            } else {
+                p.x = -1
+                p.y = -1
+            }
+        }
+    }
+
+    fun cabe(piezas: List<Pieza>, x: Int, y: Int, w: Int, h: Int, cols: Int, filas: Int, excepto: Pieza?): Boolean {
+        if (x < 0 || y < 0 || x + w > cols || y + h > filas) return false
+        return piezas.none { it !== excepto && it.choca(x, y, w, h) }
+    }
+
+    /** El primer hueco (de arriba abajo y de izquierda a derecha) donde cabe algo de [w] × [h]. */
+    fun libre(piezas: List<Pieza>, cols: Int, filas: Int, w: Int, h: Int, excepto: Pieza? = null): Pair<Int, Int>? {
+        for (y in 0..filas - h) for (x in 0..cols - w) {
+            if (cabe(piezas, x, y, w, h, cols, filas, excepto)) return x to y
+        }
+        return null
+    }
+
+    fun dock(c: Context): MutableList<Elemento?> {
+        val tam = Ajustes.i(c, Ajustes.COLUMNAS_DOCK)
         val lista = MutableList<Elemento?>(tam) { null }
-        // Si se reduce la rejilla, lo que no cabe se mueve a los huecos libres.
         val sobran = mutableListOf<Elemento>()
-        partes.forEachIndexed { i, p ->
-            val e = Elemento.de(p) ?: return@forEachIndexed
+        Ajustes.s(c, Ajustes.DOCK).split('\n').forEachIndexed { i, p ->
+            val e = Elemento.de(p)?.takeIf { it !is Elemento.Widget } ?: return@forEachIndexed
             if (i < tam) lista[i] = e else sobran.add(e)
         }
         for (e in sobran) {
@@ -123,21 +256,27 @@ object Escritorio {
         return lista
     }
 
-    fun guardarInicio(c: Context, l: List<Elemento?>) = guardar(c, Ajustes.INICIO, l)
-    fun guardarDock(c: Context, l: List<Elemento?>) = guardar(c, Ajustes.DOCK, l)
+    fun guardarInicio(c: Context, piezas: List<Pieza>) {
+        Ajustes.sp(c).edit().putString(Ajustes.INICIO, piezas.joinToString("\n")).apply()
+    }
 
-    private fun guardar(c: Context, k: String, l: List<Elemento?>) {
-        Ajustes.sp(c).edit().putString(k, l.joinToString("\n") { it?.clave ?: "" }).apply()
+    fun guardarDock(c: Context, l: List<Elemento?>) {
+        Ajustes.sp(c).edit().putString(Ajustes.DOCK, l.joinToString("\n") { it?.clave ?: "" }).apply()
+    }
+
+    /** Todo lo que hay puesto, también dentro de las carpetas. */
+    fun todo(c: Context): List<Elemento> {
+        val arriba = inicio(c).map { it.e } + dock(c).filterNotNull()
+        return arriba + arriba.filterIsInstance<Elemento.Carpeta>().flatMap { Carpetas.apps(c, it.id) }
     }
 
     /** Pone el elemento en el primer hueco de la pantalla de inicio. false si no cabe o ya estaba. */
     fun anadir(c: Context, e: Elemento): Boolean {
-        val l = inicio(c)
-        if (l.any { it?.clave == e.clave } || dock(c).any { it?.clave == e.clave }) return false
-        val hueco = l.indexOf(null)
-        if (hueco < 0) return false
-        l[hueco] = e
-        guardarInicio(c, l)
+        if (todo(c).any { it.clave == e.clave }) return false
+        val piezas = inicio(c)
+        val sitio = libre(piezas, columnas(c), filas(c), 1, 1) ?: return false
+        piezas.add(Pieza(e, sitio.first, sitio.second))
+        guardarInicio(c, piezas)
         return true
     }
 
@@ -152,7 +291,7 @@ object Escritorio {
             Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MARKET),
             Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
         )
-        val dock = MutableList<Elemento?>(Ajustes.i(c, Ajustes.COLUMNAS)) { null }
+        val dock = MutableList<Elemento?>(Ajustes.i(c, Ajustes.COLUMNAS_DOCK)) { null }
         var n = 0
         for (it in intents) {
             if (n >= dock.size) break

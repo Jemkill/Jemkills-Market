@@ -13,6 +13,11 @@ import com.atajosbotones.app.buscador.AjustesActivity
 /** Ajustes de Lanzadera. También es el icono que sale en el launcher anterior para empezar. */
 class PreferenciasActivity : Pantalla() {
 
+    private companion object {
+        val TAMANOS = listOf(70, 80, 90, 100, 110, 120, 130)
+        const val ULTIMA_COPIA = "ultima_copia_hyperos"
+    }
+
     override val titulo = "Lanzadera"
 
     private fun esPredeterminado(): Boolean = try {
@@ -36,10 +41,15 @@ class PreferenciasActivity : Pantalla() {
             }
         }
 
+        seccionShizuku()
+
         seccion("Pantalla de inicio")
-        elegir("Columnas", listOf("4", "5"), listOf(4, 5), Ajustes.COLUMNAS)
-        elegir("Filas", listOf("4", "5", "6"), listOf(4, 5, 6), Ajustes.FILAS)
+        interruptor("De un vistazo", "La fecha (y la alarma o la carga) encima de las apps", Ajustes.VISTAZO)
+        elegir("Columnas", numeros(3..7), (3..7).toList(), Ajustes.COLUMNAS)
+        elegir("Filas", numeros(3..8), (3..8).toList(), Ajustes.FILAS)
+        elegir("Tamaño de los iconos", TAMANOS.map { "$it %" }, TAMANOS, Ajustes.ICONO_INICIO) { Iconos.revisarTamano(this) }
         interruptor("Nombres de las apps", "Debajo de los iconos de la pantalla de inicio", Ajustes.NOMBRES_INICIO)
+        elegir("Iconos en el dock", numeros(3..7), (3..7).toList(), Ajustes.COLUMNAS_DOCK)
         elegir(
             "Al deslizar hacia abajo",
             listOf("Centro de control", "Buscador", "Notificaciones del sistema"),
@@ -75,6 +85,9 @@ class PreferenciasActivity : Pantalla() {
         nota("Para cambiar el icono de una sola app, mantenla pulsada › «Cambiar icono».")
 
         seccion("Cajón de apps")
+        elegir("Columnas", numeros(3..7), (3..7).toList(), Ajustes.COLUMNAS_CAJON)
+        elegir("Tamaño de los iconos", TAMANOS.map { "$it %" }, TAMANOS, Ajustes.ICONO_CAJON) { Iconos.revisarTamano(this) }
+        interruptor("Nombres de las apps", "Debajo de los iconos del cajón", Ajustes.NOMBRES_CAJON)
         interruptor("Apps más usadas", "Una fila arriba del cajón", Ajustes.SUGERENCIAS)
         val ocultas = Ajustes.ocultas(this).size
         fila("Apps ocultas", if (ocultas == 0) "Ninguna" else "$ocultas", R.drawable.ic_ocultar) {
@@ -98,8 +111,13 @@ class PreferenciasActivity : Pantalla() {
             R.drawable.ic_no_molestar,
         ) { abrir(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
         nota(
-            "Android no deja a las apps encender el wifi, el Bluetooth ni los datos: esos mosaicos abren su panel del " +
-                "sistema. Mantén pulsado un mosaico para ir a sus ajustes.",
+            if (Consola.listo(this)) {
+                "Con Shizuku, wifi, datos, Bluetooth, modo avión, ubicación, ahorro y tema oscuro se encienden y apagan " +
+                    "de verdad. Mantén pulsado un mosaico para ir a sus ajustes."
+            } else {
+                "Sin Shizuku, Android no deja a las apps encender el wifi, el Bluetooth ni los datos: esos mosaicos abren " +
+                    "su panel del sistema. Mantén pulsado un mosaico para ir a sus ajustes."
+            },
         )
 
         seccion("Buscador")
@@ -113,6 +131,117 @@ class PreferenciasActivity : Pantalla() {
             ""
         }
         nota("Lanzadera $version · hecha para ir fluida en móviles con poca RAM")
+    }
+
+    private fun numeros(r: IntRange) = r.map { it.toString() }
+
+    // ------------------------------------------------------------------ Shizuku, permisos y HyperOS
+
+    private fun seccionShizuku() {
+        seccion("Shizuku y permisos")
+        val estado = Consola.estado(this)
+        val sub = when (estado) {
+            Consola.Estado.LISTO -> "✔ Conectado: mosaicos de verdad, panel de HyperOS bloqueado y permisos automáticos"
+            Consola.Estado.SIN_PERMISO -> "Toca para dejar que Lanzadera use Shizuku"
+            Consola.Estado.PARADO -> "Shizuku está parado: toca para abrirlo y ponerlo en marcha"
+            Consola.Estado.NO_INSTALADO -> "No está instalado: toca para instalarlo (gratis, Play Store)"
+        }
+        fila("Shizuku", sub, R.drawable.ic_escudo) {
+            when (estado) {
+                Consola.Estado.SIN_PERMISO -> Consola.pedirPermiso { si ->
+                    if (si) Guardian.revisar(this) { pintar() }
+                    pintar()
+                }
+                Consola.Estado.LISTO -> Toast.makeText(this, "Shizuku ya está conectado", Toast.LENGTH_SHORT).show()
+                else -> Consola.abrirShizuku(this)
+            }
+        }
+        val permisos = Guardian.resumen(this)
+        val faltan = permisos.count { !it.second }
+        fila(
+            "Permisos",
+            if (faltan == 0) "✔ Todos concedidos" else "Faltan $faltan de ${permisos.size}: toca para verlos",
+            R.drawable.ic_info,
+        ) { verPermisos() }
+        interruptor(
+            "Bloquear el panel de HyperOS",
+            "En la pantalla de inicio, deslizar hacia abajo abre solo el de Lanzadera (con Shizuku)",
+            Ajustes.BLOQUEAR_PANEL,
+        ) { si -> if (!si) Bloqueo.quitar(this, forzar = true) }
+        interruptor(
+            "Recuperar la pantalla de inicio",
+            "Si HyperOS deja de usar Lanzadera por su cuenta, vuelve a ponerla (con Shizuku). Apágalo antes de " +
+                "cambiar de launcher a propósito.",
+            Ajustes.MANTENER_INICIO,
+        )
+        nota(
+            "Cada 15 minutos, al encender el móvil y al volver a la pantalla de inicio, Lanzadera mira si el sistema le " +
+                "ha quitado algún permiso y se lo vuelve a dar. Shizuku hay que arrancarlo tras cada reinicio.",
+        )
+
+        seccion("HyperOS")
+        fila(
+            "Copiar mi pantalla de inicio de HyperOS",
+            "Las mismas apps en el mismo sitio, carpetas, dock y widgets",
+            R.drawable.ic_copiar,
+        ) { copiarHyperOS() }
+        Ajustes.s(this, ULTIMA_COPIA).takeIf { it.isNotEmpty() }?.let { nota("Última copia: $it") }
+    }
+
+    private fun verPermisos() {
+        val lista = Guardian.resumen(this).joinToString("\n") { (nombre, si) -> (if (si) "✔  " else "✘  ") + nombre }
+        val b = AlertDialog.Builder(this)
+            .setTitle("Permisos de Lanzadera")
+            .setMessage(lista)
+            .setNegativeButton("Cerrar", null)
+        if (Consola.listo(this)) {
+            b.setPositiveButton("Concederlos ahora") { _, _ ->
+                Guardian.revisar(this) { n ->
+                    Toast.makeText(this, if (n == 0) "No faltaba nada que se pueda conceder" else "Hecho", Toast.LENGTH_SHORT).show()
+                    pintar()
+                }
+            }
+        } else {
+            b.setPositiveButton("Configurar Shizuku") { _, _ -> Consola.abrirShizuku(this) }
+        }
+        b.show()
+    }
+
+    private fun copiarHyperOS() {
+        if (!Consola.listo(this)) {
+            AlertDialog.Builder(this)
+                .setTitle("Hace falta Shizuku")
+                .setMessage(
+                    "Para leer la pantalla de inicio de HyperOS, Lanzadera necesita Shizuku en marcha y con permiso " +
+                        "(arriba, en «Shizuku»).",
+                )
+                .setPositiveButton("Entendido", null)
+                .show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Copiar la pantalla de HyperOS")
+            .setMessage(
+                "Se abrirá la pantalla de inicio de HyperOS unos segundos y sus carpetas se abrirán y cerrarán solas " +
+                    "para leerlas. No toques el móvil hasta que vuelva Lanzadera.\n\nLo que tengas ahora en la pantalla " +
+                    "de inicio de Lanzadera se sustituye (las apps siguen en el cajón).",
+            )
+            .setPositiveButton("Copiar") { _, _ ->
+                Toast.makeText(this, "Copiando… no toques el móvil", Toast.LENGTH_LONG).show()
+                val app = applicationContext
+                Thread {
+                    val r = try {
+                        ImportarHyperOS.copiar(app)
+                    } catch (e: Throwable) {
+                        ImportarHyperOS.Resultado(0, 0, 0, emptyList(), "Algo ha fallado: ${e.message}")
+                    }
+                    val texto = r.resumen()
+                    Ajustes.sp(app).edit().putString(ULTIMA_COPIA, texto).apply()
+                    Consola.enPrincipal { Toast.makeText(app, texto, Toast.LENGTH_LONG).show() }
+                }.start()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun elegirPaquete(paquetes: List<Pair<String, String>>) {
@@ -157,6 +286,8 @@ class PreferenciasActivity : Pantalla() {
             } catch (_: Exception) {
             }
         }
+        // Si ya lo es y va a cambiar de launcher, el vigilante no debe devolverle a Lanzadera.
+        if (yaLoEs) Guardian.olvidarInicio(this)
         abrir(Intent(Settings.ACTION_HOME_SETTINGS))
     }
 

@@ -40,7 +40,22 @@ object Iconos {
 
     fun iniciar(c: Context) {
         app = c.applicationContext
-        lado = c.dp(52)
+        lado = ladoPara(c)
+    }
+
+    /** Se dibujan al tamaño más grande que se vaya a ver (así no se ven borrosos al agrandarlos). */
+    private fun ladoPara(c: Context): Int {
+        val pct = maxOf(Ajustes.i(c, Ajustes.ICONO_INICIO), Ajustes.i(c, Ajustes.ICONO_CAJON))
+        return c.dp(52 * pct / 100)
+    }
+
+    /** Tras cambiar el tamaño de los iconos: si hace falta dibujarlos más grandes, se redibujan. */
+    fun revisarTamano(c: Context) {
+        val nuevo = ladoPara(c)
+        if (nuevo != lado) {
+            lado = nuevo
+            olvidarTodo()
+        }
     }
 
     fun guardado(clave: String): Bitmap? = synchronized(cache) { cache[clave] }
@@ -109,6 +124,8 @@ object Iconos {
                     if (d is AdaptiveIconDrawable) redondo(d, false) else PaqueteIconos.aBitmap(d, lado)
                 }
             }
+            // Las carpetas y los widgets se pintan con su propia vista.
+            is Elemento.Carpeta, is Elemento.Widget -> null
         }
     } catch (_: Throwable) {
         null

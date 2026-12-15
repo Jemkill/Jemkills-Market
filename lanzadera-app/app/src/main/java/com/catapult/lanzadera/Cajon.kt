@@ -40,6 +40,8 @@ class Cajon(private val act: InicioActivity) : FrameLayout(act) {
 
     private var filas: List<Fila> = emptyList()
     private var inicioApps = 0
+    private var tamIcono = act.dp(52)
+    private var conNombres = true
 
     val arrastre = Arrastre(
         act,
@@ -132,8 +134,10 @@ class Cajon(private val act: InicioActivity) : FrameLayout(act) {
     @SuppressLint("NotifyDataSetChanged")
     fun recargar() {
         pintarColores()
-        val n = Ajustes.i(act, Ajustes.COLUMNAS)
+        val n = Ajustes.i(act, Ajustes.COLUMNAS_CAJON)
         gestor.spanCount = n
+        tamIcono = act.dp(52 * Ajustes.i(act, Ajustes.ICONO_CAJON) / 100)
+        conNombres = Ajustes.b(act, Ajustes.NOMBRES_CAJON)
         val nuevas = mutableListOf<Fila>()
         if (Ajustes.b(act, Ajustes.SUGERENCIAS)) {
             val frecuentes = Apps.frecuentes(act, n)
@@ -174,7 +178,6 @@ class Cajon(private val act: InicioActivity) : FrameLayout(act) {
             }
             val v = IconoVista(act)
             v.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            v.tamIcono = act.dp(50)
             v.setPadding(0, act.dp(6), 0, act.dp(10))
             return Hueco(v)
         }
@@ -182,6 +185,10 @@ class Cajon(private val act: InicioActivity) : FrameLayout(act) {
         override fun onBindViewHolder(h: Hueco, p: Int) {
             val f = filas[p] as? Fila.App ?: return
             val v = h.itemView as IconoVista
+            if (v.tamIcono != tamIcono || v.conEtiqueta != conNombres) {
+                v.tamIcono = tamIcono
+                v.conEtiqueta = conNombres
+            }
             v.colorTexto(col.texto, false)
             val e = Elemento.App(f.e.cn)
             v.mostrar(e, f.e.etiqueta)

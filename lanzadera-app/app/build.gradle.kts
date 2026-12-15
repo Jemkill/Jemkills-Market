@@ -78,6 +78,10 @@ kotlin {
 }
 
 dependencies {
-    // Lo único de fuera: la lista del cajón de apps (solo pinta los iconos que se ven).
+    // La lista del cajón de apps (solo pinta los iconos que se ven).
     implementation("androidx.recyclerview:recyclerview:1.4.0")
+    // Shizuku: órdenes con permisos de ADB (mosaicos de verdad, bloquear el panel del sistema y volver a
+    // concederse los permisos que el sistema quite). Las mismas versiones que usa Catapult.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }

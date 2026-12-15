@@ -27,8 +27,10 @@ class Mosaico(val id: String, val nombre: String, val icono: Int)
 
 /**
  * Los mosaicos que se pueden poner en el centro de control. Android no deja a las apps normales encender
- * el wifi, el Bluetooth o los datos: esos abren su panel del sistema (el de wifi sale encima, sin salir
- * de la pantalla de inicio). Linterna, no molestar, rotación y sonido se cambian directamente.
+ * el wifi, el Bluetooth o los datos: sin Shizuku esos abren su panel del sistema (el de wifi sale encima,
+ * sin salir de la pantalla de inicio). **Con Shizuku** se encienden y apagan de verdad, con las mismas
+ * órdenes que por ADB (comprobadas en HyperOS 4 / Android 17, que ya no tiene `svc wifi` ni `svc data`).
+ * Linterna, no molestar, rotación y sonido se cambian directamente siempre.
  */
 object Mosaicos {
 
@@ -103,6 +105,7 @@ object Mosaicos {
             "sonido" -> c.getSystemService(AudioManager::class.java)?.ringerMode == AudioManager.RINGER_MODE_NORMAL
             "rotacion" -> Settings.System.getInt(c.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
             "avion" -> Settings.Global.getInt(c.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
+            "datos" -> if (Consola.listo(c)) Settings.Global.getInt(c.contentResolver, "mobile_data", 1) == 1 else null
             "ubicacion" -> c.getSystemService(LocationManager::class.java)?.isLocationEnabled
             "ahorro" -> c.getSystemService(PowerManager::class.java)?.isPowerSaveMode
             "oscuro" -> (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -118,7 +121,7 @@ object Mosaicos {
             AudioManager.RINGER_MODE_SILENT -> "Silencio"
             else -> "Sonido"
         }
-        "datos" -> "Datos y redes"
+        "datos" -> if (on == null) "Datos y redes" else if (on) "Datos móviles" else "Datos desactivados"
         else -> when (on) {
             true -> "Activado"
             false -> "Desactivado"
@@ -130,6 +133,23 @@ object Mosaicos {
 
     /** Devuelve true si hay que cerrar el centro de control (se ha abierto otra pantalla). */
     fun tocar(a: Activity, id: String): Boolean {
+        if (Consola.listo(a)) {
+            val on = encendido(a, id) == true
+            val orden = when (id) {
+                "wifi" -> "cmd wifi set-wifi-enabled " + if (on) "disabled" else "enabled"
+                "datos" -> "cmd phone data " + if (on) "disable" else "enable"
+                "bluetooth" -> "cmd bluetooth_manager " + if (on) "disable" else "enable"
+                "avion" -> "cmd connectivity airplane-mode " + if (on) "disable" else "enable"
+                "ubicacion" -> "cmd location set-location-enabled " + if (on) "false" else "true"
+                "ahorro" -> "cmd power set-mode " + if (on) "0" else "1"
+                "oscuro" -> "cmd uimode night " + if (on) "no" else "yes"
+                else -> null
+            }
+            if (orden != null) {
+                Consola.enCola(orden)
+                return false
+            }
+        }
         when (id) {
             "wifi" -> return abrir(a, Intent(Settings.Panel.ACTION_WIFI), cerrar = false)
             "datos" -> return abrir(a, Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), cerrar = false)
@@ -144,7 +164,8 @@ object Mosaicos {
             "calculadora" -> return abrir(a, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR))
             "buscador" -> return abrir(a, Intent(a, SearchActivity::class.java))
             "notificaciones" -> {
-                Sistema.abrirNotificaciones(a)
+                // Si el panel del sistema está bloqueado en la pantalla de inicio, se suelta antes.
+                Bloqueo.soltarPara(a) { Sistema.abrirNotificaciones(a) }
                 return true
             }
             "catapult" -> {
