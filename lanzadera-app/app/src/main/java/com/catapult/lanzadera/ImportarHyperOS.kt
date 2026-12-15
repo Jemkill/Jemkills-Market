@@ -304,10 +304,10 @@ object ImportarHyperOS {
             return emptyList()
         }
         val lista = mutableListOf<AppWidgetProviderInfo>()
-        val bloques = texto.substringAfter("Widgets:", "").substringBefore("Hosts:").split(Regex("\\n\\s+\\[\\d+] id="))
+        val bloques = texto.substringAfter("Widgets:", "").substringBefore("Hosts:").split(Regex("\\n\\s+\\[\\d+\\] id="))
         for (b in bloques) {
             if (!b.contains("pkg:com.miui.home}")) continue
-            val cmp = Regex("cmp:ComponentInfo\\{([^}]+)}").find(b)?.groupValues?.get(1) ?: continue
+            val cmp = Regex("cmp:ComponentInfo\\{([^}]+)\\}").find(b)?.groupValues?.get(1) ?: continue
             val cn = ComponentName.unflattenFromString(cmp) ?: continue
             if (cn.className.endsWith("SearchWidgetProvider")) continue
             instalados[cn]?.let { lista.add(it) }
