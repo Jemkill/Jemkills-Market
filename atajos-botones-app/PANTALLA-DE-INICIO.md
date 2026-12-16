@@ -180,6 +180,12 @@ En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerr
   o un atajo de Catapult (su motor ya pide desbloquear si abre algo). En la pantalla de bloqueo se **mantienen
   pulsados** 0,4 s (vibra y crece, como iOS); la linterna se ve blanca encendida (`TorchCallback`). Iconos
   `bloqueo_*.xml` (Material). La fecha ya no se sale por arriba con el reloj muy alto.
+- **Mantener pulsado para editar y foto más pequeña** (build 101). En la pantalla de bloqueo, mantener pulsado el
+  fondo 0,7 s (sin mover el dedo) vibra, pide desbloquear y abre el editor, como en iOS (también se llega por el
+  menú lateral). El zoom baja hasta 0,3 (`Profundidad.ZOOM_MIN`): la foto queda más pequeña, se puede mover por
+  la pantalla y lo que no cubre se rellena con la **misma foto difuminada** (`difuminada`: 24 px de ancho dibujada
+  en grande, un poco oscurecida) o con **un color** (`Estilo.relleno`, `colorRelleno`); también al ponerla de
+  fondo de HyperOS. En el editor, «Foto» › «Tamaño de la foto» y, por debajo de 1, «Relleno alrededor de la foto».
 - No va en la build del POCO.
 - **Probado por ADB en el Redmi (build 92)**: la primera vez el recorte falló porque el modelo se estaba
   descargando (ahora hay «Volver a recortar»; además las fotos HDR se pasan a ARGB_8888 sRGB). Al apagar y encender

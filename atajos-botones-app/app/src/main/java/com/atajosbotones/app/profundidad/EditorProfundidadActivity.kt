@@ -477,7 +477,39 @@ class EditorProfundidadActivity : Activity() {
                 addView(tonos)
             })
         }
-        deslizador(c, "Zoom (o pellizca la foto)", e.zoom, 1f, 3f) { guardar { copy(zoom = it) } }
+        // Por debajo de 1, la foto queda más pequeña que la pantalla y el resto se rellena.
+        deslizador(
+            c, "Tamaño de la foto (o pellizca la foto)", e.zoom, Profundidad.ZOOM_MIN, 3f,
+            // Al soltar, para que salgan (o se quiten) las opciones del relleno.
+            alSoltar = { abrir("foto") },
+        ) { guardar { copy(zoom = it) } }
+        if (e.zoom < 1f) {
+            etiqueta(c, "Relleno alrededor de la foto")
+            val ops = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            listOf("Foto difuminada", "Color").forEachIndexed { i, n ->
+                ops.addView(pildora(n, i == e.relleno) {
+                    guardar { copy(relleno = i) }
+                    abrir("foto")
+                }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+            }
+            c.addView(ops)
+            if (e.relleno == 1) {
+                val cols = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setPadding(0, dp(10), 0, 0)
+                }
+                for (col in COLORES_SUGERIDOS) {
+                    cols.addView(circulo(col, (e.colorRelleno or 0xFF000000.toInt()) == (col or 0xFF000000.toInt())) {
+                        guardar { copy(colorRelleno = col) }
+                        abrir("foto")
+                    })
+                }
+                c.addView(HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(cols)
+                })
+            }
+        }
         interruptor(
             c,
             if (s != null) "Efecto profundidad (el sujeto tapa el reloj)" else "Efecto profundidad (esta foto no tiene recorte)",
@@ -669,7 +701,7 @@ class EditorProfundidadActivity : Activity() {
     /** Deslizador con su nombre encima; con [pasos] pocos, va a saltos (el grosor). */
     private fun deslizador(
         c: LinearLayout, texto: String, valor: Float, min: Float, max: Float, pasos: Int = 1000,
-        alCambiar: (Float) -> Unit,
+        alSoltar: (() -> Unit)? = null, alCambiar: (Float) -> Unit,
     ) {
         etiqueta(c, texto)
         c.addView(SeekBar(this).apply {
@@ -680,7 +712,9 @@ class EditorProfundidadActivity : Activity() {
                     if (delUsuario) alCambiar(min + (max - min) * p / pasos)
                 }
                 override fun onStartTrackingTouch(b: SeekBar) {}
-                override fun onStopTrackingTouch(b: SeekBar) {}
+                override fun onStopTrackingTouch(b: SeekBar) {
+                    alSoltar?.invoke()
+                }
             })
         }, LinearLayout.LayoutParams(-1, dp(36)))
     }
@@ -758,7 +792,11 @@ class EditorProfundidadActivity : Activity() {
             val ok = try {
                 val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                 val m = Profundidad.matrizFoto(f, w, h, e)
-                Canvas(out).drawBitmap(f, m, Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = Profundidad.filtroFoto(e) })
+                val p = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = Profundidad.filtroFoto(e) }
+                val lienzo = Canvas(out)
+                lienzo.drawColor(Color.BLACK)
+                Profundidad.dibujarRelleno(lienzo, w, h, f, Profundidad.difuminada(f), e, p)
+                lienzo.drawBitmap(f, m, p)
                 WallpaperManager.getInstance(this).setBitmap(out, null, true, WallpaperManager.FLAG_LOCK)
                 true
             } catch (_: Exception) {

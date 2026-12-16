@@ -23,7 +23,8 @@ import androidx.core.view.WindowInsetsControllerCompat
  * - deslizar hacia arriba pide desbloquear (huella, cara o PIN) y, hecho, se cierra;
  * - desbloquear con la huella directamente también la cierra (al llegar `USER_PRESENT`);
  * - si al encender la pantalla el móvil no está bloqueado (se encendió antes de que se bloqueara), se cierra;
- * - los dos botones de abajo ([Botones]) se usan manteniéndolos pulsados, como en iOS.
+ * - los dos botones de abajo ([Botones]) se usan manteniéndolos pulsados, como en iOS;
+ * - mantener pulsado en cualquier otro sitio pide desbloquear y abre el editor, como en iOS.
  */
 class BloqueoProfundidadActivity : Activity() {
     companion object {
@@ -40,6 +41,7 @@ class BloqueoProfundidadActivity : Activity() {
     private val principal = Handler(Looper.getMainLooper())
     private var mantener: Runnable? = null
     private var usado = false
+    private var x0 = 0f
 
     private val alLinterna = object : CameraManager.TorchCallback() {
         override fun onTorchModeChanged(id: String, encendida: Boolean) {
@@ -134,9 +136,22 @@ class BloqueoProfundidadActivity : Activity() {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 y0 = e.rawY
+                x0 = e.rawX
                 usado = false
                 val lado = vista.botonEn(e.x, e.y)
-                if (lado >= 0) {
+                if (lado < 0) {
+                    // Mantener pulsado el fondo: editar la pantalla de bloqueo.
+                    mantener = Runnable {
+                        usado = true
+                        vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        desbloquear {
+                            startActivity(
+                                android.content.Intent(this, EditorProfundidadActivity::class.java)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }.also { principal.postDelayed(it, 700) }
+                } else {
                     vista.pulsado = lado
                     // Mantener pulsado, como en iOS (un toque suelto no hace nada, para no encenderlo en el bolsillo).
                     mantener = Runnable {
@@ -147,7 +162,12 @@ class BloqueoProfundidadActivity : Activity() {
                     }.also { principal.postDelayed(it, 400) }
                 }
             }
-            MotionEvent.ACTION_MOVE -> if (vista.pulsado >= 0 && vista.botonEn(e.x, e.y) != vista.pulsado) soltar()
+            MotionEvent.ACTION_MOVE -> {
+                if (vista.pulsado >= 0 && vista.botonEn(e.x, e.y) != vista.pulsado) soltar()
+                // Si el dedo se mueve, es deslizar para desbloquear, no mantener pulsado.
+                val tope = vista.width * 0.03f
+                if (vista.pulsado < 0 && (Math.abs(e.rawX - x0) > tope || Math.abs(e.rawY - y0) > tope)) soltar()
+            }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 soltar()
                 if (!usado && e.actionMasked == MotionEvent.ACTION_UP && y0 - e.rawY > vista.height * 0.1f) desbloquear()

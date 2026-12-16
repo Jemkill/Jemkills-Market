@@ -56,8 +56,14 @@ object Profundidad {
         val estirar: Float = 1f,
         /** Ancho de las cifras respecto al normal de la fuente (1 = normal, 0,4 = muy estrechas). */
         val ancho: Float = 1f,
-        /** Zoom de la foto (1 = llena la pantalla justo); con más, hay sitio para mover el sujeto en los dos ejes. */
+        /**
+         * Zoom de la foto (1 = llena la pantalla justo). Con más, hay sitio para mover el sujeto en los dos ejes; con
+         * menos, la foto queda más pequeña y el resto se rellena ([relleno]).
+         */
         val zoom: Float = 1f,
+        /** Lo que hay detrás de la foto si es más pequeña que la pantalla: 0 la misma foto difuminada, 1 [colorRelleno]. */
+        val relleno: Int = 0,
+        val colorRelleno: Int = 0xFF000000.toInt(),
         /** Estilo de la foto, como en iOS: posición en [FILTROS]. */
         val filtro: Int = 0,
         /** Color del duotono y del lavado de color. */
@@ -65,6 +71,33 @@ object Profundidad {
         /** Efecto profundidad: el sujeto por encima del reloj (apagado, el reloj va encima de todo). */
         val profundidad: Boolean = true,
     )
+
+    /** La foto en pequeño, para dibujarla ampliada (sale difuminada): el relleno detrás de una foto reducida. */
+    fun difuminada(b: Bitmap): Bitmap {
+        val w = 24
+        val h = maxOf(1, (b.height * w / b.width.toFloat()).toInt())
+        val paso = Bitmap.createScaledBitmap(b, w * 4, h * 4, true)
+        return Bitmap.createScaledBitmap(paso, w, h, true)
+    }
+
+    /**
+     * Pinta lo que va detrás de la foto si no llena [w]×[h] (con zoom menor que 1): la foto difuminada (llenando
+     * la pantalla y algo más oscura) o un color. [borrosa] es [difuminada] de la foto.
+     */
+    fun dibujarRelleno(c: android.graphics.Canvas, w: Int, h: Int, b: Bitmap, borrosa: Bitmap?, e: Estilo, pintura: android.graphics.Paint) {
+        if (e.zoom >= 1f) return
+        if (e.relleno == 1 || borrosa == null) {
+            c.drawColor(e.colorRelleno or 0xFF000000.toInt())
+            return
+        }
+        val k = maxOf(w / borrosa.width.toFloat(), h / borrosa.height.toFloat()) * 1.1f
+        val m = Matrix().apply {
+            setScale(k, k)
+            postTranslate((w - borrosa.width * k) / 2f, (h - borrosa.height * k) / 2f)
+        }
+        c.drawBitmap(borrosa, m, pintura)
+        c.drawColor(0x33000000)
+    }
 
     val FILTROS = listOf("Natural", "Blanco y negro", "Duotono", "Lavado de color")
 
@@ -105,8 +138,11 @@ object Profundidad {
     }
 
     /** Coloca la foto [b] llenando [w]×[h] con el zoom y el encuadre de [e]. La usan la vista y el fondo del sistema. */
+    const val ZOOM_MIN = 0.3f
+    const val ZOOM_MAX = 4f
+
     fun matrizFoto(b: Bitmap, w: Int, h: Int, e: Estilo, m: Matrix = Matrix()): Matrix {
-        val k = maxOf(w / b.width.toFloat(), h / b.height.toFloat()) * e.zoom.coerceIn(1f, 4f)
+        val k = maxOf(w / b.width.toFloat(), h / b.height.toFloat()) * e.zoom.coerceIn(ZOOM_MIN, ZOOM_MAX)
         m.setScale(k, k)
         m.postTranslate((w - b.width * k) * e.ox, (h - b.height * k) * e.oy)
         return m
@@ -124,6 +160,7 @@ object Profundidad {
             ancho = p.getFloat("ancho", d.ancho), zoom = p.getFloat("zoom", d.zoom),
             filtro = p.getInt("filtro", d.filtro), tinte = p.getInt("tinte", d.tinte),
             profundidad = p.getBoolean("profundidad", d.profundidad),
+            relleno = p.getInt("relleno", d.relleno), colorRelleno = p.getInt("color_relleno", d.colorRelleno),
         )
     }
 
@@ -135,6 +172,7 @@ object Profundidad {
             .putInt("fuente", e.fuente)
             .putFloat("ancho", e.ancho).putFloat("zoom", e.zoom)
             .putInt("filtro", e.filtro).putInt("tinte", e.tinte).putBoolean("profundidad", e.profundidad)
+            .putInt("relleno", e.relleno).putInt("color_relleno", e.colorRelleno)
             .apply()
     }
 

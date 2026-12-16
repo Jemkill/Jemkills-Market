@@ -25,8 +25,10 @@ class VistaProfundidad(c: Context) : View(c) {
     var fondo: Bitmap? = null
         set(v) {
             field = v
+            borrosa = v?.let { Profundidad.difuminada(it) }
             invalidate()
         }
+    private var borrosa: Bitmap? = null
     var sujeto: Bitmap? = null
         set(v) {
             field = v
@@ -110,12 +112,14 @@ class VistaProfundidad(c: Context) : View(c) {
     /** Mover el encuadre al arrastrar en la vista previa; devuelve el estilo nuevo. */
     fun arrastrar(ddx: Float, ddy: Float): Profundidad.Estilo {
         val b = fondo ?: return estilo
-        val k = maxOf(width / b.width.toFloat(), height / b.height.toFloat()) * estilo.zoom.coerceIn(1f, 4f)
+        val k = maxOf(width / b.width.toFloat(), height / b.height.toFloat()) *
+            estilo.zoom.coerceIn(Profundidad.ZOOM_MIN, Profundidad.ZOOM_MAX)
+        // Lo que sobra (foto grande, negativo) o falta (foto pequeña, positivo): en los dos casos se puede mover.
         val rx = width - b.width * k
         val ry = height - b.height * k
         var e = estilo
-        if (rx < -1f) e = e.copy(ox = ((rx * e.ox + ddx) / rx).coerceIn(0f, 1f))
-        if (ry < -1f) e = e.copy(oy = ((ry * e.oy + ddy) / ry).coerceIn(0f, 1f))
+        if (Math.abs(rx) > 1f) e = e.copy(ox = ((rx * e.ox + ddx) / rx).coerceIn(0f, 1f))
+        if (Math.abs(ry) > 1f) e = e.copy(oy = ((ry * e.oy + ddy) / ry).coerceIn(0f, 1f))
         estilo = e
         return e
     }
@@ -125,13 +129,13 @@ class VistaProfundidad(c: Context) : View(c) {
         val b = fondo ?: return estilo
         val base = maxOf(width / b.width.toFloat(), height / b.height.toFloat())
         val e = estilo
-        val z2 = (e.zoom * factor).coerceIn(1f, 4f)
-        val k1 = base * e.zoom.coerceIn(1f, 4f)
+        val z2 = (e.zoom * factor).coerceIn(Profundidad.ZOOM_MIN, Profundidad.ZOOM_MAX)
+        val k1 = base * e.zoom.coerceIn(Profundidad.ZOOM_MIN, Profundidad.ZOOM_MAX)
         val k2 = base * z2
         fun eje(ancho: Int, lado: Int, o: Float, f: Float): Float {
             val r1 = ancho - lado * k1
             val r2 = ancho - lado * k2
-            if (r2 > -1f) return 0.5f
+            if (Math.abs(r2) < 1f) return 0.5f
             val punto = (f - r1 * o) / k1
             return ((f - punto * k2) / r2).coerceIn(0f, 1f)
         }
@@ -147,6 +151,8 @@ class VistaProfundidad(c: Context) : View(c) {
         } else {
             ajustar(f)
             pintura.colorFilter = Profundidad.filtroFoto(estilo)
+            canvas.drawColor(Color.BLACK)
+            Profundidad.dibujarRelleno(canvas, width, height, f, borrosa, estilo, pintura)
             canvas.drawBitmap(f, matriz, pintura)
         }
         val ahora = Date()
