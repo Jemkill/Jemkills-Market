@@ -126,6 +126,14 @@ instalar encima la build 8 con el arreglo: para eso habría que desinstalarla y 
 
 ## La isla de HyperOS (2026-12-16)
 
+**Build 88**: el usuario vio que con el interruptor puesto **la música sigue abriendo la isla** y que **no podía
+tocarla**. Lo segundo era culpa de Catapult: la franja de accesibilidad de arriba (`FranjaSuperior`, la de los
+paneles en todas las apps) tapa toda la barra de estado, isla incluida, y se quedaba todos los toques. Ahora solo
+se queda el deslizamiento hacia abajo; un toque o una pulsación larga se reenvían debajo con `dispatchGesture`
+(franja «atravesable» un momento, como el Buscador). Lo primero no tiene arreglo sin root: la isla de la música
+la pinta SystemUI a partir de la sesión multimedia, no de las notificaciones «focus», y no hay ajuste (ni
+`system`/`secure`/`global` ni lista por app: la pantalla `miui.settings.FOCUS_NOTIFICATION_SETTINGS` sale vacía).
+
 El usuario quiere que la isla («Xiaomi HyperIsland») no salga con nada porque le lastra el móvil. **Sin root no
 se puede quitar del todo**: la pinta `miui.systemui.plugin/miui.systemui.notification.
 NotificationDynamicIslandPluginImpl` («Shell cannot change component state») y depende de

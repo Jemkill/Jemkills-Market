@@ -1,11 +1,17 @@
 package com.atajosbotones.app.lanzadera
 
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Path
 import android.graphics.PixelFormat
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.VelocityTracker
@@ -26,6 +32,10 @@ import com.atajosbotones.app.servicio.ServicioAtajos
  *
  * Es una ventana de accesibilidad (la del servicio de Catapult), la única que puede ir por encima de la barra.
  * Sin la accesibilidad activa no hay franja.
+ *
+ * Solo se queda el deslizamiento hacia abajo: un toque o una pulsación larga se **reenvían** a lo que hay debajo
+ * (la isla de HyperOS, la barra de estado de la app…) volviendo la franja «atravesable» un momento y
+ * repitiendo el gesto con la accesibilidad, como hace el Buscador (`buscador/ModuloGesto.kt`).
  */
 object FranjaSuperior {
 
@@ -103,6 +113,7 @@ object FranjaSuperior {
         try {
             wm.addView(v, lp)
             vista = v
+            params = lp
             servicio = s
         } catch (_: Exception) {
         }
@@ -115,9 +126,52 @@ object FranjaSuperior {
         return alto.coerceAtLeast(s.dp(24))
     }
 
+    private var params: WindowManager.LayoutParams? = null
+    private val principal = Handler(Looper.getMainLooper())
+
+    /** Deja pasar los toques un momento mientras se repite el gesto debajo. */
+    private fun atravesable(si: Boolean) {
+        val v = vista ?: return
+        val lp = params ?: return
+        lp.flags = if (si) lp.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        else lp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        try {
+            servicio?.getSystemService(WindowManager::class.java)?.updateViewLayout(v, lp)
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Repite debajo de la franja un toque (o pulsación larga) en (x, y) que no era para abrir los paneles. */
+    private fun reenviar(s: ServicioAtajos, x: Float, y: Float, duracion: Long) {
+        val path = Path().apply {
+            moveTo(x, y)
+            lineTo(x, y)
+        }
+        val dur = duracion.coerceIn(1L, 1500L)
+        val gesto = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, dur))
+            .build()
+        atravesable(true)
+        val terminar = Runnable { atravesable(false) }
+        val fin = object : AccessibilityService.GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) { principal.postDelayed(terminar, 40) }
+            override fun onCancelled(g: GestureDescription?) { principal.postDelayed(terminar, 40) }
+        }
+        // Espera a que el sistema aplique «no tocable»; si no, el toque reenviado volvería a la franja.
+        principal.postDelayed({
+            val ok = try {
+                s.dispatchGesture(gesto, fin, principal)
+            } catch (_: Exception) {
+                false
+            }
+            if (!ok) terminar.run()
+        }, 50)
+    }
+
     fun quitar() {
         val v = vista ?: return
         vista = null
+        params = null
         try {
             servicio?.getSystemService(WindowManager::class.java)?.removeViewImmediate(v)
         } catch (_: Exception) {
@@ -136,7 +190,9 @@ object FranjaSuperior {
      * abre [PanelesActivity] y le va pasando el movimiento del dedo.
      */
     @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-    private class Toque(s: ServicioAtajos) : View(s) {
+    private class Toque(private val s: ServicioAtajos) : View(s) {
+        private var t0 = 0L
+        private var movido = false
         private val umbral = ViewConfiguration.get(s).scaledTouchSlop
         private var y0 = 0f
         private var x0 = 0f
@@ -152,6 +208,8 @@ object FranjaSuperior {
                 MotionEvent.ACTION_DOWN -> {
                     y0 = ev.rawY
                     x0 = ev.rawX
+                    t0 = SystemClock.uptimeMillis()
+                    movido = false
                     enInicio = null
                     fuera = false
                     vt?.recycle()
@@ -159,6 +217,7 @@ object FranjaSuperior {
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dy = ev.rawY - y0
+                    if (kotlin.math.abs(dy) > umbral || kotlin.math.abs(ev.rawX - x0) > umbral) movido = true
                     if (enInicio == null && !fuera && dy > umbral && dy > kotlin.math.abs(ev.rawX - x0)) {
                         empezar()
                         y0 += umbral
@@ -169,6 +228,10 @@ object FranjaSuperior {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     vt?.computeCurrentVelocity(1000)
                     val cancelado = ev.actionMasked == MotionEvent.ACTION_CANCEL
+                    // Un toque quieto (sin deslizar): para lo de debajo, por ejemplo la isla de HyperOS.
+                    if (!cancelado && !movido && enInicio == null && !fuera) {
+                        reenviar(s, x0, y0, SystemClock.uptimeMillis() - t0)
+                    }
                     val v = if (cancelado) 0f else vt?.yVelocity ?: 0f
                     enInicio?.soltar(v)
                     // Si el sistema corta el gesto al abrirse la ventana de los paneles, se abre del todo.
