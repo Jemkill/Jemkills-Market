@@ -68,7 +68,14 @@ abstract class Pantalla : Activity() {
             } else {
                 antiguos(ins)
             }
-            raiz.setPadding(0, a, 0, 0)
+            // En horizontal, los botones del sistema van a un lado: que no tapen el contenido.
+            val (izq, der) = if (Build.VERSION.SDK_INT >= 30) {
+                val s = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                s.left to s.right
+            } else {
+                0 to 0
+            }
+            raiz.setPadding(izq, a, der, 0)
             if (usaScroll()) scroll.setPadding(dp(16), 0, dp(16), b + dp(24)) else contenido.setPadding(0, 0, 0, b)
             ins
         }
