@@ -93,27 +93,16 @@ class EditorProfundidadActivity : Activity() {
         raiz.addView(vista, FrameLayout.LayoutParams(-1, -1))
         tactil()
 
-        // Arriba: Cancelar / OK, como en iOS.
+        // Arriba: Cancelar · Foto · ⋯ · OK (abajo están los botones de la pantalla de bloqueo).
         barraArriba = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         barraArriba.addView(pildora("Cancelar", false) { cancelar() })
         barraArriba.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        barraArriba.addView(pildora("OK", true) { finish() })
-        raiz.addView(barraArriba, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
-
-        // Abajo: Foto · estilo · ⋯
-        barraAbajo = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        barraAbajo.addView(redondo(R.drawable.ic_widgets) { abrir("foto") })
-        barraAbajo.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        pastilla = pildora("", false) { abrir("foto") }
-        barraAbajo.addView(pastilla)
-        barraAbajo.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        barraAbajo.addView(TextView(this).apply {
+        barraArriba.addView(redondo(R.drawable.ic_widgets) { abrir("foto") })
+        barraArriba.addView(View(this), LinearLayout.LayoutParams(dp(12), 1))
+        barraArriba.addView(TextView(this).apply {
             text = "⋯"
             setTextColor(blanco)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
@@ -121,6 +110,17 @@ class EditorProfundidadActivity : Activity() {
             background = fondoCristal(dp(22).toFloat())
             setOnClickListener { abrir("mas") }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        barraArriba.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        barraArriba.addView(pildora("OK", true) { finish() })
+        raiz.addView(barraArriba, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+
+        // Abajo, entre los dos botones: el estilo de la foto, como en iOS.
+        barraAbajo = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        pastilla = pildora("", false) { abrir("foto") }
+        barraAbajo.addView(pastilla)
         raiz.addView(barraAbajo, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
 
         // Hueco para el panel que sube desde abajo.
@@ -130,8 +130,13 @@ class EditorProfundidadActivity : Activity() {
         ViewCompat.setOnApplyWindowInsetsListener(raiz) { _, ins ->
             val b = ins.getInsets(WindowInsetsCompat.Type.systemBars())
             barraArriba.setPadding(dp(14), b.top + dp(6), dp(14), dp(6))
-            barraAbajo.setPadding(dp(20), dp(4), dp(20), b.bottom + dp(4))
+
             ins
+        }
+        // La pastilla del estilo, centrada a la altura de los botones de abajo ([VistaProfundidad.centroBoton]).
+        vista.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val cy = vista.centroBoton(0).second
+            barraAbajo.post { barraAbajo.translationY = -(v.height - cy - barraAbajo.height / 2f) }
         }
         setContentView(raiz)
         cargar()
