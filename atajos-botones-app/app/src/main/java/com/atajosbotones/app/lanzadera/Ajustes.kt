@@ -27,6 +27,7 @@ object Ajustes {
     const val DESLIZAR_ABAJO = "deslizar_abajo" // 0 centro de control · 1 buscador · 2 notificaciones
     const val VISTAZO_ALARMA = "vistazo_alarma"
     const val VISTAZO_CARGA = "vistazo_carga"
+    const val VISTAZO_TIEMPO = "vistazo_tiempo"
     const val SUGERENCIAS = "sugerencias"
     const val INICIO = "inicio" // página 0; las demás, «inicio:1», «inicio:2»…
     const val PAGINAS = "paginas" // cuántas páginas tiene la pantalla de inicio
@@ -63,6 +64,7 @@ object Ajustes {
         TEMATICOS to false,
         VISTAZO_ALARMA to true,
         VISTAZO_CARGA to true,
+        VISTAZO_TIEMPO to true,
         SUGERENCIAS to true,
         VISTAZO to true,
         BLOQUEAR_PANEL to true,

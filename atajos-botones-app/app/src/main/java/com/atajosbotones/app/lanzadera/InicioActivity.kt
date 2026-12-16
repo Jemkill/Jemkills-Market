@@ -639,6 +639,10 @@ class InicioActivity : Activity() {
 
     private fun actualizarVistazo(bateriaIntent: Intent?) {
         val partes = mutableListOf<String>()
+        if (Ajustes.b(this, Ajustes.VISTAZO_TIEMPO)) {
+            Tiempo.texto(this)?.let { partes.add(it) }
+            Tiempo.actualizarSiToca(this) { if (!isDestroyed) actualizarVistazo(null) }
+        }
         if (Ajustes.b(this, Ajustes.VISTAZO_ALARMA)) {
             getSystemService(AlarmManager::class.java)?.nextAlarmClock?.let {
                 if (it.triggerTime - System.currentTimeMillis() < 12 * 3600_000L) {

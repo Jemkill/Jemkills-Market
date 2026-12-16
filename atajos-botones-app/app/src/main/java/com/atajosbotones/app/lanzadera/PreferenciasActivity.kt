@@ -72,6 +72,14 @@ class PreferenciasActivity : Pantalla() {
         )
         interruptor("Próxima alarma", "En «De un vistazo», si suena en menos de 12 horas", Ajustes.VISTAZO_ALARMA)
         interruptor("Carga de la batería", "En «De un vistazo», mientras se carga", Ajustes.VISTAZO_CARGA)
+        interruptor(
+            "El tiempo",
+            if (Tiempo.puede(this)) "En «De un vistazo» (Open-Meteo, con la ubicación aproximada)"
+            else "Necesita el permiso de ubicación: actívalo para pedirlo",
+            Ajustes.VISTAZO_TIEMPO,
+        ) { si ->
+            if (si && !Tiempo.puede(this)) requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), 7)
+        }
 
         seccion("Iconos")
         val paquetes = PaqueteIconos.instalados(this)
