@@ -81,7 +81,11 @@ detalle; esto es el resumen.
   instale encima de la que ya había. **Probado por ADB en el Redmi 17 5G (build 55, 2026-12-16): funciona**
   (instalada encima de la Catapult 53, Lanzadera desinstalada, Catapult es la pantalla de inicio): copia de
   HyperOS, panel del sistema desde el cajón, modo edición, páginas, arrastrar desde el cajón y un mosaico de
-  otra app con Shizuku. El pellizco no se puede probar por ADB (dos dedos): falta que lo pruebe el usuario.
+  otra app con Shizuku. El pellizco lo probó el usuario: funciona. **Build 64 (2026-12-16)**: deslizar hacia
+  abajo por la izquierda baja las notificaciones con el aspecto de Catapult (`lanzadera/PanelNotificaciones.kt`,
+  leídas por el lector de Shh) y por la derecha el centro de control; el panel de HyperOS sigue bloqueado
+  también en el cajón, y ahí se baja desde el mismo borde gracias a una franja de accesibilidad
+  (`lanzadera/FranjaSuperior.kt`). Probado por ADB y por el usuario: funciona.
 - **Iconos**: icono de la app = catapulta blanca sobre naranja `#F57C00`. Todas las notificaciones y los
   mosaicos Atajo 1/2/3 usan `ic_catapulta`. Mosaicos con icono propio: Escudo `ic_escudo`, Buscador
   `ic_lupa`, Shh `ic_shh` (perfil mirando a la izquierda con el índice sobre los labios y el puño bajo la

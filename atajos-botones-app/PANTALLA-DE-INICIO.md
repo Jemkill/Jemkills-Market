@@ -23,7 +23,35 @@ guardado en Lanzadera no pasa a Catapult (se recupera con «Copiar mi pantalla d
 - Mantener pulsado algo › «Mover a otra página».
 - **Probado por ADB en el Redmi 17 5G (build 55)**: modo edición, página nueva y quitarla, arrastrar desde el
   cajón, panel de HyperOS desde el cajón y mosaico de otra app (Calculadora) con Shizuku. El pellizco, sin
-  probar (ADB no hace gestos de dos dedos).
+  probar (ADB no hace gestos de dos dedos). **El usuario lo probó después: el pellizco funciona.**
+
+## Notificaciones, centro de control y panel de HyperOS (2026-12-16)
+
+- **Deslizar hacia abajo, dividido como en HyperOS**: por la **mitad izquierda** bajan las notificaciones y
+  por la **derecha** el centro de control (`InicioActivity.panelSegunLado`). Los dos con el aspecto de
+  Catapult (mismos colores y tarjetas, `Colores`). Ajustes › «Deslizar hacia abajo» puede cambiarlo por el
+  Buscador o por el panel del sistema.
+- **Panel de notificaciones** (`PanelNotificaciones.kt`): hora, «Notificaciones», papelera (borrar todas) y
+  rueda (ajustes de notificaciones del sistema, con la acción en texto `android.settings.NOTIFICATION_SETTINGS`
+  porque la constante no es pública). Tarjetas redondeadas con icono, app, hace cuánto, título y texto;
+  **tocar** abre (`contentIntent`, con permiso de abrir en segundo plano desde Android 14) y **deslizar a un
+  lado** la quita si se puede. Esconde los resúmenes de grupo que tienen sus notificaciones sueltas. Las lee
+  el lector de Shh (`FiltroNotificacionesService`: `activas()`, `alCambiar`, `descartar`, `descartarTodas`),
+  que ya tiene el permiso; si no lo tiene, sale un aviso que lleva a darlo. Sin respuestas rápidas ni
+  controles de música (para eso, el panel del sistema).
+- **Panel de HyperOS bloqueado también con el cajón abierto.** Ahí, deslizar hacia abajo desde arriba baja
+  el panel de Catapult (izquierda/derecha igual). **Desde el mismo borde** hace falta `FranjaSuperior.kt`:
+  aunque el panel esté bloqueado, la ventana de la barra de estado se queda con los toques de arriba
+  (unos 82 px) y no llegan a la app, así que el servicio de accesibilidad pone encima una ventana
+  `TYPE_ACCESSIBILITY_OVERLAY` invisible del alto de la barra, solo mientras el cajón está abierto del todo
+  y la app delante. **Ojo**: no se puede quitar mientras baja un panel (cortaría el gesto; era el fallo de la
+  build 63). Sin accesibilidad no se pone y hay que empezar un poco más abajo (desde la barra de búsqueda).
+- **Al actualizar Catapult**, Shizuku tarda en conectar: al conectar se vuelve a poner el bloqueo si la
+  pantalla de inicio está delante (`Bloqueo.reponer`).
+- Atrás cierra en orden: carpeta → centro de control / notificaciones → cajón → modo edición → página 1.
+- **Probado por ADB en el Redmi 17 5G (build 64)**: desde el borde con el cajón abierto (izquierda →
+  notificaciones, derecha → centro de control), lo mismo en la pantalla de inicio, `mDisabled1=0x10000`
+  (HyperOS bloqueado) y sin cierres. El usuario también lo dio por bueno.
 
 ## Qué hace
 
@@ -58,8 +86,8 @@ guardado en Lanzadera no pasa a Catapult (se recupera con «Copiar mi pantalla d
 - **Cajón de apps vertical** (deslizar hacia arriba): barra de búsqueda arriba que abre el Buscador, fila de
   las más usadas (el mismo contador que el Buscador) y todas por orden alfabético. Franja a la derecha para
   saltar por letras. Se cierra deslizando hacia abajo desde arriba de la lista. Apps ocultas en Ajustes.
-- **Centro de control personalizable** (deslizar hacia abajo; se puede cambiar por el Buscador o por las
-  notificaciones del sistema): hora, brillo (con automático), mosaicos de dos en dos y volumen multimedia.
+- **Centro de control personalizable** (deslizar hacia abajo por la mitad derecha; la izquierda son las
+  notificaciones, ver arriba): hora, brillo (con automático), mosaicos de dos en dos y volumen multimedia.
   Se eligen y ordenan en Ajustes › Mosaicos (`EditarCentroActivity`). Mosaicos: Wi-Fi, Bluetooth, Internet,
   linterna, no molestar, sonido (sonido/vibración/silencio), girar pantalla, modo avión, ubicación, ahorro de
   batería, tema oscuro, notificaciones, cámara, alarmas, calculadora, Buscador, Catapult y Ajustes.
@@ -130,7 +158,8 @@ guardado en Lanzadera no pasa a Catapult (se recupera con «Copiar mi pantalla d
   del Buscador el gesto y la accesibilidad (aquí no hacen falta) y `anadirAInicio` pone apps en Lanzadera.
   `Permisos.kt` ya no importa `ServicioAtajos` (lo nombra por texto) para poder compilar aquí.
 - Recursos copiados de Catapult: `anim/entrada|nada|salida.xml` e `ic_lupa.xml` (los usa el Buscador).
-- Ficheros: `InicioActivity` (pantalla, gestos, menús), `Cajon`, `CentroControl` + `Mosaicos` + `Sistema`
+- Ficheros: `InicioActivity` (pantalla, gestos, menús), `Paginador`, `Cajon`, `PanelNotificaciones`,
+  `FranjaSuperior`, `CentroControl` + `Mosaicos` + `Sistema`
   (brillo, volumen, panel de notificaciones), `Rejilla` (casillas y arrastre), `Gestos` (`Arrastre`,
   `Deslizable`), `Iconos` + `PaqueteIconos`, `Apps` (lista con `LauncherApps`, accesos directos),
   `Ajustes` (+ `Elemento`, `Escritorio`), `Colores` (Material You), `Pantalla` (base de los ajustes).
@@ -139,7 +168,7 @@ guardado en Lanzadera no pasa a Catapult (se recupera con «Copiar mi pantalla d
 
 ## Sin hacer (ideas)
 
-- Varias páginas en la pantalla de inicio (la copia de HyperOS solo lee la que está a la vista).
+- La copia de HyperOS solo lee la página que está a la vista.
 - El tiempo en «De un vistazo» (haría falta ubicación e Internet).
 - En Xiaomi/HyperOS, los gestos de navegación a pantalla completa con un launcher de terceros pueden ir peor
   que con el de Xiaomi (lo decide el sistema). **Sin probar en el móvil.**
