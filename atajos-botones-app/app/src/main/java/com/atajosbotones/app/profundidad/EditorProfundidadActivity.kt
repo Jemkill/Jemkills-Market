@@ -28,7 +28,7 @@ import com.atajosbotones.app.lanzadera.dpf
 
 /**
  * Editor del efecto profundidad: elegir la foto (se recorta el sujeto), encuadrarla arrastrando en la vista
- * previa, el reloj (tamaño, altura, letra, color, fecha), encender la pantalla de bloqueo y probarla.
+ * previa, el reloj (tamaño, alargar, altura, fuente, grosor, color, fecha), encender la pantalla de bloqueo y probarla.
  */
 class EditorProfundidadActivity : Pantalla() {
     override val titulo = "Efecto profundidad"
@@ -46,7 +46,6 @@ class EditorProfundidadActivity : Pantalla() {
         "Azul claro" to 0xFF90CAF9.toInt(),
         "Verde menta" to 0xFFA5D6A7.toInt(),
     )
-    private val letras = listOf("Fina", "Ligera", "Normal", "Gruesa")
 
     /** Tamaño real de la pantalla en vertical, para que la vista previa tenga su misma forma. */
     private fun pantalla(): Pair<Int, Int> {
@@ -132,10 +131,25 @@ class EditorProfundidadActivity : Pantalla() {
             deslizador("Tamaño", e.tamano, 0.18f, 0.5f) { guardar { copy(tamano = it) } }
             deslizador("Alargar", e.estirar, 1f, 3f) { guardar { copy(estirar = it) } }
             deslizador("Altura", e.altura, 0.1f, 0.7f) { guardar { copy(altura = it) } }
-            fila("Letra", letras[e.grosor.coerceIn(0, 3)]) {
+            val fuentes = Fuentes.lista.map { it.nombre }
+            val fuente = e.fuente.coerceIn(0, fuentes.size - 1)
+            fila("Fuente", fuentes[fuente]) {
                 AlertDialog.Builder(this)
-                    .setTitle("Letra del reloj")
-                    .setSingleChoiceItems(letras.toTypedArray(), e.grosor) { d, i ->
+                    .setTitle("Fuente del reloj")
+                    .setSingleChoiceItems(fuentes.toTypedArray(), fuente) { d, i ->
+                        guardar { copy(fuente = i) }
+                        d.dismiss()
+                        pintar()
+                    }
+                    .setNegativeButton("Cancelar", null)
+                    .show()
+            }
+            val grosores = Fuentes.pesos.map { it.first }
+            val grosor = e.grosor.coerceIn(0, grosores.size - 1)
+            fila("Grosor", grosores[grosor]) {
+                AlertDialog.Builder(this)
+                    .setTitle("Grosor del reloj")
+                    .setSingleChoiceItems(grosores.toTypedArray(), grosor) { d, i ->
                         guardar { copy(grosor = i) }
                         d.dismiss()
                         pintar()

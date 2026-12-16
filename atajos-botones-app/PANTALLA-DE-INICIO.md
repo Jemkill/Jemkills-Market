@@ -133,6 +133,12 @@ En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerr
 - **Alargar** (build 94, petición del usuario: «como permite el de Xiaomi»): `Estilo.estirar` (1 a 3) escala las
   cifras solo en vertical alrededor del centro del reloj. El estilo del reloj es global: al cambiar de foto solo se
   reinicia el encuadre (`ox`, `oy`), nunca el reloj.
+- **Fuentes «de iOS 26»** (build 95): las de Apple (SF Pro, SF Pro Rounded, New York) no se pueden meter en el APK
+  (su licencia solo deja usarlas en aparatos de Apple), así que van las libres que más se parecen, variables y con
+  todos los grosores, bajadas de `github.com/google/fonts` (OFL, licencias en `assets/fuentes/licencias/`): Inter
+  (SF Pro), Nunito (SF Pro Rounded), Source Serif 4 (New York), Oswald (alta y estrecha, la más parecida al reloj
+  alto de iOS 26 junto con «Alargar») y Big Shoulders Stencil. `Fuentes.kt`; «Fuente» y «Grosor» (fina 100 a negra
+  900) en el editor; la fecha va en la misma familia a 600. Unos 2,8 MB más en el APK.
 - No va en la build del POCO.
 - **Probado por ADB en el Redmi (build 92)**: la primera vez el recorte falló porque el modelo se estaba
   descargando (ahora hay «Volver a recortar»; además las fotos HDR se pasan a ARGB_8888 sRGB). Al apagar y encender

@@ -68,13 +68,6 @@ class VistaProfundidad(c: Context) : View(c) {
         return e
     }
 
-    private fun letra(grosor: Int): Typeface = when (grosor) {
-        0 -> Typeface.create("sans-serif-thin", Typeface.NORMAL)
-        1 -> Typeface.create("sans-serif-light", Typeface.NORMAL)
-        2 -> Typeface.create("sans-serif", Typeface.NORMAL)
-        else -> Typeface.create("sans-serif-black", Typeface.NORMAL)
-    }
-
     override fun onDraw(canvas: Canvas) {
         val f = fondo
         if (f == null) {
@@ -85,7 +78,9 @@ class VistaProfundidad(c: Context) : View(c) {
         }
         val ahora = Date()
         // Reloj (debajo del sujeto).
-        reloj.typeface = letra(estilo.grosor)
+        reloj.typeface = Fuentes.tipo(context, estilo.fuente, estilo.grosor)
+        // La fecha, en la misma familia y seminegrita, como en iOS.
+        fecha.typeface = Fuentes.conPeso(context, estilo.fuente, 600)
         reloj.textSize = width * estilo.tamano
         reloj.color = estilo.color
         val centro = height * estilo.altura

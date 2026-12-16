@@ -46,8 +46,10 @@ object Profundidad {
         /** Tamaño de la letra del reloj, como fracción del ancho de la pantalla. */
         val tamano: Float = 0.34f,
         val color: Int = 0xFFFFFFFF.toInt(),
-        /** 0 fina, 1 ligera, 2 normal, 3 gruesa. */
+        /** Posición en [Fuentes.pesos]: 0 fina, 1 ligera, 2 normal, 3 gruesa, 4 negra. */
         val grosor: Int = 1,
+        /** Posición en [Fuentes.lista] (0 = la del sistema). */
+        val fuente: Int = 0,
         val fecha: Boolean = true,
         /** Cuánto se alargan las cifras hacia arriba y abajo, como el reloj de HyperOS (1 = normal). */
         val estirar: Float = 1f,
@@ -59,9 +61,9 @@ object Profundidad {
         val p = sp(c)
         val d = Estilo()
         return Estilo(
-            p.getFloat("ox", d.ox), p.getFloat("oy", d.oy), p.getFloat("altura", d.altura), p.getFloat("tamano", d.tamano),
-            p.getInt("color", d.color), p.getInt("grosor", d.grosor), p.getBoolean("fecha", d.fecha),
-            p.getFloat("estirar", d.estirar),
+            ox = p.getFloat("ox", d.ox), oy = p.getFloat("oy", d.oy), altura = p.getFloat("altura", d.altura),
+            tamano = p.getFloat("tamano", d.tamano), color = p.getInt("color", d.color), grosor = p.getInt("grosor", d.grosor),
+            fuente = p.getInt("fuente", d.fuente), fecha = p.getBoolean("fecha", d.fecha), estirar = p.getFloat("estirar", d.estirar),
         )
     }
 
@@ -70,6 +72,7 @@ object Profundidad {
             .putFloat("ox", e.ox).putFloat("oy", e.oy).putFloat("altura", e.altura).putFloat("tamano", e.tamano)
             .putInt("color", e.color).putInt("grosor", e.grosor).putBoolean("fecha", e.fecha)
             .putFloat("estirar", e.estirar)
+            .putInt("fuente", e.fuente)
             .apply()
     }
 
