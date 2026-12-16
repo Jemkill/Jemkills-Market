@@ -13,7 +13,6 @@ import com.tesela.widgets.datos.CodigosTiempo
 import com.tesela.widgets.datos.Paleta
 import com.tesela.widgets.datos.opaco
 import com.tesela.widgets.ui.MainActivity
-import android.text.format.DateFormat
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -294,7 +293,7 @@ object Renderizador {
                 rv.setViewVisibility(R.id.horas_vacio, View.GONE)
                 rv.setViewVisibility(R.id.horas_lista, View.VISIBLE)
                 val formato = DateTimeFormatter.ofPattern(
-                    if (DateFormat.is24HourFormat(contexto)) "H:mm" else "h a",
+                    "H:mm", // siempre 24 h (el usuario no quiere 12 h aunque el móvil esté en «automático»)
                     Locale.getDefault(),
                 )
                 val zonaHoraria = ZoneId.systemDefault()

@@ -5,7 +5,6 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
-import android.text.format.DateFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -90,7 +89,8 @@ object Agenda {
     fun cuando(contexto: Context, e: Evento): String {
         val zona = ZoneId.systemDefault()
         val hoy = LocalDate.now(zona)
-        val formatoHora = DateFormat.getTimeFormat(contexto)
+        // Siempre 24 h, aunque el móvil tenga el formato en «automático».
+        val formatoHora = java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault())
         val dia = if (e.todoElDia) diaUtc(e.inicio).let { if (it < hoy) hoy else it }
         else Instant.ofEpochMilli(e.inicio).atZone(zona).toLocalDate()
         val ahora = System.currentTimeMillis()

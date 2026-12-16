@@ -32,7 +32,7 @@
             android:autoSizeMinTextSize="14sp"
             android:autoSizeStepGranularity="2sp"
             android:autoSizeTextType="uniform"
-            android:format12Hour="h:mm"
+            android:format12Hour="H:mm"
             android:format24Hour="H:mm"
             android:gravity="center_vertical|start" />
 
