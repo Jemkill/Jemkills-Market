@@ -3,6 +3,19 @@ package com.atajosbotones.app.lanzadera
 import android.annotation.SuppressLint
 import android.app.ActivityOptions
 import android.app.Notification
+import android.app.Person
+import android.app.RemoteInput
+import android.content.Context
+import android.graphics.Bitmap
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.Toast
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
@@ -50,6 +63,15 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
     private val lista = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
     private val iconos = HashMap<String, Drawable?>()
 
+    /** Apps cuyo grupo de notificaciones está desplegado. */
+    private val desplegadas = HashSet<String>()
+
+    /** Hueco al final de la lista mientras se escribe una respuesta, para que el teclado no tape la tarjeta. */
+    private val holgura = View(act)
+
+    /** Hay una respuesta a medio escribir: las notificaciones que lleguen no repintan (se borraría). */
+    private var escribiendo = false
+
     val arrastre = Arrastre(
         act,
         puedeEmpezar = { dy -> dy < 0 && !scroll.canScrollVertically(1) },
@@ -61,7 +83,7 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
     init {
         scroll.addView(contenido)
         addView(scroll, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        FiltroNotificacionesService.alCambiar = { post { if (act.desNotif.abierto) refrescar() } }
+        FiltroNotificacionesService.alCambiar = { post { if (act.desNotif.abierto && !escribiendo) refrescar() } }
         construir()
     }
 
@@ -123,6 +145,7 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
 
     /** Vuelve a leer las notificaciones (al abrir y cada vez que llega o se va una). */
     fun refrescar() {
+        escribiendo = false
         lista.removeAllViews()
         if (FiltroNotificacionesService.instancia == null) {
             lista.addView(aviso("Catapult no tiene acceso a las notificaciones. Tócalo para dárselo.") {
@@ -147,9 +170,41 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
             })
             return
         }
-        for (sbn in visibles) lista.addView(tarjeta(sbn), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            bottomMargin = act.dp(8)
-        })
+        // Lo que está sonando, arriba y con sus botones.
+        val musica = visibles.firstOrNull { token(it) != null }
+        if (musica != null) lista.addView(tarjetaMusica(musica), separada())
+        // Agrupadas por app: plegadas se ve la última y «N más»; desplegadas, todas.
+        val grupos = LinkedHashMap<String, MutableList<StatusBarNotification>>()
+        for (n in visibles) if (n !== musica) grupos.getOrPut(n.packageName) { mutableListOf() }.add(n)
+        for ((paquete, ns) in grupos) {
+            val abierta = paquete in desplegadas
+            if (ns.size == 1) {
+                lista.addView(tarjeta(ns[0]), separada())
+            } else if (!abierta) {
+                lista.addView(tarjeta(ns[0], mas = ns.size - 1), separada())
+            } else {
+                ns.forEachIndexed { i, n -> lista.addView(tarjeta(n), separada(if (i == ns.size - 1) 8 else 3)) }
+                lista.addView(enlace("Mostrar menos de ${nombreApp(paquete)}") {
+                    desplegadas.remove(paquete)
+                    refrescar()
+                }, separada())
+            }
+        }
+        holgura.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
+        lista.addView(holgura)
+    }
+
+    private fun separada(abajo: Int = 8) =
+        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = act.dp(abajo) }
+
+    private fun enlace(texto: String, accion: () -> Unit) = TextView(act).apply {
+        text = texto
+        setTextColor(col.mosaicoOn)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        gravity = Gravity.CENTER
+        setPadding(act.dp(12), act.dp(8), act.dp(12), act.dp(8))
+        setOnClickListener { accion() }
     }
 
     private fun esResumen(s: StatusBarNotification) = s.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
@@ -159,7 +214,22 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
         return (e.getCharSequence(Notification.EXTRA_TITLE_BIG) ?: e.getCharSequence(Notification.EXTRA_TITLE))?.toString()?.trim() ?: ""
     }
 
+    /** Los últimos mensajes de un chat (MessagingStyle), con quién lo dice si no es el título del chat. */
+    @Suppress("DEPRECATION")
+    private fun mensajes(s: StatusBarNotification): String? {
+        val arr = s.notification.extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return null
+        val t = titulo(s)
+        val lineas = arr.mapNotNull { it as? Bundle }.mapNotNull { b ->
+            val texto = b.getCharSequence("text")?.toString()?.trim().orEmpty()
+            if (texto.isEmpty()) return@mapNotNull null
+            val quien = (b.getCharSequence("sender") ?: (b.getParcelable("sender_person") as? Person)?.name)?.toString()?.trim().orEmpty()
+            if (quien.isEmpty() || quien == t) texto else "$quien: $texto"
+        }
+        return lineas.takeLast(4).joinToString("\n").ifEmpty { null }
+    }
+
     private fun texto(s: StatusBarNotification): String {
+        mensajes(s)?.let { return it }
         val e = s.notification.extras
         val lineas = e.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
         if (!lineas.isNullOrEmpty()) return lineas.joinToString("\n") { it.toString() }.trim()
@@ -180,7 +250,7 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
         }
     }
 
-    private fun tarjeta(sbn: StatusBarNotification): View {
+    private fun tarjeta(sbn: StatusBarNotification, mas: Int = 0): View {
         val n = sbn.notification
         val fila = Tarjeta(sbn).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -204,7 +274,7 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
         val cuando = n.`when`.takeIf { it > 0 } ?: sbn.postTime
         val hace = DateUtils.getRelativeTimeSpanString(cuando, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE)
         textos.addView(TextView(act).apply {
-            text = nombreApp(sbn.packageName) + " · " + hace
+            text = nombreApp(sbn.packageName) + " · " + hace + if (mas > 0) " · +$mas" else ""
             setTextColor(col.textoSec)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             maxLines = 1
@@ -229,25 +299,250 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, act.dp(2), 0, 0)
         })
+        acciones(sbn, textos)
+        if (mas > 0) textos.addView(TextView(act).apply {
+            text = if (mas == 1) "1 más · Toca aquí para verla" else "$mas más · Toca aquí para verlas"
+            setTextColor(col.mosaicoOn)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(0, act.dp(8), 0, act.dp(2))
+            setOnClickListener {
+                desplegadas.add(sbn.packageName)
+                refrescar()
+            }
+        })
         fila.addView(textos, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         return fila
+    }
+
+    // ------------------------------------------------------------------ acciones y respuesta rápida
+
+    /** Los botones de la notificación (hasta 3). Los que piden texto («Responder») abren un campo aquí mismo. */
+    private fun acciones(sbn: StatusBarNotification, dentro: LinearLayout) {
+        val lista = sbn.notification.actions?.filter { it.title != null && it.actionIntent != null }?.take(3).orEmpty()
+        if (lista.isEmpty()) return
+        val fila = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, act.dp(10), 0, 0)
+        }
+        for (a in lista) {
+            val pide = a.remoteInputs?.firstOrNull { it.allowFreeFormInput }
+            fila.addView(TextView(act).apply {
+                text = a.title
+                setTextColor(col.texto)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(act.dp(14), act.dp(7), act.dp(14), act.dp(7))
+                background = RippleDrawable(
+                    ColorStateList.valueOf(0x33FFFFFF),
+                    GradientDrawable().apply { setColor(col.campo); cornerRadius = act.dpf(16f) },
+                    null,
+                )
+                setOnClickListener {
+                    if (pide != null) responder(sbn, a, dentro) else lanzar(a.actionIntent, null)
+                }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = act.dp(8)
+            })
+        }
+        dentro.addView(fila)
+    }
+
+    /** Campo para escribir la respuesta debajo de la tarjeta; enviar la manda a la app como su «Responder». */
+    private fun responder(sbn: StatusBarNotification, a: Notification.Action, dentro: LinearLayout) {
+        if (dentro.findViewWithTag<View>("respuesta") != null) return
+        val fila = LinearLayout(act).apply {
+            tag = "respuesta"
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(act.dp(14), 0, act.dp(4), 0)
+            background = GradientDrawable().apply { setColor(col.campo); cornerRadius = act.dpf(22f) }
+        }
+        val campo = EditText(act).apply {
+            hint = a.remoteInputs.firstOrNull { it.allowFreeFormInput }?.label ?: "Escribe una respuesta"
+            setTextColor(col.texto)
+            setHintTextColor(col.textoSec)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            background = null
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            maxLines = 4
+            imeOptions = EditorInfo.IME_ACTION_SEND
+        }
+        val enviar = {
+            val texto = campo.text.toString().trim()
+            if (texto.isNotEmpty()) {
+                val datos = Bundle()
+                for (ri in a.remoteInputs) if (ri.allowFreeFormInput) datos.putCharSequence(ri.resultKey, texto)
+                val intent = Intent()
+                RemoteInput.addResultsToIntent(a.remoteInputs, intent, datos)
+                if (lanzar(a.actionIntent, intent, cerrar = false)) Toast.makeText(act, "Enviado", Toast.LENGTH_SHORT).show()
+                teclado(campo, false)
+                dentro.removeView(fila)
+                holgura.layoutParams = holgura.layoutParams.apply { height = 0 }
+                escribiendo = false
+                postDelayed({ if (!escribiendo && act.desNotif.abierto) refrescar() }, 800)
+            }
+        }
+        campo.setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_SEND) { enviar(); true } else false }
+        fila.addView(campo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        fila.addView(ImageView(act).apply {
+            setImageResource(R.drawable.ic_enviar)
+            setColorFilter(col.mosaicoOn)
+            contentDescription = "Enviar"
+            setPadding(act.dp(10), act.dp(10), act.dp(10), act.dp(10))
+            setOnClickListener { enviar() }
+        }, LinearLayout.LayoutParams(act.dp(44), act.dp(44)))
+        dentro.addView(fila, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = act.dp(10)
+        })
+        // Hueco al final y la tarjeta arriba, para que el teclado no la tape.
+        holgura.layoutParams = holgura.layoutParams.apply { height = resources.displayMetrics.heightPixels / 2 }
+        holgura.requestLayout()
+        escribiendo = true
+        campo.requestFocus()
+        teclado(campo, true)
+        scroll.postDelayed({
+            var y = 0
+            var v: View? = dentro
+            while (v != null && v !== contenido) {
+                y += v.top
+                v = v.parent as? View
+            }
+            scroll.smoothScrollTo(0, (y - act.dp(96)).coerceAtLeast(0))
+        }, 250)
+    }
+
+    private fun teclado(v: View, mostrar: Boolean) {
+        val imm = act.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        if (mostrar) v.post { imm.showSoftInput(v, InputMethodManager.SHOW_IMPLICIT) } else imm.hideSoftInputFromWindow(v.windowToken, 0)
+    }
+
+    /** Lanza un PendingIntent de una notificación (permitiendo abrir pantallas, como hace el sistema). */
+    private fun lanzar(pi: android.app.PendingIntent, datos: Intent?, cerrar: Boolean = true): Boolean = try {
+        val opciones: Bundle? = if (Build.VERSION.SDK_INT >= 34) {
+            ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                .toBundle()
+        } else {
+            null
+        }
+        pi.send(act, 0, datos, null, null, null, opciones)
+        if (cerrar) postDelayed({ refrescar() }, 400)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    // ------------------------------------------------------------------ música
+
+    @Suppress("DEPRECATION")
+    private fun token(s: StatusBarNotification): MediaSession.Token? =
+        s.notification.extras.getParcelable(Notification.EXTRA_MEDIA_SESSION) as? MediaSession.Token
+
+    /** Lo que está sonando: carátula, título, artista y anterior / reproducir-pausa / siguiente. */
+    private fun tarjetaMusica(sbn: StatusBarNotification): View {
+        val mc = try {
+            MediaController(act, token(sbn)!!)
+        } catch (_: Exception) {
+            return tarjeta(sbn)
+        }
+        val md = mc.metadata
+        val titulo = md?.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() } ?: titulo(sbn)
+        val artista = (md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST))
+            ?.takeIf { it.isNotBlank() } ?: texto(sbn)
+        val portada: Bitmap? = md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        val sonando = mc.playbackState?.state == PlaybackState.STATE_PLAYING ||
+            mc.playbackState?.state == PlaybackState.STATE_BUFFERING
+
+        val caja = Tarjeta(sbn).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(act.dp(16), act.dp(14), act.dp(16), act.dp(10))
+            background = RippleDrawable(
+                ColorStateList.valueOf(0x33FFFFFF),
+                GradientDrawable().apply { setColor(col.mosaicoOff); cornerRadius = act.dpf(24f) },
+                null,
+            )
+            isClickable = true
+            setOnClickListener { abrirNotificacion(sbn) }
+        }
+        val arriba = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        arriba.addView(ImageView(act).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = GradientDrawable().apply { setColor(col.campo); cornerRadius = act.dpf(14f) }
+            clipToOutline = true
+            when {
+                portada != null -> setImageBitmap(portada)
+                sbn.notification.getLargeIcon() != null -> setImageIcon(sbn.notification.getLargeIcon())
+                else -> {
+                    setImageDrawable(icono(sbn.packageName))
+                    setPadding(act.dp(12), act.dp(12), act.dp(12), act.dp(12))
+                }
+            }
+        }, LinearLayout.LayoutParams(act.dp(64), act.dp(64)).apply { marginEnd = act.dp(14) })
+        val textos = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+        textos.addView(TextView(act).apply {
+            text = nombreApp(sbn.packageName)
+            setTextColor(col.textoSec)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            maxLines = 1
+        })
+        textos.addView(TextView(act).apply {
+            text = titulo
+            setTextColor(col.texto)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        if (artista.isNotEmpty()) textos.addView(TextView(act).apply {
+            text = artista
+            setTextColor(col.textoSec)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        arriba.addView(textos, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        caja.addView(arriba)
+
+        val botones = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, act.dp(8), 0, 0)
+        }
+        val tc = mc.transportControls
+        fun boton(icono: Int, descripcion: String, grande: Boolean, accion: () -> Unit) = ImageView(act).apply {
+            setImageResource(icono)
+            setColorFilter(if (grande) col.textoOn else col.texto)
+            contentDescription = descripcion
+            val p = act.dp(if (grande) 14 else 12)
+            setPadding(p, p, p, p)
+            background = if (grande) GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col.mosaicoOn) } else null
+            setOnClickListener {
+                accion()
+                postDelayed({ refrescar() }, 350)
+            }
+        }
+        botones.addView(boton(R.drawable.ic_anterior, "Anterior", false) { tc.skipToPrevious() }, LinearLayout.LayoutParams(act.dp(52), act.dp(52)))
+        botones.addView(
+            boton(if (sonando) R.drawable.ic_pausa else R.drawable.ic_play, if (sonando) "Pausa" else "Reproducir", true) {
+                if (sonando) tc.pause() else tc.play()
+            },
+            LinearLayout.LayoutParams(act.dp(56), act.dp(56)).apply { marginStart = act.dp(24); marginEnd = act.dp(24) },
+        )
+        botones.addView(boton(R.drawable.ic_siguiente, "Siguiente", false) { tc.skipToNext() }, LinearLayout.LayoutParams(act.dp(52), act.dp(52)))
+        caja.addView(botones)
+        return caja
     }
 
     private fun abrirNotificacion(sbn: StatusBarNotification) {
         val pi = sbn.notification.contentIntent
         if (pi != null) {
-            try {
-                // Desde Android 14 hay que decir que la app (que está delante) deja abrir la pantalla.
-                val opciones: Bundle? = if (Build.VERSION.SDK_INT >= 34) {
-                    ActivityOptions.makeBasic()
-                        .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
-                        .toBundle()
-                } else {
-                    null
-                }
-                pi.send(act, 0, null, null, null, null, opciones)
-            } catch (_: Exception) {
-            }
+            lanzar(pi, null, cerrar = false)
         } else {
             act.packageManager.getLaunchIntentForPackage(sbn.packageName)?.let { abrir(it) }
         }
