@@ -117,7 +117,12 @@ Las fijas de sistema que no se pueden quitar (el usuario tenía dos de Mi Connec
 **mantener pulsada** una tarjeta del panel de notificaciones de Catapult → «Ocultar las de este tipo» (su canal),
 «Ocultar todas las de la app» o «Ajustes de notificaciones» de la app. Se guarda en `Ajustes.NOTIF_OCULTAS`
 («paquete» o «paquete|canal»). Se vuelven a mostrar en Ajustes › «Notificaciones ocultas». Solo afecta al panel
-de Catapult (la notificación sigue existiendo).
+de Catapult (la notificación sigue existiendo). **Probado en el Redmi (build 85): funciona** (Mi Connect oculta).
+
+**Widget «Reloj · Previsión por horas»** (build 86): las temperaturas se salían por abajo; ahora las columnas
+reparten el alto y la fila de la lluvia solo sale si alguna hora la trae. **Probado por el usuario: funciona**
+(con el widget de Catapult). La Tesela suelta del Redmi está firmada con otra clave (del otro PC) y no deja
+instalar encima la build 8 con el arreglo: para eso habría que desinstalarla y perder sus widgets.
 
 ## La isla de HyperOS (2026-12-16)
 
