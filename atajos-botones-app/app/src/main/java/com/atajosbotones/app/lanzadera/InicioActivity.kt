@@ -409,9 +409,10 @@ class InicioActivity : Activity() {
         desCajon = Deslizable(cajon, desdeArriba = false, alto = alto) { p -> alMoverPanel(p) }
         desCajon.alCerrar = { cajon.alPrincipio() }
         desCentro = Deslizable(centro, desdeArriba = true, alto = alto) { p -> alMoverPanel(p) }
+        desNotif = Deslizable(notificaciones, desdeArriba = true, alto = alto) { p -> alMoverPanel(p) }
+        // Después de crear los tres: fijar() avisa a alMoverPanel, que mira los tres.
         desCajon.fijar(0f)
         desCentro.fijar(0f)
-        desNotif = Deslizable(notificaciones, desdeArriba = true, alto = alto) { p -> alMoverPanel(p) }
         desNotif.fijar(0f)
 
         raiz.setOnApplyWindowInsetsListener { _, ins ->
