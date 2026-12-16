@@ -238,6 +238,35 @@ actualizaciones* o nada). En Xiaomi, el acceso directo necesita que Catapult ten
 Sus ajustes (menú lateral › *Buscador*, o mantener pulsado su icono) permiten elegir qué se busca,
 el tema y el desenfoque, y dar los permisos de contactos y archivos.
 
+**Con Shizuku** (build 103; el usuario eligió estas ideas de una lista; código en `buscador/Indice.kt` y
+`buscador/Espacio.kt`, la orden pasa por `EnlacesBuscador.shell`, que rellena `lanzadera/Lanzadera.kt` con
+`Consola`):
+
+- **Todo el almacenamiento**: índice propio hecho con `find /storage/emulated/0/ -type f -printf` (unos 8 s
+  para ~36.000 archivos en el Redmi), guardado en `files/buscador_indice.tsv` y rehecho por detrás si tiene más
+  de 10 min. Ve también `Android/data`, `Android/obb` y lo que tiene `.nomedia`; deja fuera lo oculto (con
+  punto) y las cachés de las apps. Los archivos de `Android/data`/`obb` se abren copiándolos con Shizuku a la
+  carpeta externa de la app (FileProvider `abrir/`); el resto, directo (`external-path`). Sin Shizuku se sigue
+  usando MediaStore como antes.
+- **Filtros en el texto** (`Indice.filtro`): tipo (`pdf`, `fotos`, `videos`, `musica`, `documentos`, `apk`,
+  `zip`, `.ext`), fecha (`hoy`, `ayer`, `esta semana`, `la semana pasada`, `este mes`, `el mes pasado`,
+  `este año`, `diciembre [2025]`, `año 2024`), tamaño (`> 100 mb`, `menos de 1 gb`, `grandes`) y carpeta
+  (`descargas`, `capturas`, `camara`, `whatsapp`, `telegram`, `carpeta:ruta`). Debajo de «Archivos · N» salen
+  los filtros entendidos; «Ver más» enseña 50.
+- **«espacio»** (también «almacenamiento», «limpiar», «cache»…): libre/total, **borrar la caché de todas las
+  apps** (`pm trim-caches`, con confirmación; solo caché), archivos y carpetas que más ocupan (tocar una
+  carpeta busca dentro, por tamaño) y apps que más ocupan (`dumpsys diskstats`, que el sistema mide una vez al
+  día).
+- **Mantener pulsada una app**: además de lo de antes, *Información* (versión, fechas, de dónde se instaló,
+  tamaños), *Extraer el APK* (a `Download/Catapult/`; si va en partes, una carpeta con todas), *Forzar
+  detención* y *Congelar* (`pm disable-user`; se descongela buscando «congeladas»).
+- **Mantener pulsado un archivo**: abrir, compartir, copiar la ruta y borrar (con confirmación, sin papelera).
+
+**Probado por ADB en el Redmi (build 103)**: «pdf» encuentra los 269 PDF (también los de los datos de Telegram),
+«espacio» (libre, caché ≈ 7,7 GB, archivos, carpetas y apps que más ocupan), «videos grandes» (filtros bien
+entendidos; no había ninguno) e «Información» y «Extraer el APK» de una app (dos partes, en una carpeta). Sin
+probar: borrar la caché, congelar/descongelar, forzar la detención, abrir y borrar archivos de `Android/data`.
+
 **HyperOS 4**: el sistema se queda el deslizamiento hacia abajo en el inicio para bajar las notificaciones
 o el centro de control. La franja ahora (1) se vuelve a evaluar al acabar las animaciones y no da por tapado
 el inicio por ventanas del sistema transparentes si el inicio sigue con el foco, y (2) si el sistema le roba

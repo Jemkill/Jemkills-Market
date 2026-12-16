@@ -1114,7 +1114,7 @@ class SearchActivity : Activity() {
             val tc = tarjeta()
             d.carpetas.forEachIndexed { i, (rel, bytes) ->
                 if (i > 0) tc.addView(separador(16))
-                val nombre = if (rel.startsWith("Android/")) lugar("$rel/x") else rel
+                val nombre = lugar("$rel/x")
                 tc.addView(filaSimple("$nombre · ${Indice.tamano(bytes)}", Glifo(Glifo.Forma.CHEVRON, paleta.secundario)) {
                     entrada.setText("carpeta:" + rel.lowercase(java.util.Locale.ROOT).replace(' ', '_'))
                     entrada.setSelection(entrada.text.length)
@@ -1181,6 +1181,7 @@ class SearchActivity : Activity() {
     }
 
     private fun informacionApp(paquete: String, etiqueta: String) {
+        esconderTeclado()
         enSegundoPlano({
             val pm = packageManager
             val info = pm.getPackageInfo(paquete, 0)

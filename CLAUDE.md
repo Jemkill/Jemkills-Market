@@ -69,7 +69,9 @@ detalle; esto es el resumen.
 - **Buscador** (`buscador/`): estilo Spotlight, sin sugerencias al abrir; en el mejor resultado de una app,
   «Abrir» y «Abrir en Ajustes»; pulsación larga → «Añadir a la pantalla de inicio» / «Desinstalar».
   `buscador/` no importa nada de fuera de su carpeta; lo que necesita de la pantalla de inicio pasa por
-  `buscador/Enlaces.kt` (`EnlacesBuscador`, lo rellena `lanzadera/Lanzadera.kt`).
+  `buscador/Enlaces.kt` (`EnlacesBuscador`, lo rellena `lanzadera/Lanzadera.kt`). **Con Shizuku (build 103)**:
+  busca en todo el almacenamiento (también `Android/data`), filtros en el texto («pdf ayer», «> 100 mb»),
+  «espacio» (borrar cachés, lo que más ocupa) y más acciones de las apps (extraer APK, congelar…). Ver README.
 - **Pantalla de inicio** (`lanzadera/`, antes la app aparte *Lanzadera*; unida a Catapult el 2026-12-16 para
   tener una sola app): launcher al estilo Pixel/HyperOS con cajón, centro de control, carpetas, widgets,
   Shizuku, copia de la pantalla de HyperOS, **varias páginas** y **modo edición al pellizcar** (apps, widgets,

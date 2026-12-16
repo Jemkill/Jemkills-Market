@@ -75,6 +75,10 @@ object Espacio {
             .map { it.removePrefix("package:").trim() }
             .mapNotNull { p ->
                 try {
+                    // Solo las que tienen icono en la lista de apps (no los paquetes del sistema que vienen apagados).
+                    val lanzable = android.content.Intent(android.content.Intent.ACTION_MAIN)
+                        .addCategory(android.content.Intent.CATEGORY_LAUNCHER).setPackage(p)
+                    if (pm.queryIntentActivities(lanzable, PackageManager.MATCH_DISABLED_COMPONENTS).isEmpty()) return@mapNotNull null
                     val info = pm.getApplicationInfo(p, PackageManager.MATCH_DISABLED_COMPONENTS)
                     p to info.loadLabel(pm).toString()
                 } catch (_: Exception) {
