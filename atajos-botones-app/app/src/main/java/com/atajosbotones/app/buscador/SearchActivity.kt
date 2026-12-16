@@ -84,7 +84,14 @@ class SearchActivity : Activity() {
             "espacio", "almacenamiento", "limpiar", "liberar", "liberar espacio", "memoria", "ocupa", "que ocupa",
             "cache", "caches", "borrar cache",
         )
-        private val PALABRAS_CONGELADAS = setOf("congeladas", "congelada", "apps congeladas", "desactivadas", "descongelar")
+        private val PALABRAS_CONGELADAS = setOf(
+            "congeladas", "congelada", "apps congeladas", "desactivadas", "descongelar", "congelar", "autocongelar",
+            "autocongelacion", "autocongeladas",
+        )
+        private val PALABRAS_BATERIA = setOf(
+            "bateria", "baterias", "gasta bateria", "que gasta", "que gasta la bateria", "consumo", "consumo de bateria",
+            "gasto de bateria", "pila",
+        )
     }
 
     class DatosEspacio(
@@ -120,6 +127,10 @@ class SearchActivity : Activity() {
     private var masArchivos = false
     private var espacio: DatosEspacio? = null
     private var congeladas: List<Pair<String, String>>? = null
+    private var bateria: Bateria.Informe? = null
+    /** Comandos de la app (funciones, rutinas y atajos): se cargan al abrir el Buscador. */
+    @Volatile
+    private var todosComandos: List<Pair<EnlacesBuscador.Comando, String>> = emptyList()
     private val etiquetas = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     private val texto get() = entrada.text.toString().trim()
@@ -159,6 +170,7 @@ class SearchActivity : Activity() {
             recargarApps = false
             Catalogo.cargar(this) { principal.post { if (!isFinishing) refrescar() } }
         }
+        cargarComandos()
         // Índice de todo el almacenamiento (con Shizuku): se carga y, si está viejo, se rehace por detrás.
         if (Prefs.b(this, Prefs.BUSCAR_DOCUMENTOS)) {
             Indice.actualizar(this) { principal.post { if (!isFinishing && texto.isNotEmpty()) refrescar() } }
@@ -397,6 +409,8 @@ class SearchActivity : Activity() {
         val q = normalizar(t)
         val quiereEspacio = q in PALABRAS_ESPACIO || q.startsWith("espacio ")
         val quiereCongeladas = q in PALABRAS_CONGELADAS
+        val quiereBateria = q in PALABRAS_BATERIA
+        if (!quiereBateria) bateria = null
         espacio = if (quiereEspacio && System.currentTimeMillis() - espacioCuando < 60_000L) espacioGuardado else null
         if (!quiereCongeladas) congeladas = null
         pintar()
@@ -404,7 +418,7 @@ class SearchActivity : Activity() {
         val quiereContactos = Prefs.b(this, Prefs.BUSCAR_CONTACTOS) && Motor.permisoContactos(this)
         val conIndice = Indice.disponible()
         val quiereDocs = Prefs.b(this, Prefs.BUSCAR_DOCUMENTOS) && (conIndice || Motor.permisoArchivos(this))
-        if (!quiereContactos && !quiereDocs && !quiereEspacio && !quiereCongeladas) return
+        if (!quiereContactos && !quiereDocs && !quiereEspacio && !quiereCongeladas && !quiereBateria) return
         if (hilo.isShutdown) return
         val cuantos = if (masArchivos) 50 else 6
         hilo.execute {
@@ -413,6 +427,10 @@ class SearchActivity : Activity() {
                 espacioGuardado = e
                 espacioCuando = System.currentTimeMillis()
                 principal.post { if (gen == generacion) { espacio = e; pintar() } }
+            }
+            if (quiereBateria && bateria == null) {
+                val b = Bateria.informe(this)
+                principal.post { if (gen == generacion) { bateria = b; pintar() } }
             }
             if (quiereCongeladas) {
                 val l = Espacio.congeladas(this)
@@ -454,6 +472,7 @@ class SearchActivity : Activity() {
 
         espacio?.let { pintarEspacio(it) }
         congeladas?.let { pintarCongeladas(it) }
+        bateria?.let { pintarBateria(it) }
 
         // Calculadora
         if (Prefs.b(this, Prefs.CALCULADORA)) {
@@ -492,6 +511,26 @@ class SearchActivity : Activity() {
                 tarjeta.addView(filaSimple("Abrir en Ajustes", Glifo(Glifo.Forma.CHEVRON, paleta.secundario)) { infoApp(cn.packageName) })
             }
             lista.addView(tarjeta)
+        }
+
+        val comandos = buscarComandos(q)
+        if (comandos.isNotEmpty()) {
+            cabecera("Comandos")
+            val t = tarjeta()
+            comandos.forEachIndexed { i, cmd ->
+                if (i > 0) t.addView(separador())
+                val v = fila(Resultado(Tipo.AVISO, cmd.titulo, cmd.subtitulo, icono = iconoComando(cmd.icono)), grande = false)
+                v.setOnClickListener {
+                    try {
+                        cmd.ejecutar()
+                    } catch (_: Exception) {
+                        aviso("No se ha podido ejecutar")
+                    }
+                    finish()
+                }
+                t.addView(v)
+            }
+            lista.addView(t)
         }
 
         val restoApps = apps.filter { mejor?.clave != it.clave }.take(8)
@@ -802,6 +841,11 @@ class SearchActivity : Activity() {
             u.edit().putInt(r.clave, u.getInt(r.clave, 0) + 1).apply()
         }
         val intent = r.intent ?: return
+        val paquete = r.app?.packageName
+        if (paquete != null && Autocongelar.congelada(this, paquete)) {
+            Autocongelar.antesDeAbrir(this, paquete) { if (!isFinishing) lanzar(intent, null) }
+            return
+        }
         if (!lanzar(intent, origen)) {
             val alt = Motor.alternativaWeb(r, texto)
             if (alt == null || !lanzar(alt, null)) Toast.makeText(this, "No se puede abrir", Toast.LENGTH_SHORT).show()
@@ -841,6 +885,16 @@ class SearchActivity : Activity() {
             opciones += Triple("Extraer el APK", paleta.texto) {
                 enSegundoPlano({ Espacio.extraerApk(this, p) }) { destino ->
                     aviso(if (destino != null) "Guardado en $destino" else "No se ha podido extraer")
+                }
+            }
+            val enLista = Autocongelar.contiene(this, p)
+            if (p != packageName) {
+                opciones += Triple(if (enLista) "Quitar de la autocongelación" else "Autocongelar al apagar la pantalla", paleta.texto) {
+                    val ahora = Autocongelar.alternar(this, p)
+                    aviso(
+                        if (ahora) "$etiqueta se congelará un minuto después de apagar la pantalla. Ábrela desde Catapult o el Buscador y se descongela sola."
+                        else "$etiqueta ya no se congela",
+                    )
                 }
             }
             opciones += Triple("Forzar detención", paleta.texto) {
@@ -1150,6 +1204,7 @@ class SearchActivity : Activity() {
     }
 
     private fun pintarCongeladas(l: List<Pair<String, String>>) {
+        pintarAutocongelacion()
         cabecera("Apps congeladas")
         if (l.isEmpty()) {
             lista.addView(tarjeta().apply {
@@ -1178,6 +1233,149 @@ class SearchActivity : Activity() {
             t.addView(v)
         }
         lista.addView(t)
+    }
+
+    private fun pintarAutocongelacion() {
+        cabecera("Autocongelación")
+        nota("Se congelan un minuto después de apagar la pantalla y se descongelan al abrirlas desde Catapult o el Buscador. Para añadir una, mantenla pulsada en el Buscador.")
+        val lista0 = Autocongelar.lista(this).map { it to etiquetaApp(it) }.sortedBy { normalizar(it.second) }
+        val t = tarjeta()
+        if (lista0.isEmpty()) {
+            t.addView(filaAviso("Ninguna app", if (EnlacesBuscador.conShizuku()) "Mantén pulsada una app › Autocongelar" else "Hace falta Shizuku") {})
+        }
+        lista0.forEachIndexed { i, (paquete, nombre) ->
+            if (i > 0) t.addView(separador())
+            val icono = try {
+                packageManager.getApplicationIcon(paquete)
+            } catch (_: Exception) {
+                null
+            }
+            val estado = if (Autocongelar.congelada(this, paquete)) "Congelada ahora" else "Despierta"
+            val v = fila(Resultado(Tipo.AVISO, nombre, "$estado · toca para quitarla", icono = icono), grande = false)
+            v.setOnClickListener {
+                Autocongelar.alternar(this, paquete)
+                aviso("$nombre ya no se congela")
+                refrescar()
+            }
+            t.addView(v)
+        }
+        if (lista0.isNotEmpty() && EnlacesBuscador.conShizuku()) {
+            t.addView(separador(16))
+            t.addView(filaSimple("Congelarlas todas ahora", Glifo(Glifo.Forma.CHEVRON, paleta.secundario)) {
+                enSegundoPlano({ Autocongelar.congelarTodas(this) }) { aviso("Congeladas"); refrescar() }
+            })
+            t.addView(separador(16))
+            t.addView(filaSimple("Descongelarlas todas ahora", Glifo(Glifo.Forma.CHEVRON, paleta.secundario)) {
+                Autocongelar.descongelarTodas(this) { if (!isFinishing) { aviso("Descongeladas"); refrescar() } }
+            })
+        }
+        lista.addView(t)
+    }
+
+    private fun pintarBateria(b: Bateria.Informe) {
+        cabecera("Batería")
+        val t = tarjeta()
+        val linea2 = listOfNotNull(
+            b.salud?.let { "salud $it %" },
+            b.ciclos?.let { "$it ciclos" },
+            b.capacidad?.let { "$it mAh" },
+        ).joinToString(" · ")
+        t.addView(fila(
+            Resultado(
+                Tipo.AVISO,
+                (if (b.nivel >= 0) "${b.nivel} %" else "Batería") + if (b.cargando) " · cargando" else "",
+                linea2.ifEmpty { null },
+                icono = IconoDocumento("%"),
+            ),
+            grande = false,
+        ))
+        lista.addView(t)
+        if (!b.conShizuku) {
+            nota("Con Shizuku, qué apps gastan más y cuántas veces despiertan el móvil.")
+            return
+        }
+        if (b.apps.isEmpty()) {
+            nota("El sistema no ha dado el gasto por app (puede pasar justo después de cargar del todo).")
+            return
+        }
+        cabecera("Lo que más gasta")
+        nota("Desde la última carga completa" + (b.gastado?.let { " · ${"%.0f".format(it)} mAh en total" } ?: "") + ". Toca una app para frenarla.")
+        val ta = tarjeta()
+        b.apps.take(12).forEachIndexed { i, a ->
+            if (i > 0) ta.addView(separador())
+            val icono = try {
+                packageManager.getApplicationIcon(a.paquete)
+            } catch (_: Exception) {
+                null
+            }
+            val partes = ArrayList<String>()
+            if (a.mah >= 0.5) {
+                val pct = b.gastado?.takeIf { it > 0 }?.let { " (${"%.0f".format(a.mah * 100 / it)} %)" } ?: ""
+                partes += "${"%.0f".format(a.mah)} mAh$pct"
+            }
+            if (a.despertares > 0) partes += "despertó el móvil ${a.despertares} ${if (a.despertares == 1) "vez" else "veces"}"
+            if (Autocongelar.contiene(this, a.paquete)) partes += "autocongelada"
+            val nombre = etiquetaApp(a.paquete)
+            val v = fila(Resultado(Tipo.AVISO, nombre, partes.joinToString(" · "), icono = icono), grande = false)
+            v.setOnClickListener {
+                val p = a.paquete
+                val enLista = Autocongelar.contiene(this, p)
+                menu(it, listOf(
+                    Triple("Forzar detención", paleta.texto) {
+                        enSegundoPlano({ Espacio.forzarDetencion(p) }) { hecho -> aviso(if (hecho) "$nombre, detenida" else "No se ha podido detener") }
+                    },
+                    Triple(if (enLista) "Quitar de la autocongelación" else "Autocongelar al apagar la pantalla", paleta.texto) {
+                        val ahora = Autocongelar.alternar(this, p)
+                        aviso(if (ahora) "$nombre se congelará al apagar la pantalla" else "$nombre ya no se congela")
+                        pintar()
+                    },
+                    Triple("Abrir en Ajustes", paleta.texto) { infoApp(p) },
+                ))
+            }
+            ta.addView(v)
+        }
+        lista.addView(ta)
+        nota("Lo mide el sistema; las apps del sistema no salen.")
+    }
+
+    // ---------------------------------------------------------------- comandos
+
+    private fun cargarComandos() {
+        val fuente = EnlacesBuscador.comandos ?: return
+        if (hilo.isShutdown) return
+        hilo.execute {
+            val l = try {
+                fuente(this).map { it to normalizar(it.titulo) }
+            } catch (_: Throwable) {
+                emptyList()
+            }
+            todosComandos = l
+            principal.post { if (!isFinishing && texto.isNotEmpty()) pintar() }
+        }
+    }
+
+    private fun buscarComandos(q: String): List<EnlacesBuscador.Comando> {
+        if (q.length < 2) return emptyList()
+        return todosComandos
+            .map { (c, norm) -> c to maxOf(puntuar(norm, q), if (c.claves.split(' ').any { it.startsWith(q) || q == it }) 2 else 0) }
+            .filter { it.second >= 2 }
+            .sortedByDescending { it.second }
+            .take(4)
+            .map { it.first }
+    }
+
+    /** El icono del comando, blanco sobre un cuadrado de color, como los de los ajustes. */
+    private fun iconoComando(d: Drawable?): Drawable {
+        if (d == null) return IconoCuadrado(paleta.acento, Glifo.Forma.CHECK)
+        val fondo = android.graphics.drawable.GradientDrawable().apply {
+            setColor(0xFFF57C00.toInt())
+            cornerRadius = dp(9f).toFloat()
+        }
+        d.setTint(Color.WHITE)
+        return android.graphics.drawable.LayerDrawable(arrayOf(fondo, d)).apply {
+            val m = dp(8)
+            setLayerInset(1, m, m, m, m)
+        }
     }
 
     private fun informacionApp(paquete: String, etiqueta: String) {

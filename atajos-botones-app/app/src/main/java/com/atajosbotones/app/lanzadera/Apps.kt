@@ -147,6 +147,15 @@ object Apps {
     }
 
     fun abrir(c: Context, cn: ComponentName, v: View?) {
+        // Autocongelada: primero se descongela (con Shizuku) y luego se abre.
+        if (com.atajosbotones.app.buscador.Autocongelar.congelada(c, cn.packageName)) {
+            com.atajosbotones.app.buscador.Autocongelar.antesDeAbrir(c, cn.packageName) { abrirYa(c, cn, null) }
+            return
+        }
+        abrirYa(c, cn, v)
+    }
+
+    private fun abrirYa(c: Context, cn: ComponentName, v: View?) {
         val usos = Motor.usos(c)
         val clave = "app:" + cn.flattenToString()
         usos.edit().putInt(clave, usos.getInt(clave, 0) + 1).apply()

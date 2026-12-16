@@ -262,6 +262,28 @@ el tema y el desenfoque, y dar los permisos de contactos y archivos.
   detención* y *Congelar* (`pm disable-user`; se descongela buscando «congeladas»).
 - **Mantener pulsado un archivo**: abrir, compartir, copiar la ruta y borrar (con confirmación, sin papelera).
 
+**Build 105** (el usuario eligió estas tres de una lista de ideas «para móviles de pocos recursos»):
+
+- **Autocongelación** (`buscador/Autocongelar.kt`, como Ice Box/Hail): las apps de la lista se **suspenden**
+  (`am force-stop` + `pm suspend --user 0`, con Shizuku) un minuto después de apagar la pantalla, y se
+  descongelan (`pm unsuspend`) al abrirlas desde la pantalla de inicio (`lanzadera/Apps.abrir`) o el Buscador.
+  Suspender, y no desactivar, para que sigan en el cajón y en el inicio. Sin servicio: un receptor de
+  `SCREEN_OFF`/`SCREEN_ON` registrado en `AtajosApp`. Se añade manteniendo pulsada una app en el Buscador
+  (*Autocongelar al apagar la pantalla*); buscar «autocongelar» o «congeladas» enseña la lista con «Congelarlas /
+  Descongelarlas todas ahora». Ojo: si se abre una app autocongelada desde otro sitio (una notificación, la
+  multitarea, un enlace), el sistema dice que está pausada; hay que abrirla desde Catapult. Mientras está
+  congelada no llegan sus notificaciones (por eso no conviene para mensajería).
+- **«batería»** (`buscador/Bateria.kt`): nivel, ciclos y salud si el móvil los da (`EXTRA_CYCLE_COUNT` de Android
+  14, o `/sys/class/power_supply/battery/` con Shizuku), y lo que gasta cada app desde la última carga
+  (`dumpsys batterystats`, sección «Estimated power use», `UID u0aNNN: mAh`) con las veces que despertó el móvil
+  (`dumpsys alarm`, «Top Alarms»). Tocar una app: forzar detención, autocongelar o sus ajustes. **Los formatos de
+  los dumpsys no están comprobados en el Redmi** (el móvil no estaba conectado al hacerlo): si sale vacío, mirar
+  la salida real y ajustar las expresiones regulares.
+- **Comandos** (`logica/ComandosBuscador.kt`, por `EnlacesBuscador.comandos`): escribir «linterna», «wifi»,
+  «avión», «no molestar», «silencio», «girar»… (las funciones de los botones de la pantalla de bloqueo,
+  `profundidad/Botones.funciones`) o el nombre de una rutina o un atajo, y tocarlo en «Comandos» lo ejecuta con
+  el motor de las rutinas.
+
 **Probado por ADB en el Redmi (build 103)**: «pdf» encuentra los 269 PDF (también los de los datos de Telegram),
 «espacio» (libre, caché ≈ 7,7 GB, archivos, carpetas y apps que más ocupan), «videos grandes» (filtros bien
 entendidos; no había ninguno) e «Información» y «Extraer el APK» de una app (dos partes, en una carpeta). Sin

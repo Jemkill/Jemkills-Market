@@ -40,6 +40,22 @@ object EnlacesBuscador {
     /** Pone [s] entre comillas simples para la shell. */
     fun comillas(s: String) = "'" + s.replace("'", "'\\''") + "'"
 
+    /**
+     * Algo que se ejecuta desde el Buscador escribiendo su nombre: una función («linterna», «wifi»…), una rutina o
+     * un atajo. [claves] son otras palabras con las que se encuentra (sin tildes, en minúsculas).
+     */
+    class Comando(
+        val titulo: String,
+        val subtitulo: String,
+        val claves: String,
+        val icono: android.graphics.drawable.Drawable?,
+        val ejecutar: () -> Unit,
+    )
+
+    /** Los comandos que ofrece la app (lo rellena Catapult). Bloquea: se llama fuera del hilo principal. */
+    @Volatile
+    var comandos: ((Context) -> List<Comando>)? = null
+
     /** Nombre de la app que lleva el buscador (para los textos de ayuda). */
     fun nombreApp(c: Context): String = try {
         c.applicationInfo.loadLabel(c.packageManager).toString()

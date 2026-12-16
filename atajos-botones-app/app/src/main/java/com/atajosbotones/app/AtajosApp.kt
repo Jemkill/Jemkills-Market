@@ -54,6 +54,9 @@ class AtajosApp : Application() {
             Auriculares.iniciar(this)
             ModoDiablo.iniciar(this)
             Reposo.iniciar(this)
+            // Buscador: comandos (funciones, rutinas y atajos) y autocongelación al apagar la pantalla.
+            com.atajosbotones.app.logica.ComandosBuscador.conectar(this)
+            com.atajosbotones.app.buscador.Autocongelar.iniciar(this)
         }
         // La Barra de navegación propia se quitó (2026-12-11): fuera sus opciones guardadas.
         deleteSharedPreferences("barra")
