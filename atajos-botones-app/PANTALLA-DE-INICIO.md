@@ -110,6 +110,15 @@ El usuario los quería **dentro de cualquier app** («es fundamental»), no solo
   `mDisabled1=0x10000` dentro de Ajustes. (La build 74 se cerraba al abrir: `window.insetsController` antes de
   `setContentView`.)
 
+## Ocultar notificaciones en el panel (2026-12-16, build 85)
+
+Las fijas de sistema que no se pueden quitar (el usuario tenía dos de Mi Connect, `com.xiaomi.mi_connect_service`,
+«Continuity» y «Networking», servicios en primer plano que vuelven al momento aunque se pare el servicio):
+**mantener pulsada** una tarjeta del panel de notificaciones de Catapult → «Ocultar las de este tipo» (su canal),
+«Ocultar todas las de la app» o «Ajustes de notificaciones» de la app. Se guarda en `Ajustes.NOTIF_OCULTAS`
+(«paquete» o «paquete|canal»). Se vuelven a mostrar en Ajustes › «Notificaciones ocultas». Solo afecta al panel
+de Catapult (la notificación sigue existiendo).
+
 ## La isla de HyperOS (2026-12-16)
 
 El usuario quiere que la isla («Xiaomi HyperIsland») no salga con nada porque le lastra el móvil. **Sin root no

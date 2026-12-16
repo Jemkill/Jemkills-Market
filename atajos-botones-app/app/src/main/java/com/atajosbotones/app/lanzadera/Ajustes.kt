@@ -33,6 +33,8 @@ object Ajustes {
     const val PAGINAS = "paginas" // cuántas páginas tiene la pantalla de inicio
     const val DOCK = "dock"
     const val OCULTAS = "ocultas"
+    /** Notificaciones escondidas en el panel de Catapult: «paquete» (toda la app) o «paquete|canal». */
+    const val NOTIF_OCULTAS = "notif_ocultas"
     const val MOSAICOS = "mosaicos"
     const val CONFIGURADO = "configurado"
     const val VISTAZO = "vistazo" // «De un vistazo» (fecha) encima de la rejilla
@@ -99,6 +101,14 @@ object Ajustes {
         }
         e.apply()
         cambios++
+    }
+
+    fun notifOcultas(c: Context): Set<String> = sp(c).getStringSet(NOTIF_OCULTAS, emptySet()) ?: emptySet()
+
+    fun ocultarNotif(c: Context, clave: String, si: Boolean) {
+        val nuevo = notifOcultas(c).toMutableSet()
+        if (si) nuevo.add(clave) else nuevo.remove(clave)
+        sp(c).edit().putStringSet(NOTIF_OCULTAS, nuevo).apply()
     }
 
     fun ocultas(c: Context): Set<String> = sp(c).getStringSet(OCULTAS, emptySet()) ?: emptySet()

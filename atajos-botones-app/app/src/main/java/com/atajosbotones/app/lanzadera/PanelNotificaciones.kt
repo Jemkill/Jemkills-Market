@@ -172,7 +172,9 @@ class PanelNotificaciones(private val act: Activity, private val des: () -> Desl
         val todas = FiltroNotificacionesService.activas()
         // Fuera los resúmenes de grupo que tienen sus notificaciones sueltas, y las que no dicen nada.
         val conHijas = todas.filter { !esResumen(it) }.mapNotNull { it.groupKey }.toSet()
+        val escondidas = Ajustes.notifOcultas(act)
         val visibles = todas
+            .filter { it.packageName !in escondidas && "${it.packageName}|${it.notification.channelId}" !in escondidas }
             .filter { !(esResumen(it) && it.groupKey in conHijas) }
             .filter { titulo(it).isNotEmpty() || texto(it).isNotEmpty() }
             .sortedWith(compareBy<StatusBarNotification> { it.isOngoing }.thenByDescending { it.notification.`when`.takeIf { w -> w > 0 } ?: it.postTime })
@@ -208,6 +210,37 @@ class PanelNotificaciones(private val act: Activity, private val des: () -> Desl
         }
         holgura.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
         lista.addView(holgura)
+    }
+
+    /**
+     * Mantener pulsada una notificación: esconderla en este panel (toda la app o solo las de su tipo, su
+     * canal). Sirve para las fijas que no se pueden quitar, como las de Mi Connect. Se vuelven a mostrar en
+     * Ajustes de la pantalla de inicio › «Notificaciones ocultas».
+     */
+    private fun menuOcultar(sbn: StatusBarNotification) {
+        val app = nombreApp(sbn.packageName)
+        val canal = sbn.notification.channelId
+        val ejemplo = titulo(sbn).ifEmpty { texto(sbn) }.take(40)
+        val opciones = mutableListOf<Pair<String, () -> Unit>>()
+        if (canal != null) {
+            opciones += "Ocultar las de este tipo" + (if (ejemplo.isNotEmpty()) " («$ejemplo»)" else "") to {
+                Ajustes.ocultarNotif(act, "${sbn.packageName}|$canal", true)
+            }
+        }
+        opciones += "Ocultar todas las de $app" to { Ajustes.ocultarNotif(act, sbn.packageName, true) }
+        opciones += "Ajustes de notificaciones de $app" to {
+            abrir(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, sbn.packageName),
+            )
+        }
+        android.app.AlertDialog.Builder(act)
+            .setTitle(app)
+            .setItems(opciones.map { it.first }.toTypedArray()) { _, i ->
+                opciones[i].second()
+                refrescar()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun separada(abajo: Int = 8) =
@@ -281,6 +314,10 @@ class PanelNotificaciones(private val act: Activity, private val des: () -> Desl
             )
             isClickable = true
             setOnClickListener { abrirNotificacion(sbn) }
+            setOnLongClickListener {
+                menuOcultar(sbn)
+                true
+            }
         }
         fila.addView(ImageView(act).apply { setImageDrawable(icono(sbn.packageName)) }, LinearLayout.LayoutParams(act.dp(36), act.dp(36)).apply {
             marginEnd = act.dp(14)

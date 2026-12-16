@@ -57,6 +57,12 @@ class PreferenciasActivity : Pantalla() {
         elegir("Tamaño de los iconos", TAMANOS.map { "$it %" }, TAMANOS, Ajustes.ICONO_INICIO) { Iconos.revisarTamano(this) }
         interruptor("Nombres de las apps", "Debajo de los iconos de la pantalla de inicio", Ajustes.NOMBRES_INICIO)
         interruptor("Globos de notificaciones", "El número de notificaciones pendientes encima de cada icono", Ajustes.INSIGNIAS)
+        val escondidas = Ajustes.notifOcultas(this)
+        fila(
+            "Notificaciones ocultas",
+            if (escondidas.isEmpty()) "Ninguna. Para ocultar una, mantenla pulsada en el panel de notificaciones" else
+                "${escondidas.size} oculta(s) en el panel: toca para volver a mostrarlas",
+        ) { if (escondidas.isNotEmpty()) mostrarOcultas() }
         elegir("Iconos en el dock", numeros(3..7), (3..7).toList(), Ajustes.COLUMNAS_DOCK)
         elegir(
             "Al deslizar hacia abajo",
@@ -259,6 +265,28 @@ class PreferenciasActivity : Pantalla() {
             )
         }
         nota("Los widgets son de este móvil: al restaurar en otro, hay que volver a ponerlos.")
+    }
+
+    /** Lista de lo escondido en el panel de notificaciones; tocar una lo vuelve a mostrar. */
+    private fun mostrarOcultas() {
+        val claves = Ajustes.notifOcultas(this).sorted()
+        val nombres = claves.map { clave ->
+            val paquete = clave.substringBefore('|')
+            val app = try {
+                packageManager.getApplicationLabel(packageManager.getApplicationInfo(paquete, 0)).toString()
+            } catch (_: Exception) {
+                paquete
+            }
+            if ('|' in clave) "$app: las de tipo «${clave.substringAfter('|')}»" else "$app: todas"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Tocar para volver a mostrar")
+            .setItems(nombres.toTypedArray()) { _, i ->
+                Ajustes.ocultarNotif(this, claves[i], false)
+                pintar()
+            }
+            .setNegativeButton("Cerrar", null)
+            .show()
     }
 
     private fun abrirArchivo(i: Intent, codigo: Int) {
