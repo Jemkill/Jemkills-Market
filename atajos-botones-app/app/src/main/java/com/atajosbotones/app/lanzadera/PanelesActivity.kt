@@ -115,6 +115,8 @@ class PanelesActivity : Activity() {
 
     private fun barras(oscuros: Boolean?) {
         if (Build.VERSION.SDK_INT < 30) return
+        // Antes de setContentView no hay ventana montada (fijar() avisa ya en onCreate).
+        if (window.peekDecorView() == null) return
         val c = window.insetsController ?: return
         val f = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         c.setSystemBarsAppearance(if (oscuros == true) f else 0, f)
