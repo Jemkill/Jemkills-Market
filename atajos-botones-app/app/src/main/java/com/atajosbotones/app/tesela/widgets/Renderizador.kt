@@ -297,6 +297,8 @@ object Renderizador {
                     Locale.getDefault(),
                 )
                 val zonaHoraria = ZoneId.systemDefault()
+                // Si ninguna hora trae lluvia apreciable, sin esa fila: más sitio para lo demás.
+                val conLluvia = horas.any { (it.probLluvia ?: 0) >= 10 }
                 horas.forEach { h ->
                     val columna = RemoteViews(paquete, R.layout.tesela_hora_columna)
                     columna.setTextViewText(
@@ -312,6 +314,7 @@ object Renderizador {
                     val lluvia = h.probLluvia?.takeIf { it >= 10 }
                     columna.setTextViewText(R.id.columna_lluvia, lluvia?.let { "$it %" } ?: " ")
                     columna.setTextColor(R.id.columna_lluvia, paleta.acento)
+                    if (!conLluvia) columna.setViewVisibility(R.id.columna_lluvia, View.GONE)
                     rv.addView(R.id.horas_lista, columna)
                 }
             }
