@@ -102,7 +102,7 @@ class VistaProfundidad(c: Context) : View(c) {
             fecha.color = estilo.color
             fecha.setShadowLayer(width * 0.01f, 0f, 0f, 0x55000000)
             val texto = dia.format(ahora).replaceFirstChar { it.titlecase(Locale.getDefault()) }
-            canvas.drawText(texto, width / 2f, base - alto - fecha.textSize * 0.9f, fecha)
+            canvas.drawText(texto, width / 2f, base - alto * 1.18f - fecha.textSize * 0.45f, fecha)
         }
     }
 

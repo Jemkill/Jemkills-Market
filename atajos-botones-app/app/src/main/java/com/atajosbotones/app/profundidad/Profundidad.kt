@@ -9,6 +9,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import com.atajosbotones.app.logica.Funciones
 import com.atajosbotones.app.reposo.Reposo
 import com.atajosbotones.app.servicio.ServicioAtajos
@@ -34,6 +35,7 @@ object Profundidad {
     private const val PREFS = "profundidad"
     private const val ACTIVO = "activo"
     private const val LADO_MAX = 2000
+    private const val TAG = "Profundidad"
 
     data class Estilo(
         /** Encuadre de la foto: 0 = pegada a la izquierda/arriba, 0.5 = centrada, 1 = a la derecha/abajo. */
@@ -112,7 +114,9 @@ object Profundidad {
                         d.setTargetSize((info.size.width * k).toInt(), (info.size.height * k).toInt())
                     }
                     d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                }
+                    // Las fotos HDR (10 bits) salen en RGBA_F16, que el recortador no entiende: siempre sRGB.
+                    d.setTargetColorSpace(android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB))
+                }.let { if (it.config == Bitmap.Config.ARGB_8888) it else it.copy(Bitmap.Config.ARGB_8888, false) }
             } catch (e: Exception) {
                 principal.post { listo("No he podido abrir la foto: ${e.message ?: e.javaClass.simpleName}") }
                 return@Thread
@@ -127,15 +131,28 @@ object Profundidad {
         }.start()
     }
 
+    /** Vuelve a recortar la foto que ya hay (por si la primera vez falló). */
+    fun recortarOtraVez(c: Context, avance: (String) -> Unit, listo: (String?) -> Unit) {
+        val app = c.applicationContext
+        Thread {
+            val bmp = BitmapFactory.decodeFile(fondo(app).path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 })
+            principal.post {
+                if (bmp == null) listo("No hay foto que recortar") else recortar(app, bmp, 0, avance, listo)
+            }
+        }.start()
+    }
+
     /** El recorte con ML Kit; si el modelo aún se está descargando, lo vuelve a intentar un rato. */
     private fun recortar(c: Context, bmp: Bitmap, intento: Int, avance: (String) -> Unit, listo: (String?) -> Unit) {
         val opciones = SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
         val cliente = SubjectSegmentation.getClient(opciones)
         avance(if (intento == 0) "Recortando…" else "Descargando el recortador de Google (solo la primera vez)…")
+        Log.i(TAG, "Recortando ${bmp.width}×${bmp.height} ${bmp.config}, intento $intento")
         cliente.process(InputImage.fromBitmap(bmp, 0))
             .addOnSuccessListener { r ->
                 cliente.close()
                 val fg = r.foregroundBitmap
+                Log.i(TAG, "Recorte: ${fg?.let { "${it.width}×${it.height}" } ?: "sin sujeto"}, ${r.subjects.size} sujeto(s)")
                 if (fg == null) {
                     sujeto(c).delete()
                     listo("No he encontrado ninguna persona, animal u objeto que recortar. La foto se queda sin efecto profundidad.")
@@ -146,6 +163,7 @@ object Profundidad {
                         FileOutputStream(sujeto(c)).use { fg.compress(Bitmap.CompressFormat.PNG, 100, it) }
                         null
                     } catch (e: Exception) {
+                        Log.w(TAG, "Guardar el recorte", e)
                         "No he podido guardar el recorte: ${e.message}"
                     }
                     principal.post { listo(error) }
@@ -153,6 +171,7 @@ object Profundidad {
             }
             .addOnFailureListener { e ->
                 cliente.close()
+                Log.w(TAG, "Recorte fallido (intento $intento): ${e.message}")
                 if (intento < 24) {
                     // Lo normal la primera vez: «Waiting for the subject segmentation module to be downloaded».
                     principal.postDelayed({ recortar(c, bmp, intento + 1, avance, listo) }, 5000)

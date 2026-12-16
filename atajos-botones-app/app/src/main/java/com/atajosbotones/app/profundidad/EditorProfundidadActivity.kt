@@ -110,6 +110,9 @@ class EditorProfundidadActivity : Pantalla() {
             R.drawable.ic_widgets,
         ) { elegirFoto() }
 
+        if (hayFoto && s == null) {
+            fila("Volver a recortar", "Por si la primera vez no salió (el recortador se estaba descargando)") { reintentar() }
+        }
         if (hayFoto) {
             val sw = Switch(this).apply {
                 isChecked = Profundidad.encendida(this@EditorProfundidadActivity)
@@ -250,6 +253,18 @@ class EditorProfundidadActivity : Pantalla() {
             if (error != null) {
                 AlertDialog.Builder(this).setMessage(error).setPositiveButton("Vale", null).show()
             }
+            pintar()
+        }
+    }
+
+    private fun reintentar() {
+        val dialogo = AlertDialog.Builder(this).setMessage("Recortando…").setCancelable(false).show()
+        espera = dialogo
+        Profundidad.recortarOtraVez(this, avance = { dialogo.setMessage(it) }) { error ->
+            if (isDestroyed) return@recortarOtraVez
+            dialogo.dismiss()
+            espera = null
+            if (error != null) AlertDialog.Builder(this).setMessage(error).setPositiveButton("Vale", null).show()
             pintar()
         }
     }

@@ -110,6 +110,28 @@ El usuario los quería **dentro de cualquier app** («es fundamental»), no solo
   `mDisabled1=0x10000` dentro de Ajustes. (La build 74 se cerraba al abrir: `window.insetsController` antes de
   `setContentView`.)
 
+## Pantalla de bloqueo con efecto profundidad (2026-12-16, build 91)
+
+Lo que pidió el usuario: el efecto profundidad de iOS (la persona o el animal de la foto por delante del reloj).
+En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerrada: Temas 3.4.1 no tiene
+«Importar» ni la pantalla interna `ApplyThemeForScreenshot`. Así que lo hace Catapult (`profundidad/`):
+
+- **Editor** (`EditorProfundidadActivity`, Ajustes de la pantalla de inicio › «Pantalla de bloqueo › Efecto
+  profundidad»): foto de la galería, encuadre arrastrando en la vista previa, tamaño y altura del reloj, letra,
+  color y fecha; «Probar»; poner la foto también de fondo de bloqueo de HyperOS (`WallpaperManager.FLAG_LOCK`)
+  para que no se note la de HyperOS el instante antes.
+- **Recorte**: ML Kit *Subject Segmentation* (`play-services-mlkit-subject-segmentation`, beta; el modelo lo
+  baja Play Services, `meta-data com.google.mlkit.vision.DEPENDENCIES = subject_segment`; si aún no está, se
+  reintenta cada 5 s durante 2 min). Se guardan `files/profundidad/fondo.jpg` y `sujeto.png` (mismo tamaño, lado
+  máx. 2000 px) y el estilo en las SharedPreferences `profundidad`.
+- **Dibujo** (`VistaProfundidad`): foto con «centerCrop» y el encuadre, reloj `H:mm`, sujeto con la misma matriz y
+  la fecha encima de todo. El reloj va en proporción al ancho, así que la vista previa y la pantalla coinciden.
+- **Pantalla** (`BloqueoProfundidadActivity`, `showWhenLocked`, vertical, tarea propia): la abre el servicio de
+  accesibilidad **al apagarse la pantalla** (como Reposo, que es lo que deja abrirla en segundo plano), salvo en
+  llamada (`AudioManager.mode`) o con Reposo delante. Deslizar hacia arriba → `requestDismissKeyguard` (huella o
+  PIN de HyperOS); la huella directa la cierra con `USER_PRESENT`; si al encender no está bloqueado, se cierra.
+- No va en la build del POCO.
+
 ## Cómo llegar a Catapult siendo la pantalla de inicio (build 89)
 
 El cajón quitaba las actividades del propio paquete, así que con Catapult de pantalla de inicio no había forma de
