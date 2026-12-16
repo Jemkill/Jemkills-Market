@@ -102,9 +102,11 @@ detalle; esto es el resumen.
    en el Redmi). Interruptor «Apagar la isla de HyperOS» en Catapult (build 76). Detalles en PANTALLA-DE-INICIO.md.
 3. **Tesela con la hora en 24 h**: hecho (los `TextClock` con `format12Hour="H:mm"` y las horas del tiempo y la
    agenda en `H:mm`). Falta ver la release de Tesela instalada en el móvil.
-4. **Meter todo Tesela en la pantalla de inicio de Catapult como una opción más** (como se hizo con
-   Lanzadera): sus widgets como proveedores de Catapult y su configuración dentro. Sin empezar. Tesela son
-   ~2.700 líneas (Compose + WorkManager); chocan los recursos `fondo_widget.xml` e `ic_launcher_foreground.xml`.
+4. **Tesela dentro de la pantalla de inicio de Catapult**: hecho (build 79, paquete `tesela/`, recursos
+   `tesela_*`, script `atajos-botones-app/scripts/portar-tesela.py`). Falta que el usuario coloque uno.
+5. **Iconos de la pantalla de inicio desde la galería** (petición del usuario): hecho (build 79), sin probar.
+6. El usuario quiere **pasar el launcher a un compañero** con todo funcionando: ver la respuesta en el chat;
+   idea pendiente, que con Shizuku Catapult se dé sola la accesibilidad y el acceso a notificaciones.
 
 **Móvil nuevo POCO C95 Pro** (2026-12-09): el usuario copia el Redmi por cable en el asistente y luego
 quiere que **Claude, desde el otro PC, quite el bloatware él solo por ADB**. Todo en `poco-c95/`: seguir las

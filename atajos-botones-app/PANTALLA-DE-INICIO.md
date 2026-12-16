@@ -122,6 +122,29 @@ tienen la lista de apps. **Lo que sí**: Ajustes › «Apagar la isla de HyperOS
 `system notification_focus_protocol` a 0 (de serie, 3) y las apps no pueden mandar nada a la isla; `Guardian`
 lo repone si HyperOS lo cambia. Lo del sistema (música, carga, llamadas) sigue.
 
+## Tesela dentro de Catapult (2026-12-16, build 79)
+
+El usuario quería «todo Tesela en el propio launcher como una opción más». Tesela (`widgets-app/`, widgets de
+calendario y reloj con el tiempo) está copiada en `app/src/main/java/com/atajosbotones/app/tesela/` con
+`scripts/portar-tesela.py`: paquete `com.atajosbotones.app.tesela`, **todos sus recursos con el prefijo
+`tesela_`** (chocaban `fondo_widget` e `ic_launcher_foreground`), estilos `Tema.Tesela` y `TeselaTexto`,
+preferencias `tesela_paletas` y `tesela_tiempo`. `TeselaApp` se cambió por `tesela/Tesela.kt` (`Tesela.alcance`).
+Sus 13 widgets salen como widgets **de Catapult** (mantener pulsado un hueco › Widgets) y su configuración en
+Ajustes de la pantalla de inicio › «Widgets (Tesela)» (`tesela.ui.MainActivity`, sin icono propio). Nueva
+dependencia: WorkManager. Fuera de la build del POCO (`src/poco/AndroidManifest.xml` los quita; la fila de
+ajustes va con `Funciones.extras`). Los widgets de la app Tesela que ya estén colocados no pasan solos: hay
+que poner los de Catapult y luego se puede desinstalar Tesela. **Ojo**: si se cambia algo en `widgets-app/`,
+volver a pasar el script (borra y rehace `tesela/`; los componentes del manifiesto se pegan a mano).
+**Probado por ADB (build 79)**: los 13 proveedores registrados y sin cierres. **Sin probar**: colocar uno.
+
+## Iconos desde la galería (2026-12-16, build 79)
+
+«Cambiar icono» (mantener pulsada una app) tiene «Imagen de la galería…»: selector de fotos del sistema y luego
+un diálogo de encuadre como el de la sección Iconos de Catapult (vista previa que se arrastra, zoom de 1× a 4× y
+forma: redondeado, círculo, cuadrado o sin recortar; usa `iconos/Iconos.componer`). Se guarda como PNG en
+`files/iconos_inicio/` y en `Ajustes.ICONO + clave` queda `@galeria|archivo.png` (`IconoGaleria.kt`). La copia
+de seguridad no lleva esos PNG. **Sin probar en el móvil.**
+
 ## Qué hace
 
 - **Pantalla de inicio**: «De un vistazo» arriba (fecha, próxima alarma si suena en menos de 12 h y carga de
