@@ -57,16 +57,6 @@ class IconoVista(c: Context) : View(c) {
 
     /** Globo de notificaciones (ver [Insignias]). */
     var conGlobo = true
-    private val globo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF57C00.toInt() }
-    private val borde = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        color = Color.WHITE
-    }
-    private val cifra = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        color = Color.WHITE
-        typeface = android.graphics.Typeface.DEFAULT_BOLD
-    }
 
     fun colorTexto(color: Int, sombra: Boolean) {
         letra.color = color
@@ -96,20 +86,7 @@ class IconoVista(c: Context) : View(c) {
                 .also { cortada = it }
             canvas.drawText(t, 0, t.length, width / 2f, y + tamIcono + hueco - letra.fontMetrics.top, letra)
         }
-        val n = if (conGlobo && bitmap != null) Insignias.de(context, elemento) else 0
-        if (n > 0) {
-            val texto = if (n > 99) "99+" else n.toString()
-            val r = tamIcono * 0.2f
-            cifra.textSize = r * (if (texto.length > 2) 0.9f else 1.15f)
-            val ancho = maxOf(r * 2, cifra.measureText(texto) + r)
-            val cx = x + tamIcono - r * 0.55f
-            val cy = y + r * 0.55f
-            rect.set(cx - ancho / 2, cy - r, cx + ancho / 2, cy + r)
-            borde.strokeWidth = r * 0.22f
-            canvas.drawRoundRect(rect, r, r, globo)
-            canvas.drawRoundRect(rect, r, r, borde)
-            canvas.drawText(texto, cx, cy - (cifra.ascent() + cifra.descent()) / 2, cifra)
-        }
+        if (conGlobo && bitmap != null) Insignias.dibujar(canvas, Insignias.de(context, elemento), x, y, tamIcono.toFloat())
     }
 
     // Como en un Pixel: al pulsar el icono se encoge un poco.

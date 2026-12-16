@@ -153,7 +153,10 @@ class CarpetaVista(c: Context, val pieza: Pieza, private val enDock: Boolean) : 
         apps.take(9).forEachIndexed { i, e ->
             icono(canvas, e, x + pad + (i % 3) * (mini + gap), y + pad + (i / 3) * (mini + gap), mini)
         }
+        Insignias.dibujar(canvas, suma(apps), x, y, t)
     }
+
+    private fun suma(l: List<Elemento>) = l.sumOf { Insignias.de(context, it) }
 
     /** Cuántas apps se abren directamente desde fuera (el resto va en la última casilla). */
     private fun directas(): Int {
@@ -173,6 +176,7 @@ class CarpetaVista(c: Context, val pieza: Pieza, private val enDock: Boolean) : 
             val cx = panel.left + (i % pieza.w) * cw + cw / 2f
             val cy = panel.top + (i / pieza.w) * ch + ch / 2f
             icono(canvas, apps[i], cx - lado / 2f, cy - lado / 2f, lado)
+            Insignias.dibujar(canvas, Insignias.de(context, apps[i]), cx - lado / 2f, cy - lado / 2f, lado)
         }
         if (directas < apps.size) {
             // La última casilla: el resto de apps en pequeño (2 × 2), como en HyperOS.
@@ -184,6 +188,7 @@ class CarpetaVista(c: Context, val pieza: Pieza, private val enDock: Boolean) : 
             apps.drop(directas).take(4).forEachIndexed { k, e ->
                 icono(canvas, e, x + (k % 2) * (mini + gap), y + (k / 2) * (mini + gap), mini)
             }
+            Insignias.dibujar(canvas, suma(apps.drop(directas)), x, y, lado)
         }
     }
 

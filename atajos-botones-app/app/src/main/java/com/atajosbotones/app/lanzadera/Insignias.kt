@@ -2,6 +2,11 @@ package com.atajosbotones.app.lanzadera
 
 import android.app.Notification
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -77,8 +82,36 @@ object Insignias {
         return m
     }
 
+    private val globo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF57C00.toInt() }
+    private val borde = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.WHITE
+    }
+    private val cifra = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        color = Color.WHITE
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    private val caja = RectF()
+
+    /** Pinta el globo con [n] en la esquina de arriba a la derecha de un icono de [lado] en ([x], [y]). */
+    fun dibujar(canvas: Canvas, n: Int, x: Float, y: Float, lado: Float) {
+        if (n <= 0) return
+        val texto = if (n > 99) "99+" else n.toString()
+        val r = lado * 0.2f
+        cifra.textSize = r * (if (texto.length > 2) 0.9f else 1.15f)
+        val ancho = maxOf(r * 2, cifra.measureText(texto) + r)
+        val cx = x + lado - r * 0.55f
+        val cy = y + r * 0.55f
+        caja.set(cx - ancho / 2, cy - r, cx + ancho / 2, cy + r)
+        borde.strokeWidth = r * 0.22f
+        canvas.drawRoundRect(caja, r, r, globo)
+        canvas.drawRoundRect(caja, r, r, borde)
+        canvas.drawText(texto, cx, cy - (cifra.ascent() + cifra.descent()) / 2, cifra)
+    }
+
     private fun repintar(v: View) {
-        if (v is IconoVista) v.invalidate()
+        if (v is IconoVista || v is CarpetaVista) v.invalidate()
         if (v is ViewGroup) for (i in 0 until v.childCount) repintar(v.getChildAt(i))
     }
 }
