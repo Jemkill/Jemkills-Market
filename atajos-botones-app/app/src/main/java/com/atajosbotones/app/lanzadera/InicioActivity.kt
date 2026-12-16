@@ -151,6 +151,7 @@ class InicioActivity : Activity() {
         reanudada = true
         // Con Shizuku: el panel de HyperOS no baja mientras se ve la pantalla de inicio (en el cajón, sí).
         bloquearSiToca()
+        ponerFranjaSuperior()
         Guardian.revisarSiToca(this)
         if (cambiosVistos != Ajustes.cambios) reconstruir()
         try {
@@ -165,6 +166,7 @@ class InicioActivity : Activity() {
     override fun onPause() {
         super.onPause()
         reanudada = false
+        FranjaSuperior.quitar()
         Bloqueo.salir(this)
         menu?.cerrar()
         marco?.terminar()
@@ -198,7 +200,23 @@ class InicioActivity : Activity() {
         }
     }
 
+    /** Con el cajón abierto del todo, la franja de accesibilidad sobre la barra de estado (ver [FranjaSuperior]). */
+    private fun ponerFranjaSuperior() {
+        if (reanudada && desCajon.progreso >= 1f && desCentro.progreso <= 0f) FranjaSuperior.mostrar(this, margenArriba)
+        else FranjaSuperior.quitar()
+    }
+
+    /** La franja de arriba empieza a bajar el centro de control encima del cajón. */
+    fun abrirCentroDesdeArriba(): Boolean {
+        if (!desCajon.abierto || desCentro.abierto || carpeta != null) return false
+        menu?.cerrar()
+        centro.refrescar()
+        desCentro.empezar()
+        return true
+    }
+
     override fun onDestroy() {
+        FranjaSuperior.quitar()
         Apps.dejarDeEscuchar(oyenteApps)
         try {
             WallpaperManager.getInstance(this).removeOnColorsChangedListener(oyenteFondo)
@@ -412,6 +430,7 @@ class InicioActivity : Activity() {
 
     private fun alMoverPanel(p: Float) {
         bloquearSiToca()
+        ponerFranjaSuperior()
         val maximo = maxOf(desCajon.progreso, desCentro.progreso)
         // Con un panel abierto del todo, la pantalla de inicio ni se pinta.
         inicio.visibility = if (maximo >= 1f) View.INVISIBLE else View.VISIBLE
