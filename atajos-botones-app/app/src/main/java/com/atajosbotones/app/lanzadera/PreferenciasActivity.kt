@@ -32,6 +32,11 @@ class PreferenciasActivity : Pantalla() {
         val predeterminado = esPredeterminado()
         seccion(null)
         fila(
+            "Catapult",
+            "Atajos, rutinas, iconos, Shh, Escudo y el resto de sus ajustes (también está en el cajón de apps)",
+            R.drawable.ic_catapulta,
+        ) { startActivity(Intent(this, com.atajosbotones.app.ui.MainActivity::class.java)) }
+        fila(
             "Primeros pasos",
             "La guía para dejar Catapult lista en un móvil nuevo: Shizuku, permisos y copia",
             R.drawable.ic_info,

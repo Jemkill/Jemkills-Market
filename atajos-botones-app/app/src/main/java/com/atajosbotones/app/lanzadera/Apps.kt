@@ -82,8 +82,9 @@ object Apps {
             try {
                 val actividades = la(app).getActivityList(null, Process.myUserHandle())
                 val mapa = HashMap<ComponentName, LauncherActivityInfo>()
+                // También las de Catapult (su pantalla principal y el Buscador): si no, siendo la pantalla de
+                // inicio, no habría forma de llegar a Atajos, Shh, Escudo…
                 val nueva = actividades
-                    .filter { it.componentName.packageName != app.packageName }
                     .map {
                         mapa[it.componentName] = it
                         AppEntry(it.label.toString(), it.componentName)

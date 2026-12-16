@@ -110,6 +110,13 @@ El usuario los quería **dentro de cualquier app** («es fundamental»), no solo
   `mDisabled1=0x10000` dentro de Ajustes. (La build 74 se cerraba al abrir: `window.insetsController` antes de
   `setContentView`.)
 
+## Cómo llegar a Catapult siendo la pantalla de inicio (build 89)
+
+El cajón quitaba las actividades del propio paquete, así que con Catapult de pantalla de inicio no había forma de
+abrir su pantalla principal (Atajos, Rutinas, Shh, Escudo…) salvo el mosaico «Catapult» del centro de control.
+Ahora el cajón enseña **Catapult** y el **Buscador** como cualquier app, y Ajustes de la pantalla de inicio tiene
+arriba la fila «Catapult».
+
 ## Ocultar notificaciones en el panel (2026-12-16, build 85)
 
 Las fijas de sistema que no se pueden quitar (el usuario tenía dos de Mi Connect, `com.xiaomi.mi_connect_service`,
