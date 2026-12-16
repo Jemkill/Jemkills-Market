@@ -193,6 +193,15 @@ class PreferenciasActivity : Pantalla() {
             Ajustes.BLOQUEAR_PANEL,
         ) { si -> if (!si) Bloqueo.quitar(this, forzar = true) }
         interruptor(
+            "Apagar la isla de HyperOS",
+            "Las apps no pueden mandar nada a la isla (con Shizuku). Lo que pone el propio sistema (música, " +
+                "carga, llamadas) sigue saliendo: eso no se puede quitar sin root.",
+            Ajustes.SIN_ISLA,
+        ) { si ->
+            if (!Consola.listo(this)) Toast.makeText(this, "Hace falta Shizuku", Toast.LENGTH_SHORT).show()
+            Isla.aplicar(this, si)
+        }
+        interruptor(
             "Paneles de Catapult en todas las apps",
             "Deslizar hacia abajo desde el borde de arriba abre las notificaciones (izquierda) y el centro de " +
                 "control (derecha) de Catapult en cualquier app, en vertical. Necesita la accesibilidad de Catapult.",

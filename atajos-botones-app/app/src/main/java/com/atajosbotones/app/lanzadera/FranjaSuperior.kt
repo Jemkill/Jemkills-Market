@@ -49,6 +49,8 @@ object FranjaSuperior {
     private fun global(s: ServicioAtajos): Boolean {
         if (!Ajustes.b(s, Ajustes.PANELES_EN_APPS)) return false
         if (s.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) return false
+        // Con la pantalla apagada o el móvil bloqueado, fuera: en el bloqueo manda el panel de HyperOS.
+        if (s.getSystemService(android.os.PowerManager::class.java)?.isInteractive == false) return false
         if (s.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true) return false
         return esInicio(s)
     }

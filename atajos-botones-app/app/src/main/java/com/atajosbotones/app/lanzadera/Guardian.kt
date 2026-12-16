@@ -63,6 +63,7 @@ object Guardian {
             o.add("pm grant $p android.permission.WRITE_SECURE_SETTINGS")
         }
         if (!Settings.System.canWrite(c)) o.add("appops set $p WRITE_SETTINGS allow")
+        if (Ajustes.b(c, Ajustes.SIN_ISLA) && Isla.protocolo(c) != "0") o.add(Isla.APAGAR)
         if (c.getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted != true) {
             o.add("cmd notification allow_dnd $p")
         }
