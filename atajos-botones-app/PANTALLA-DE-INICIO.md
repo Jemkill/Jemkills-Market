@@ -145,6 +145,14 @@ forma: redondeado, círculo, cuadrado o sin recortar; usa `iconos/Iconos.compone
 `files/iconos_inicio/` y en `Ajustes.ICONO + clave` queda `@galeria|archivo.png` (`IconoGaleria.kt`). La copia
 de seguridad no lleva esos PNG. **Sin probar en el móvil.**
 
+## Pasar Catapult a otro móvil (2026-12-16)
+
+El usuario quiere dársela a un compañero. Guía paso a paso en `INSTALAR-EN-OTRO-MOVIL.md`. Para que sea casi
+automático, `Guardian` (con Shizuku) se da también la **accesibilidad** (añade el servicio a
+`secure enabled_accessibility_services`), el **acceso a las notificaciones** (`cmd notification
+allow_listener`, solo en la completa) y **mandar notificaciones** (`pm grant POST_NOTIFICATIONS`); salen en
+Ajustes › «Permisos». La pantalla de inicio se pasa con «Copia de seguridad».
+
 ## Qué hace
 
 - **Pantalla de inicio**: «De un vistazo» arriba (fecha, próxima alarma si suena en menos de 12 h y carga de

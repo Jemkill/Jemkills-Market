@@ -14,6 +14,9 @@ import android.os.Environment
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import com.atajosbotones.app.logica.Funciones
+import com.atajosbotones.app.servicio.ServicioAtajos
+import com.atajosbotones.app.shh.servicio.FiltroNotificacionesService
 
 /**
  * Vigilante de permisos, como el de Catapult: HyperOS a veces le quita a un launcher que no es el suyo
@@ -63,6 +66,20 @@ object Guardian {
             o.add("pm grant $p android.permission.WRITE_SECURE_SETTINGS")
         }
         if (!Settings.System.canWrite(c)) o.add("appops set $p WRITE_SETTINGS allow")
+        // Lo que antes había que hacer a mano en un móvil nuevo: la accesibilidad (botones, rutinas, la franja
+        // de los paneles), el acceso a las notificaciones (Shh, LED, el panel de notificaciones) y avisar.
+        if (!accesibilidadActiva(c)) {
+            val lista = (Settings.Secure.getString(c.contentResolver, ACCESIBILIDAD).orEmpty().split(':')
+                .filter { it.isNotBlank() } + servicioAccesibilidad(c)).distinct().joinToString(":")
+            o.add("settings put secure $ACCESIBILIDAD '$lista'")
+            o.add("settings put secure accessibility_enabled 1")
+        }
+        if (Funciones.extras && !lectorActivo(c)) o.add("cmd notification allow_listener ${lector(c)}")
+        if (Build.VERSION.SDK_INT >= 33 &&
+            c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            o.add("pm grant $p android.permission.POST_NOTIFICATIONS")
+        }
         if (Ajustes.b(c, Ajustes.SIN_ISLA) && Isla.protocolo(c) != "0") o.add(Isla.APAGAR)
         if (c.getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted != true) {
             o.add("cmd notification allow_dnd $p")
@@ -86,6 +103,21 @@ object Guardian {
 
     @Volatile
     private var widgetsConcedidos = false
+
+    private const val ACCESIBILIDAD = "enabled_accessibility_services"
+
+    private fun servicioAccesibilidad(c: Context) = c.packageName + "/" + ServicioAtajos::class.java.name
+
+    private fun lector(c: Context) = c.packageName + "/" + FiltroNotificacionesService::class.java.name
+
+    fun accesibilidadActiva(c: Context): Boolean =
+        Settings.Secure.getString(c.contentResolver, ACCESIBILIDAD).orEmpty().split(':').any {
+            it.equals(servicioAccesibilidad(c), ignoreCase = true) ||
+                it.equals(c.packageName + "/" + ServicioAtajos::class.java.name.removePrefix("com.atajosbotones.app"), ignoreCase = true)
+        }
+
+    fun lectorActivo(c: Context): Boolean =
+        androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
 
     /** Sin Shizuku: con WRITE_SECURE_SETTINGS se recupera el acceso a «No molestar» escribiendo su ajuste. */
     private fun sinShizuku(c: Context) {
@@ -146,6 +178,10 @@ object Guardian {
         "Sin restricciones de batería" to
             (c.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(c.packageName) == true),
         "Pantalla de inicio predeterminada" to esInicio(c),
+        "Accesibilidad de Catapult" to accesibilidadActiva(c),
+    ) + (if (Funciones.extras) listOf("Acceso a las notificaciones" to lectorActivo(c)) else emptyList()) + listOf(
+        "Mandar notificaciones" to (Build.VERSION.SDK_INT < 33 ||
+            c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED),
     )
 }
 
