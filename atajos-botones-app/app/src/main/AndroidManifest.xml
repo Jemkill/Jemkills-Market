@@ -415,6 +415,24 @@
         <!-- ============================ Escudo ============================ -->
 
         <activity
+            android:name=".profundidad.BloqueoProfundidadActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.atajosbotones.app.profundidad"
+            android:theme="@style/Theme.AtajosBotones.Reposo" />
+        <activity
+            android:name=".profundidad.EditorProfundidadActivity"
+            android:exported="false"
+            android:taskAffinity="com.atajosbotones.app.inicio"
+            android:theme="@style/Tema.Lanzadera" />
+        <!-- Que Play Services descargue el recortador del efecto profundidad al instalar. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="subject_segment" />
+        <activity
             android:name=".escudo.EscudoActivity"
             android:exported="false"
             android:label="@string/escudo_nombre"

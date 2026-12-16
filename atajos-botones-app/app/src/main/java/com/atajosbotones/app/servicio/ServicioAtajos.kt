@@ -185,6 +185,10 @@ class ServicioAtajos : AccessibilityService() {
             if (intent.action != Intent.ACTION_USER_PRESENT) {
                 pantallaEncendida = intent.action == Intent.ACTION_SCREEN_ON
                 actualizarMovimiento()
+                // La pantalla de bloqueo con efecto profundidad se pone al apagar, para estar ya al encender.
+                if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                    com.atajosbotones.app.profundidad.Profundidad.alApagarPantalla(this@ServicioAtajos)
+                }
             }
             // Con el móvil bloqueado no hay franja de los paneles; al desbloquearlo, vuelve.
             FranjaSuperior.actualizar()

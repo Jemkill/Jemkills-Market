@@ -174,7 +174,7 @@ object Reposo : SensorEventListener {
         descartado = true
     }
 
-    private fun mostrando() = actividad?.get()?.isFinishing == false
+    fun mostrando() = actividad?.get()?.isFinishing == false
 
     private fun cerrarPantalla() {
         val a = actividad?.get() ?: return

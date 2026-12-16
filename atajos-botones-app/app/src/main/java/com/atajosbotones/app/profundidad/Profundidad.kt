@@ -1,0 +1,187 @@
+package com.atajosbotones.app.profundidad
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.media.AudioManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import com.atajosbotones.app.logica.Funciones
+import com.atajosbotones.app.reposo.Reposo
+import com.atajosbotones.app.servicio.ServicioAtajos
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
+import java.io.File
+import java.io.FileOutputStream
+
+/**
+ * Pantalla de bloqueo con **efecto profundidad**, como en iOS: la foto de fondo, encima un reloj grande y
+ * encima de todo la persona, animal u objeto de la foto recortado, que tapa parte del reloj.
+ *
+ * HyperOS no deja cambiar su pantalla de bloqueo, así que es una pantalla de Catapult ([BloqueoProfundidadActivity])
+ * que se pone **encima** de la de verdad al apagarse la pantalla (así ya está al encenderla). Desbloquear sigue
+ * siendo cosa de HyperOS: deslizar hacia arriba pide la huella o el PIN, y la huella vale también directamente.
+ *
+ * El recorte lo hace el móvil, sin internet, con ML Kit (*Subject Segmentation* de Google Play Services; el
+ * modelo se descarga solo la primera vez). Se guardan `fondo.jpg` y `sujeto.png` (mismo tamaño) en
+ * `files/profundidad/`; el encuadre y el reloj, en las SharedPreferences `profundidad`.
+ */
+object Profundidad {
+    private const val PREFS = "profundidad"
+    private const val ACTIVO = "activo"
+    private const val LADO_MAX = 2000
+
+    data class Estilo(
+        /** Encuadre de la foto: 0 = pegada a la izquierda/arriba, 0.5 = centrada, 1 = a la derecha/abajo. */
+        val ox: Float = 0.5f,
+        val oy: Float = 0.5f,
+        /** Altura del centro del reloj, como fracción del alto de la pantalla. */
+        val altura: Float = 0.24f,
+        /** Tamaño de la letra del reloj, como fracción del ancho de la pantalla. */
+        val tamano: Float = 0.34f,
+        val color: Int = 0xFFFFFFFF.toInt(),
+        /** 0 fina, 1 ligera, 2 normal, 3 gruesa. */
+        val grosor: Int = 1,
+        val fecha: Boolean = true,
+    )
+
+    private fun sp(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun estilo(c: Context): Estilo {
+        val p = sp(c)
+        val d = Estilo()
+        return Estilo(
+            p.getFloat("ox", d.ox), p.getFloat("oy", d.oy), p.getFloat("altura", d.altura), p.getFloat("tamano", d.tamano),
+            p.getInt("color", d.color), p.getInt("grosor", d.grosor), p.getBoolean("fecha", d.fecha),
+        )
+    }
+
+    fun guardar(c: Context, e: Estilo) {
+        sp(c).edit()
+            .putFloat("ox", e.ox).putFloat("oy", e.oy).putFloat("altura", e.altura).putFloat("tamano", e.tamano)
+            .putInt("color", e.color).putInt("grosor", e.grosor).putBoolean("fecha", e.fecha)
+            .apply()
+    }
+
+    fun encendida(c: Context) = sp(c).getBoolean(ACTIVO, false)
+
+    fun encender(c: Context, si: Boolean) = sp(c).edit().putBoolean(ACTIVO, si).apply()
+
+    /** Si hay que ponerla al apagar la pantalla. */
+    fun activa(c: Context) = Funciones.extras && encendida(c) && fondo(c).exists()
+
+    private fun carpeta(c: Context) = File(c.filesDir, "profundidad").apply { mkdirs() }
+    fun fondo(c: Context) = File(carpeta(c), "fondo.jpg")
+    fun sujeto(c: Context) = File(carpeta(c), "sujeto.png")
+
+    // --- Las dos capas, en memoria mientras no cambien (se usan cada vez que se apaga la pantalla) ---
+
+    private var capas: Pair<Bitmap?, Bitmap?>? = null
+    private var firma = 0L
+
+    @Synchronized
+    fun capas(c: Context): Pair<Bitmap?, Bitmap?> {
+        val f = fondo(c)
+        val s = sujeto(c)
+        val nueva = f.lastModified() * 31 + s.lastModified()
+        val actuales = capas
+        if (actuales != null && nueva == firma) return actuales
+        val r = (if (f.exists()) BitmapFactory.decodeFile(f.path) else null) to (if (s.exists()) BitmapFactory.decodeFile(s.path) else null)
+        capas = r
+        firma = nueva
+        return r
+    }
+
+    // --- Importar una foto: escalarla, guardarla y recortar el sujeto ---
+
+    private val principal = Handler(Looper.getMainLooper())
+
+    /** Llama a [listo] en el hilo principal con `null` si ha ido bien o con el motivo si no. */
+    fun importar(c: Context, uri: Uri, avance: (String) -> Unit, listo: (String?) -> Unit) {
+        val app = c.applicationContext
+        Thread {
+            val bmp = try {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(app.contentResolver, uri)) { d, info, _ ->
+                    val lado = maxOf(info.size.width, info.size.height)
+                    if (lado > LADO_MAX) {
+                        val k = LADO_MAX.toFloat() / lado
+                        d.setTargetSize((info.size.width * k).toInt(), (info.size.height * k).toInt())
+                    }
+                    d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+            } catch (e: Exception) {
+                principal.post { listo("No he podido abrir la foto: ${e.message ?: e.javaClass.simpleName}") }
+                return@Thread
+            }
+            try {
+                FileOutputStream(fondo(app)).use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+            } catch (e: Exception) {
+                principal.post { listo("No he podido guardar la foto: ${e.message}") }
+                return@Thread
+            }
+            principal.post { recortar(app, bmp, 0, avance, listo) }
+        }.start()
+    }
+
+    /** El recorte con ML Kit; si el modelo aún se está descargando, lo vuelve a intentar un rato. */
+    private fun recortar(c: Context, bmp: Bitmap, intento: Int, avance: (String) -> Unit, listo: (String?) -> Unit) {
+        val opciones = SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
+        val cliente = SubjectSegmentation.getClient(opciones)
+        avance(if (intento == 0) "Recortando…" else "Descargando el recortador de Google (solo la primera vez)…")
+        cliente.process(InputImage.fromBitmap(bmp, 0))
+            .addOnSuccessListener { r ->
+                cliente.close()
+                val fg = r.foregroundBitmap
+                if (fg == null) {
+                    sujeto(c).delete()
+                    listo("No he encontrado ninguna persona, animal u objeto que recortar. La foto se queda sin efecto profundidad.")
+                    return@addOnSuccessListener
+                }
+                Thread {
+                    val error = try {
+                        FileOutputStream(sujeto(c)).use { fg.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        null
+                    } catch (e: Exception) {
+                        "No he podido guardar el recorte: ${e.message}"
+                    }
+                    principal.post { listo(error) }
+                }.start()
+            }
+            .addOnFailureListener { e ->
+                cliente.close()
+                if (intento < 24) {
+                    // Lo normal la primera vez: «Waiting for the subject segmentation module to be downloaded».
+                    principal.postDelayed({ recortar(c, bmp, intento + 1, avance, listo) }, 5000)
+                } else {
+                    sujeto(c).delete()
+                    listo("No se ha podido recortar: ${e.message ?: e.javaClass.simpleName}")
+                }
+            }
+    }
+
+    // --- Cuándo se pone ---
+
+    /** Al apagarse la pantalla: se abre ya, para que esté al encenderla (y no se vea antes la de HyperOS). */
+    fun alApagarPantalla(s: ServicioAtajos) {
+        if (!activa(s) || BloqueoProfundidadActivity.abierta) return
+        if (Reposo.mostrando()) return
+        // En una llamada, el sensor de proximidad apaga la pantalla: no taparle la llamada.
+        val audio = s.getSystemService(AudioManager::class.java)
+        if (audio?.mode == AudioManager.MODE_IN_CALL || audio?.mode == AudioManager.MODE_IN_COMMUNICATION) return
+        abrir(s)
+    }
+
+    fun abrir(c: Context) {
+        val i = Intent(c, BloqueoProfundidadActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        try {
+            // Desde el servicio de accesibilidad: es lo que deja abrirla con Catapult en segundo plano.
+            (ServicioAtajos.instancia ?: c).startActivity(i)
+        } catch (_: Exception) {
+        }
+    }
+}

@@ -26,6 +26,10 @@
         <receiver android:name=".shh.logica.ReceptorBloqueoApps" tools:node="remove" />
         <activity android:name=".shh.ui.BloqueoAppsActivity" tools:node="remove" />
 
+        <!-- Efecto profundidad de la pantalla de bloqueo -->
+        <activity android:name=".profundidad.BloqueoProfundidadActivity" tools:node="remove" />
+        <activity android:name=".profundidad.EditorProfundidadActivity" tools:node="remove" />
+
         <!-- Buscador -->
         <activity android:name=".buscador.SearchActivity" tools:node="remove" />
         <activity android:name=".buscador.AjustesActivity" tools:node="remove" />

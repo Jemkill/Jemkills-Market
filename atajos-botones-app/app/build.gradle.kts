@@ -113,6 +113,8 @@ dependencies {
 
     // Geovallas (rutinas «llegar / salir de un lugar»): las vigila Google Play Services.
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // Efecto profundidad de la pantalla de bloqueo: recorte del sujeto en el móvil (modelo de Play Services).
+    implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
 
     // #ModoDiablo: órdenes de ADB (cerrar apps, quitarles el segundo plano) a través de Shizuku.
     implementation("dev.rikka.shizuku:api:13.1.5")

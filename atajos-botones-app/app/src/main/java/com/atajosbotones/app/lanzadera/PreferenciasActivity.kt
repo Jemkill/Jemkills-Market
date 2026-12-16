@@ -126,6 +126,12 @@ class PreferenciasActivity : Pantalla() {
         nota("Para cambiar el icono de una sola app, mantenla pulsada › «Cambiar icono».")
 
         if (Funciones.extras) {
+            seccion("Pantalla de bloqueo")
+            fila(
+                "Efecto profundidad",
+                "Como en iOS: tu foto, el reloj y la persona o el animal de la foto por delante del reloj",
+                R.drawable.ic_info,
+            ) { startActivity(Intent(this, com.atajosbotones.app.profundidad.EditorProfundidadActivity::class.java)) }
             seccion("Widgets (Tesela)")
             fila(
                 "Widgets de calendario y reloj",
