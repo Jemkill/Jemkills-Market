@@ -419,6 +419,7 @@
             android:exported="false"
             android:label="@string/escudo_nombre"
             android:launchMode="singleTask"
+            android:taskAffinity="com.atajosbotones.app.escudo"
             android:theme="@style/Tema.Escudo" />
         <activity
             android:name=".escudo.RegistroActivity"
