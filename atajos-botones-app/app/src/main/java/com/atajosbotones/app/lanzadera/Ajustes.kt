@@ -37,6 +37,7 @@ object Ajustes {
     const val CONFIGURADO = "configurado"
     const val VISTAZO = "vistazo" // «De un vistazo» (fecha) encima de la rejilla
     const val BLOQUEAR_PANEL = "bloquear_panel" // con Shizuku: el panel de HyperOS no baja en la pantalla de inicio
+    const val PANELES_EN_APPS = "paneles_en_apps" // las notificaciones y el centro de control de Catapult en cualquier app
     const val MANTENER_INICIO = "mantener_inicio" // con Shizuku: si el sistema cambia de launcher, se vuelve a Lanzadera
     const val ERA_INICIO = "era_inicio"
     const val ULTIMA_COPIA = "ultima_copia_hyperos" // resultado de la última copia de la pantalla de HyperOS
@@ -68,6 +69,7 @@ object Ajustes {
         SUGERENCIAS to true,
         VISTAZO to true,
         BLOQUEAR_PANEL to true,
+        PANELES_EN_APPS to true,
         MANTENER_INICIO to true,
         GESTO_BUSCADOR to true,
         INSIGNIAS to true,

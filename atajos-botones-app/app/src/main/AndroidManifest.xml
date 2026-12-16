@@ -571,6 +571,16 @@
         <!-- ============ Pantalla de inicio (antes la app Lanzadera, paquete lanzadera/) ============ -->
 
         <activity
+            android:name=".lanzadera.PanelesActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|density"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.atajosbotones.app.paneles"
+            android:theme="@style/Tema.Paneles"
+            android:windowSoftInputMode="adjustPan|stateUnchanged" />
+
+        <activity
             android:name=".lanzadera.InicioActivity"
             android:clearTaskOnLaunch="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|density|uiMode"

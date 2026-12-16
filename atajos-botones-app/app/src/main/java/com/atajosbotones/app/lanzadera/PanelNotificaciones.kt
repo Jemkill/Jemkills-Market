@@ -1,6 +1,7 @@
 package com.atajosbotones.app.lanzadera
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.ActivityOptions
 import android.app.Notification
 import android.app.Person
@@ -51,7 +52,7 @@ import kotlin.math.abs
  * Tocar una la abre; deslizarla a un lado la quita (si se puede quitar).
  */
 @SuppressLint("ViewConstructor")
-class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
+class PanelNotificaciones(private val act: Activity, private val des: () -> Deslizable) : FrameLayout(act) {
 
     private var col = Colores(act)
     private val scroll = ScrollView(act).apply {
@@ -75,16 +76,28 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
     val arrastre = Arrastre(
         act,
         puedeEmpezar = { dy -> dy < 0 && !scroll.canScrollVertically(1) },
-        empezar = { act.desNotif.empezar() },
-        mover = { act.desNotif.mover(it) },
-        soltar = { act.desNotif.soltar(it) },
+        empezar = { des().empezar() },
+        mover = { des().mover(it) },
+        soltar = { des().soltar(it) },
     )
 
     init {
         scroll.addView(contenido)
         addView(scroll, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        FiltroNotificacionesService.oyentes.add { post { if (act.desNotif.abierto && !escribiendo) refrescar() } }
         construir()
+    }
+
+    /** Llegan o se quitan notificaciones: con el panel abierto, se repinta. */
+    private val oyente: () -> Unit = { post { if (des().abierto && !escribiendo) refrescar() } }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        FiltroNotificacionesService.oyentes.add(oyente)
+    }
+
+    override fun onDetachedFromWindow() {
+        FiltroNotificacionesService.oyentes.remove(oyente)
+        super.onDetachedFromWindow()
     }
 
     fun aplicarInsets(arriba: Int, abajo: Int) {
@@ -138,7 +151,7 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
                 cornerRadius = act.dpf(2f)
             }
             alpha = 0.5f
-            setOnClickListener { act.desNotif.cerrar() }
+            setOnClickListener { des().cerrar() }
         }, LinearLayout.LayoutParams(act.dp(36), act.dp(4)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             topMargin = act.dp(24)
@@ -385,7 +398,7 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
                 dentro.removeView(fila)
                 holgura.layoutParams = holgura.layoutParams.apply { height = 0 }
                 escribiendo = false
-                postDelayed({ if (!escribiendo && act.desNotif.abierto) refrescar() }, 800)
+                postDelayed({ if (!escribiendo && des().abierto) refrescar() }, 800)
             }
         }
         campo.setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_SEND) { enviar(); true } else false }
@@ -553,13 +566,13 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
             act.packageManager.getLaunchIntentForPackage(sbn.packageName)?.let { abrir(it) }
         }
         if (sbn.notification.flags and Notification.FLAG_AUTO_CANCEL != 0) FiltroNotificacionesService.descartar(sbn.key)
-        act.desNotif.cerrar(false)
+        des().cerrar(false)
     }
 
     private fun abrir(i: Intent) {
         try {
             act.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            act.desNotif.cerrar(false)
+            des().cerrar(false)
         } catch (_: Exception) {
         }
     }

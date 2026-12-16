@@ -14,6 +14,21 @@
         <item name="android:colorAccent">@color/acento</item>
     </style>
 
+    <!-- Notificaciones y centro de control de Catapult encima de cualquier app (PanelesActivity). -->
+    <style name="Tema.Paneles" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:colorAccent">@color/acento</item>
+    </style>
+
     <!-- Ajustes con aspecto Material (como los de un Pixel). -->
     <style name="Tema.Lanzadera" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>

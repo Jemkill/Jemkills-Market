@@ -1,6 +1,7 @@
 package com.atajosbotones.app.lanzadera
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Canvas
@@ -30,7 +31,7 @@ import com.atajosbotones.app.R
  * se cierra deslizando hacia arriba.
  */
 @SuppressLint("ViewConstructor")
-class CentroControl(private val act: InicioActivity) : FrameLayout(act) {
+class CentroControl(private val act: Activity, private val des: () -> Deslizable) : FrameLayout(act) {
 
     private var col = Colores(act)
     private val scroll = ScrollView(act).apply {
@@ -47,15 +48,15 @@ class CentroControl(private val act: InicioActivity) : FrameLayout(act) {
     val arrastre = Arrastre(
         act,
         puedeEmpezar = { dy -> dy < 0 && !scroll.canScrollVertically(1) },
-        empezar = { act.desCentro.empezar() },
-        mover = { act.desCentro.mover(it) },
-        soltar = { act.desCentro.soltar(it) },
+        empezar = { des().empezar() },
+        mover = { des().mover(it) },
+        soltar = { des().soltar(it) },
     )
 
     init {
         scroll.addView(contenido)
         addView(scroll, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        Mosaicos.iniciar(act) { if (act.desCentro.abierto) refrescar() }
+        Mosaicos.iniciar(act, oyente)
         construir()
     }
 
@@ -163,7 +164,7 @@ class CentroControl(private val act: InicioActivity) : FrameLayout(act) {
                 cornerRadius = act.dpf(2f)
             }
             alpha = 0.5f
-            setOnClickListener { act.desCentro.cerrar() }
+            setOnClickListener { des().cerrar() }
         }, LinearLayout.LayoutParams(act.dp(36), act.dp(4)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             topMargin = act.dp(24)
@@ -188,14 +189,14 @@ class CentroControl(private val act: InicioActivity) : FrameLayout(act) {
             setPadding(act.dp(18), 0, act.dp(12), 0)
             isClickable = true
             setOnClickListener {
-                if (Mosaicos.tocar(act, m.id)) act.desCentro.cerrar(false)
+                if (Mosaicos.tocar(act, m.id)) des().cerrar(false)
                 // Algunos cambios tardan un poco en reflejarse (con Shizuku, el wifi o los datos, más).
                 postDelayed({ refrescar() }, 150)
                 postDelayed({ refrescar() }, 900)
                 postDelayed({ refrescar() }, 2000)
             }
             setOnLongClickListener {
-                if (Mosaicos.mantener(act, m.id)) act.desCentro.cerrar(false)
+                if (Mosaicos.mantener(act, m.id)) des().cerrar(false)
                 true
             }
         }
@@ -221,7 +222,11 @@ class CentroControl(private val act: InicioActivity) : FrameLayout(act) {
     }
 
     /** Lee el estado de cada mosaico y de los deslizadores (al abrir y tras cada toque). */
+    /** La linterna o el modo lectura cambian. Lo pone el último centro de control que se refresca. */
+    private val oyente: () -> Unit = { if (des().abierto) refrescar() }
+
     fun refrescar() {
+        Mosaicos.iniciar(act, oyente)
         for ((m, v) in vistas) {
             val on = Mosaicos.encendido(act, m.id)
             val activo = on == true

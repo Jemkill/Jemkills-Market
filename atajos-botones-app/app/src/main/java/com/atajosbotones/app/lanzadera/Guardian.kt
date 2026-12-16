@@ -191,7 +191,27 @@ object Bloqueo {
 
     fun salir(c: Context) {
         enInicio = false
-        quitar(c)
+        if (!global) quitar(c)
+    }
+
+    /**
+     * Con los paneles de Catapult en todas las apps ([FranjaSuperior]), el de HyperOS se bloquea también
+     * fuera de la pantalla de inicio; al quitar la franja (horizontal, bloqueo de pantalla…) se suelta.
+     */
+    @Volatile
+    var global = false
+        private set
+
+    fun ponerGlobal(c: Context, si: Boolean) {
+        global = si
+        if (si) {
+            if (!puesto && quiere(c)) {
+                puesto = true
+                Consola.enCola(PONER)
+            }
+        } else if (!enInicio) {
+            quitar(c)
+        }
     }
 
     /** Quita el bloqueo (si se puso o si no se sabe: tras un cierre inesperado, por ejemplo). */

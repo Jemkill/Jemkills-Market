@@ -193,6 +193,12 @@ class PreferenciasActivity : Pantalla() {
             Ajustes.BLOQUEAR_PANEL,
         ) { si -> if (!si) Bloqueo.quitar(this, forzar = true) }
         interruptor(
+            "Paneles de Catapult en todas las apps",
+            "Deslizar hacia abajo desde el borde de arriba abre las notificaciones (izquierda) y el centro de " +
+                "control (derecha) de Catapult en cualquier app, en vertical. Necesita la accesibilidad de Catapult.",
+            Ajustes.PANELES_EN_APPS,
+        ) { FranjaSuperior.actualizar() }
+        interruptor(
             "Recuperar la pantalla de inicio",
             "Si HyperOS deja de usar Catapult por su cuenta, vuelve a ponerla (con Shizuku). Apágalo antes de " +
                 "cambiar de launcher a propósito.",

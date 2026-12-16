@@ -23,6 +23,7 @@ import android.view.inputmethod.InputMethodManager
 import android.content.pm.ServiceInfo
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.atajosbotones.app.lanzadera.FranjaSuperior
 import com.atajosbotones.app.logica.Avisos
 import com.atajosbotones.app.logica.Funciones
 import com.atajosbotones.app.logica.RegistroErrores
@@ -100,6 +101,7 @@ class ServicioAtajos : AccessibilityService() {
         }
         Vigilante.marcarDeseado(this, true)
         Avisos.quitarServicioDetenido(this)
+        FranjaSuperior.actualizar()
         mantenerActivo(true)
 
         alcance.launch {
@@ -180,8 +182,12 @@ class ServicioAtajos : AccessibilityService() {
 
     private val receptorPantalla = object : BroadcastReceiver() {
         override fun onReceive(contexto: Context, intent: Intent) = seguro {
-            pantallaEncendida = intent.action == Intent.ACTION_SCREEN_ON
-            actualizarMovimiento()
+            if (intent.action != Intent.ACTION_USER_PRESENT) {
+                pantallaEncendida = intent.action == Intent.ACTION_SCREEN_ON
+                actualizarMovimiento()
+            }
+            // Con el móvil bloqueado no hay franja de los paneles; al desbloquearlo, vuelve.
+            FranjaSuperior.actualizar()
         }
     }
 
@@ -189,6 +195,7 @@ class ServicioAtajos : AccessibilityService() {
         val filtro = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
         }
         ContextCompat.registerReceiver(this, receptorPantalla, filtro, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
@@ -242,6 +249,11 @@ class ServicioAtajos : AccessibilityService() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         try {
+            FranjaSuperior.actualizar()
+        } catch (e: Exception) {
+            RegistroErrores.guardar(this, e, fatal = false)
+        }
+        try {
             gesto?.alCambiarConfiguracion()
         } catch (e: Exception) {
             RegistroErrores.guardar(this, e, fatal = false)
@@ -250,6 +262,7 @@ class ServicioAtajos : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         quitarGesto()
+        FranjaSuperior.alPararServicio(this)
         return super.onUnbind(intent)
     }
 
@@ -428,6 +441,7 @@ class ServicioAtajos : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        FranjaSuperior.alPararServicio(this)
         if (instancia === this) instancia = null
         quitarGesto()
         if (::detector.isInitialized) detector.reiniciar()

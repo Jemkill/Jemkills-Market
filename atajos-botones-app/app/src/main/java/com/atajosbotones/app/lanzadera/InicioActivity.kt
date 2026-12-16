@@ -171,7 +171,7 @@ class InicioActivity : Activity() {
     override fun onPause() {
         super.onPause()
         reanudada = false
-        FranjaSuperior.quitar()
+        FranjaSuperior.alInicio(null, false)
         Bloqueo.salir(this)
         menu?.cerrar()
         marco?.terminar()
@@ -210,8 +210,7 @@ class InicioActivity : Activity() {
     private fun ponerFranjaSuperior() {
         // Se queda mientras el cajón esté abierto, aunque baje un panel: quitarla en mitad del deslizamiento
         // cortaría el gesto que lo está bajando.
-        if (reanudada && desCajon.progreso >= 1f) FranjaSuperior.mostrar(this, margenArriba)
-        else FranjaSuperior.quitar()
+        FranjaSuperior.alInicio(if (reanudada) this else null, desCajon.progreso >= 1f)
     }
 
     /**
@@ -256,9 +255,9 @@ class InicioActivity : Activity() {
         }
     }
 
-    /** La franja de arriba empieza a bajar un panel encima del cajón. */
+    /** La franja de arriba empieza a bajar un panel (encima del cajón, si está abierto). */
     fun abrirPanelDesdeArriba(x: Float): Deslizable? {
-        if (!desCajon.abierto || desCentro.abierto || desNotif.abierto || carpeta != null) return null
+        if (desCentro.abierto || desNotif.abierto || carpeta != null) return null
         menu?.cerrar()
         val d = panelSegunLado(x)
         d.empezar()
@@ -266,7 +265,7 @@ class InicioActivity : Activity() {
     }
 
     override fun onDestroy() {
-        FranjaSuperior.quitar()
+        FranjaSuperior.alInicio(null, false)
         Insignias.parar()
         Apps.dejarDeEscuchar(oyenteApps)
         try {
@@ -430,9 +429,9 @@ class InicioActivity : Activity() {
         raiz.addView(inicio, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         cajon = Cajon(this)
         raiz.addView(cajon, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        centro = CentroControl(this)
+        centro = CentroControl(this) { desCentro }
         raiz.addView(centro, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        notificaciones = PanelNotificaciones(this)
+        notificaciones = PanelNotificaciones(this) { desNotif }
         raiz.addView(notificaciones, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         val alto = { raiz.height }
