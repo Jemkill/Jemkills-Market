@@ -68,8 +68,20 @@ detalle; esto es el resumen.
   sistema y apagar los servicios de anuncios de Xiaomi. **Sin probar en el móvil.**
 - **Buscador** (`buscador/`): estilo Spotlight, sin sugerencias al abrir; en el mejor resultado de una app,
   «Abrir» y «Abrir en Ajustes»; pulsación larga → «Añadir a la pantalla de inicio» / «Desinstalar».
-  **También se compila dentro de Lanzadera** (`lanzadera-app/`, sin copiarla): `buscador/` no debe importar nada
-  de fuera de su carpeta; lo que necesite pasa por `buscador/Enlaces.kt` (`EnlacesBuscador`).
+  `buscador/` no importa nada de fuera de su carpeta; lo que necesita de la pantalla de inicio pasa por
+  `buscador/Enlaces.kt` (`EnlacesBuscador`, lo rellena `lanzadera/Lanzadera.kt`).
+- **Pantalla de inicio** (`lanzadera/`, antes la app aparte *Lanzadera*; unida a Catapult el 2026-12-16 para
+  tener una sola app): launcher al estilo Pixel/HyperOS con cajón, centro de control, carpetas, widgets,
+  Shizuku, copia de la pantalla de HyperOS, **varias páginas** y **modo edición al pellizcar** (apps, widgets,
+  fondo, páginas). Con vistas normales, sin Compose (el móvil tiene 4 GB). Menú lateral › «Pantalla de
+  inicio» abre sus ajustes. SharedPreferences `lanzadera` (páginas: `inicio`, `inicio:1`…). El centro de
+  control ofrece los mosaicos de HyperOS que puede hacer una app y los de otras apps (con Shizuku,
+  `cmd statusbar click-tile`). Detalles en `atajos-botones-app/PANTALLA-DE-INICIO.md`. Desde esta unión el
+  workflow compila la `completa` como **release firmada con la clave de debug** (sin R8), para que se
+  instale encima de la que ya había. **Probado por ADB en el Redmi 17 5G (build 55, 2026-12-16): funciona**
+  (instalada encima de la Catapult 53, Lanzadera desinstalada, Catapult es la pantalla de inicio): copia de
+  HyperOS, panel del sistema desde el cajón, modo edición, páginas, arrastrar desde el cajón y un mosaico de
+  otra app con Shizuku. El pellizco no se puede probar por ADB (dos dedos): falta que lo pruebe el usuario.
 - **Iconos**: icono de la app = catapulta blanca sobre naranja `#F57C00`. Todas las notificaciones y los
   mosaicos Atajo 1/2/3 usan `ic_catapulta`. Mosaicos con icono propio: Escudo `ic_escudo`, Buscador
   `ic_lupa`, Shh `ic_shh` (perfil mirando a la izquierda con el índice sobre los labios y el puño bajo la
@@ -203,16 +215,9 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   Mistral y Cerebras leen los textos (`importar/IA.kt`, `Gemini.kt`); las reglas quedan de último recurso. Detalles en su README.
   **Probado en el móvil (build 10, 2026-12-14): saca las recetas perfectamente** con la cadena de IAs. Estética pixel
   art con la gata del usuario (`ui/Pixel.kt`, `ui/GatoCocinero.kt`). El usuario quiere subirla a una tienda en el futuro.
-- `lanzadera-app/` → app **Lanzadera** (paquete `com.catapult.lanzadera`, workflow `lanzadera-apk.yml`, release
-  «Lanzadera (build N)», `lanzadera-N.apk`): launcher al estilo Pixel con cajón de apps vertical, centro de control
-  personalizable (deslizar hacia abajo), paquetes de iconos (y cambiar el icono de una sola app) y el **Buscador de
-  Catapult de serie** (compila `buscador/` de Catapult sin copiarlo, como Calladito con Escudo). **El usuario lo quiere
-  lo más optimizado posible: su móvil tiene 4 GB de RAM** → sin Compose ni AppCompat (vistas normales), APK
-  *release* con R8, iconos dibujados una vez y compartidos con el Buscador. Build 1 probada: sin cierres (2026-12-15).
-  Build 2: **Shizuku** (mosaicos de verdad, panel de HyperOS bloqueado en inicio, vigilante que se vuelve a dar
-  los permisos), carpetas dinámicas redimensionables y widgets como en HyperOS, **copiar la pantalla de
-  inicio de HyperOS** y cuadrículas separadas para inicio, dock y cajón. El usuario la usa en el **POCO**
-  (HyperOS 4, Android 17, inicio de 5 × 8). Detalles en su README. Probado por ADB en el POCO (2026-12-15, build 9): copia de la pantalla de HyperOS,
-  bloqueo del panel, barra de Google abajo y gesto del Buscador funcionan; Lanzadera es su pantalla de inicio.
+- `lanzadera-app/` (app **Lanzadera**, `com.catapult.lanzadera`): **ya no existe**, se unió a Catapult el
+  2026-12-16 (ver «Pantalla de inicio» arriba). Probada antes por ADB en el **Redmi 17 5G** (build 9, HyperOS 4,
+  Android 17, inicio de 5 × 8): copia de la pantalla de HyperOS, bloqueo del panel, barra de Google y gesto del
+  Buscador. (En notas antiguas pone «POCO» por error: el móvil conectado era el Redmi.)
 - `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.

@@ -1,8 +1,29 @@
-# Lanzadera (launcher al estilo Pixel)
+# Pantalla de inicio de Catapult (antes, la app Lanzadera)
 
 Pantalla de inicio para Android con el aspecto de un Pixel (Material You), pensada para ir **fluida en
-móviles con poca RAM** (el del usuario tiene 4 GB). Lleva de serie el **Buscador de Catapult**.
-Paquete `com.catapult.lanzadera`, se instala junto a Catapult sin chocar.
+móviles con poca RAM** (el del usuario tiene 4 GB). Lleva el **Buscador de Catapult**.
+
+Hasta el 2026-12-16 era una app aparte (*Lanzadera*, `com.catapult.lanzadera`, carpeta `lanzadera-app/`).
+Desde entonces es parte de Catapult: el código está en `app/src/main/java/com/atajosbotones/app/lanzadera/`,
+la actividad de inicio es `lanzadera.InicioActivity` y `AtajosApp` llama a `Lanzadera.iniciar`. Lo que había
+guardado en Lanzadera no pasa a Catapult (se recupera con «Copiar mi pantalla de inicio de HyperOS»).
+
+## Páginas y modo edición (2026-12-16)
+
+- **Varias páginas** (`Paginador.kt`, deslizar a los lados; puntos debajo). Cada una se guarda en
+  `inicio`, `inicio:1`, `inicio:2`… y su número en `paginas` (`Escritorio.todas/nuevaPagina/borrarPagina`).
+  Atrás o el botón de inicio vuelven a la primera.
+- **Pellizcar hacia dentro** abre el modo edición: las páginas se enmarcan y abajo sale una barra con Apps
+  (varias a la vez), Widgets, Fondo, Página (nueva), Ordenar (mover o quitar la página) y Listo. Tocar un
+  hueco abre el menú de añadir en esa casilla. Pellizcar hacia fuera, atrás o inicio salen.
+- **Arrastrar desde el cajón**: mantener pulsada una app y moverla cierra el cajón y se suelta en la pantalla
+  de inicio (en el hueco, en una carpeta o encima de otro icono para hacer carpeta).
+- «Añadir a inicio» ya no se niega si la app está dentro de una carpeta (era el fallo de «no me deja poner un
+  icono aunque hay hueco»); si la página está llena, va a la siguiente o a una nueva.
+- Mantener pulsado algo › «Mover a otra página».
+- **Probado por ADB en el Redmi 17 5G (build 55)**: modo edición, página nueva y quitarla, arrastrar desde el
+  cajón, panel de HyperOS desde el cajón y mosaico de otra app (Calculadora) con Shizuku. El pellizco, sin
+  probar (ADB no hace gestos de dos dedos).
 
 ## Qué hace
 
@@ -48,6 +69,15 @@ Paquete `com.catapult.lanzadera`, se instala junto a Catapult sin chocar.
     set-location-enabled`, `cmd power set-mode` y `cmd uimode night` (Android 17 ya no tiene `svc wifi/data`).
   - Brillo y girar pantalla necesitan «Modificar ajustes del sistema»; no molestar y silencio, el acceso a
     «No molestar». Se piden al tocarlos.
+  - **Todos los del panel de HyperOS 4** (lista sacada de los recursos de `MiuiSystemUI.apk`) que una app
+    puede hacer, como disponibles (no se añaden solos): vibrar, silenciar, brillo automático, modo lectura
+    (`settings put system screen_paper_mode_enabled`, con Shizuku), NFC (`svc nfc`), punto de acceso (abre
+    su ajuste), sincronizar, captura, bloquear, recientes y menú de apagado (con la accesibilidad de Catapult
+    o, si no, `input keyevent`), escáner, grabar pantalla, enviar pantalla y Wallet. No se pueden: traducción
+    y subtítulos con IA, ventana flotante, Dolby, ventilador, satélite (son internos de SystemUI).
+  - **Los mosaicos de las otras apps** (`id` `t:paquete/clase`, todos los `TileService` instalados): se
+    pulsan con Shizuku con `cmd statusbar click-tile`. Ese comando solo pulsa los que están en el panel del
+    sistema, así que si no está se añade (`add-tile`), se pulsa y a los 6 s se quita (`remove-tile`).
 - **Iconos**: redondos como en un Pixel, **iconos temáticos** (Android 13+), **paquetes de iconos** de Play
   Store (los compatibles con Nova/Lawnchair/ADW: se lee su `appfilter.xml`; a las apps que no trae se les
   aplican su fondo, máscara y brillo) y **cambiar el icono de una sola app** eligiéndolo de cualquier paquete
