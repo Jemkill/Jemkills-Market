@@ -51,10 +51,8 @@ class PanelesActivity : Activity() {
                 arriba = s.top
                 abajo = s.bottom
             } else {
-                @Suppress("DEPRECATION")
-                arriba = ins.systemWindowInsetTop
-                @Suppress("DEPRECATION")
-                abajo = ins.systemWindowInsetBottom
+                arriba = insetArriba(ins)
+                abajo = insetAbajo(ins)
             }
             centro.aplicarInsets(arriba, abajo)
             notificaciones.aplicarInsets(arriba, abajo)
@@ -73,6 +71,12 @@ class PanelesActivity : Activity() {
         setIntent(intent)
         empezar(intent)
     }
+
+    @Suppress("DEPRECATION")
+    private fun insetArriba(ins: WindowInsets) = ins.systemWindowInsetTop
+
+    @Suppress("DEPRECATION")
+    private fun insetAbajo(ins: WindowInsets) = ins.systemWindowInsetBottom
 
     /** Prepara el panel del lado pedido y, en cuanto hay medidas, aplica el gesto que lleve hecho la franja. */
     private fun empezar(intent: Intent) {

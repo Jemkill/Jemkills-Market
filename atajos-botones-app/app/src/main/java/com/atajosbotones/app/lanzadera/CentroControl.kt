@@ -53,6 +53,9 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
         soltar = { des().soltar(it) },
     )
 
+    /** La linterna o el modo lectura cambian. Lo pone el último centro de control que se refresca. */
+    private val oyente: () -> Unit = { if (des().abierto) refrescar() }
+
     init {
         scroll.addView(contenido)
         addView(scroll, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -222,9 +225,6 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
     }
 
     /** Lee el estado de cada mosaico y de los deslizadores (al abrir y tras cada toque). */
-    /** La linterna o el modo lectura cambian. Lo pone el último centro de control que se refresca. */
-    private val oyente: () -> Unit = { if (des().abierto) refrescar() }
-
     fun refrescar() {
         Mosaicos.iniciar(act, oyente)
         for ((m, v) in vistas) {
