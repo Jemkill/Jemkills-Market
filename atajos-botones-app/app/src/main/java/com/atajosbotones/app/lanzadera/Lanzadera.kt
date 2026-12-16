@@ -35,7 +35,9 @@ object Lanzadera {
         // En cuanto Shizuku conecta: fuera un bloqueo que se quedara puesto (proceso cerrado de golpe) y a
         // revisar permisos. El vigilante se programa cada vez (no duplica: la alarma es la misma).
         Consola.alConectar {
-            if (!Bloqueo.enInicio) Bloqueo.quitar(app, forzar = true)
+            // Recién conectado: si se está viendo la pantalla de inicio, se pone ahora el bloqueo (al volver a
+            // ella Shizuku aún no estaba listo); si no, se quita por si quedó puesto de antes.
+            if (Bloqueo.enInicio) Bloqueo.reponer(app) else Bloqueo.quitar(app, forzar = true)
             Guardian.revisar(app)
         }
         Guardian.programar(app)

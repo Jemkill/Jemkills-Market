@@ -183,6 +183,12 @@ object Bloqueo {
         Consola.enCola(PONER)
     }
 
+    /** Vuelve a poner el bloqueo aunque se crea puesto (tras conectar Shizuku). */
+    fun reponer(c: Context) {
+        puesto = false
+        entrar(c)
+    }
+
     fun salir(c: Context) {
         enInicio = false
         quitar(c)
