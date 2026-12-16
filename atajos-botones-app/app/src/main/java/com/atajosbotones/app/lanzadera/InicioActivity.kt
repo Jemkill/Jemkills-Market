@@ -229,6 +229,7 @@ class InicioActivity : Activity() {
 
     /** La franja de arriba empieza a bajar un panel encima del cajón. */
     fun abrirPanelDesdeArriba(x: Float): Deslizable? {
+        android.util.Log.d("FranjaSuperior", "abrir: cajon=${desCajon.abierto} centro=${desCentro.abierto} notif=${desNotif.abierto} carpeta=${carpeta != null}")
         if (!desCajon.abierto || desCentro.abierto || desNotif.abierto || carpeta != null) return null
         menu?.cerrar()
         val d = panelSegunLado(x)

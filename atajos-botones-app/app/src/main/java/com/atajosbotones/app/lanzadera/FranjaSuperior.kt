@@ -67,6 +67,7 @@ object FranjaSuperior {
         private var vt: VelocityTracker? = null
 
         override fun onTouchEvent(ev: MotionEvent): Boolean {
+            android.util.Log.d("FranjaSuperior", "toque ${ev.actionMasked} y=${ev.rawY} activo=${activo != null}")
             val copia = MotionEvent.obtain(ev).apply { setLocation(ev.rawX, ev.rawY) }
             vt?.addMovement(copia)
             copia.recycle()
