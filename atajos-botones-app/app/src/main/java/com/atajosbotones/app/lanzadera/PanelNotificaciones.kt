@@ -83,7 +83,7 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
     init {
         scroll.addView(contenido)
         addView(scroll, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        FiltroNotificacionesService.alCambiar = { post { if (act.desNotif.abierto && !escribiendo) refrescar() } }
+        FiltroNotificacionesService.oyentes.add { post { if (act.desNotif.abierto && !escribiendo) refrescar() } }
         construir()
     }
 

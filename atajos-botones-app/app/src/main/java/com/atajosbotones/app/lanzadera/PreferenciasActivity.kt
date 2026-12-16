@@ -48,13 +48,17 @@ class PreferenciasActivity : Pantalla() {
         elegir("Filas", numeros(3..8), (3..8).toList(), Ajustes.FILAS)
         elegir("Tamaño de los iconos", TAMANOS.map { "$it %" }, TAMANOS, Ajustes.ICONO_INICIO) { Iconos.revisarTamano(this) }
         interruptor("Nombres de las apps", "Debajo de los iconos de la pantalla de inicio", Ajustes.NOMBRES_INICIO)
+        interruptor("Globos de notificaciones", "El número de notificaciones pendientes encima de cada icono", Ajustes.INSIGNIAS)
         elegir("Iconos en el dock", numeros(3..7), (3..7).toList(), Ajustes.COLUMNAS_DOCK)
         elegir(
             "Al deslizar hacia abajo",
-            listOf("Centro de control", "Buscador", "Notificaciones del sistema"),
+            listOf("Notificaciones (izquierda) y centro de control (derecha)", "Buscador", "Notificaciones del sistema"),
             listOf(0, 1, 2),
             Ajustes.DESLIZAR_ABAJO,
         )
+        gesto("Doble toque", "En un hueco de la pantalla de inicio", Ajustes.GESTO_DOBLE)
+        gesto("Dos dedos hacia abajo", null, Ajustes.GESTO_DOS_ABAJO)
+        gesto("Dos dedos hacia arriba", null, Ajustes.GESTO_DOS_ARRIBA)
         interruptor(
             "Gesto del Buscador",
             "Deslizar hacia abajo por el centro de la pantalla abre el Buscador",
@@ -302,6 +306,14 @@ class PreferenciasActivity : Pantalla() {
             startActivity(i)
         } catch (_: Exception) {
             Toast.makeText(this, "No se puede abrir en este móvil", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Un gesto de la pantalla de inicio y lo que hace (ver [AccionesInicio]). */
+    private fun gesto(titulo: String, donde: String?, clave: String) {
+        val que = AccionesInicio.nombre(this, AccionesInicio.valor(this, clave))
+        fila(titulo, if (donde != null) "$que · $donde" else que) {
+            AccionesInicio.elegir(this, titulo, clave) { pintar() }
         }
     }
 }

@@ -42,6 +42,10 @@ object Ajustes {
     const val BARRA = "barra" // barra de abajo: 0 la de Google (como en HyperOS) · 1 la del Buscador · 2 ninguna
     const val BARRA_WIDGET = "barra_widget" // id del widget de la barra de Google
     const val GESTO_BUSCADOR = "gesto_buscador" // deslizar hacia abajo por el centro abre el Buscador
+    const val INSIGNIAS = "insignias" // globos con el número de notificaciones en los iconos
+    const val GESTO_DOBLE = "gesto_doble" // doble toque en un hueco (ver AccionesInicio)
+    const val GESTO_DOS_ABAJO = "gesto_dos_abajo" // deslizar con dos dedos hacia abajo
+    const val GESTO_DOS_ARRIBA = "gesto_dos_arriba" // deslizar con dos dedos hacia arriba
     /** Prefijo de cada carpeta: «carpeta:id» → nombre y, debajo, una clave por línea. */
     const val CARPETA = "carpeta:"
     /** Prefijo de los iconos cambiados a mano: «icono:a:paquete/clase» → «paquete_de_iconos|drawable». */
@@ -64,6 +68,7 @@ object Ajustes {
         BLOQUEAR_PANEL to true,
         MANTENER_INICIO to true,
         GESTO_BUSCADOR to true,
+        INSIGNIAS to true,
     )
     private val enteros = mapOf(
         COLUMNAS to 5,

@@ -165,6 +165,7 @@ class InicioActivity : Activity() {
         actualizarVistazo(null)
         if (desCentro.abierto) centro.refrescar()
         if (desNotif.abierto) notificaciones.refrescar()
+        Insignias.iniciar(this, raiz)
     }
 
     override fun onPause() {
@@ -229,6 +230,32 @@ class InicioActivity : Activity() {
         return d
     }
 
+    /** Abre del todo las notificaciones (izquierda) o el centro de control (derecha), sin gesto. */
+    fun abrirPanel(izquierda: Boolean) {
+        if (desCajon.abierto || desCentro.abierto || desNotif.abierto || carpeta != null) return
+        menu?.cerrar()
+        val d = panelSegunLado(if (izquierda) 0f else resources.displayMetrics.widthPixels.toFloat())
+        d.abrir()
+    }
+
+    /** Doble toque en un hueco: el primer toque no hace nada; el segundo, si llega a tiempo, el gesto. */
+    private var ultimoToque = 0L
+    private var ultimoX = 0f
+    private var ultimoY = 0f
+
+    private fun tocarHueco() {
+        val ahora = android.os.SystemClock.uptimeMillis()
+        val cerca = kotlin.math.hypot(toqueX - ultimoX, toqueY - ultimoY) < dp(48)
+        if (ahora - ultimoToque < android.view.ViewConfiguration.getDoubleTapTimeout() + 100 && cerca) {
+            ultimoToque = 0L
+            AccionesInicio.ejecutar(this, Ajustes.GESTO_DOBLE)
+        } else {
+            ultimoToque = ahora
+            ultimoX = toqueX
+            ultimoY = toqueY
+        }
+    }
+
     /** La franja de arriba empieza a bajar un panel encima del cajón. */
     fun abrirPanelDesdeArriba(x: Float): Deslizable? {
         if (!desCajon.abierto || desCentro.abierto || desNotif.abierto || carpeta != null) return null
@@ -240,6 +267,7 @@ class InicioActivity : Activity() {
 
     override fun onDestroy() {
         FranjaSuperior.quitar()
+        Insignias.parar()
         Apps.dejarDeEscuchar(oyenteApps)
         try {
             WallpaperManager.getInstance(this).removeOnColorsChangedListener(oyenteFondo)
@@ -350,7 +378,7 @@ class InicioActivity : Activity() {
         paginador = Paginador(this).apply {
             alCambiar = { puntos.actual = it }
             alMantenerHueco = { menuInicio() }
-            alTocarHueco = { if (editando) menuInicio() }
+            alTocarHueco = { if (editando) menuInicio() else tocarHueco() }
         }
         inicio.addView(paginador, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         puntos = Puntos(this)
@@ -1457,6 +1485,35 @@ class InicioActivity : Activity() {
         /** Dos dedos en la pantalla de inicio: pellizcar (no se abre nada más con ese toque). */
         private var pellizco = false
         private var factor = 1f
+
+        /** Dos dedos que se mueven juntos hacia arriba o abajo (sin pellizcar): un gesto de [AccionesInicio]. */
+        private var dosY = 0f
+        private var dosHecho = false
+
+        private fun centroY(ev: MotionEvent): Float {
+            var y = 0f
+            for (i in 0 until ev.pointerCount) y += ev.getY(i)
+            return y / ev.pointerCount
+        }
+
+        private fun seguirDosDedos(ev: MotionEvent) {
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_POINTER_DOWN -> if (ev.pointerCount == 2) {
+                    dosY = centroY(ev)
+                    dosHecho = false
+                    factor = 1f
+                }
+                MotionEvent.ACTION_MOVE -> if (ev.pointerCount == 2 && !dosHecho && !editando &&
+                    factor in 0.85f..1.18f
+                ) {
+                    val dy = centroY(ev) - dosY
+                    if (kotlin.math.abs(dy) > dp(90)) {
+                        dosHecho = true
+                        AccionesInicio.ejecutar(this@InicioActivity, if (dy > 0) Ajustes.GESTO_DOS_ABAJO else Ajustes.GESTO_DOS_ARRIBA)
+                    }
+                }
+            }
+        }
         private val escala = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScaleBegin(d: ScaleGestureDetector): Boolean {
                 factor = 1f
@@ -1521,6 +1578,7 @@ class InicioActivity : Activity() {
             if (!panelAbierto() && carpeta == null && marco == null && !arrastre.activo) {
                 if (ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) pellizco = true
                 escala.onTouchEvent(ev)
+                seguirDosDedos(ev)
             }
             return super.dispatchTouchEvent(ev)
         }

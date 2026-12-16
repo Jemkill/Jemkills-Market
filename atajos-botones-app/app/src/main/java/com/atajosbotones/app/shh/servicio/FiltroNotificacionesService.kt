@@ -48,6 +48,7 @@ class FiltroNotificacionesService : NotificationListenerService() {
         conectado = true
         instancia = this
         Led.alConectar(this)
+        avisar()
         vigilancia?.cancel()
         val repo = applicationContext.repo
         vigilancia = ambito.launch {
@@ -92,9 +93,15 @@ class FiltroNotificacionesService : NotificationListenerService() {
             emptyList()
         }
 
-        /** Avisa al panel de notificaciones de la pantalla de inicio de que algo ha cambiado. */
-        @Volatile
-        var alCambiar: (() -> Unit)? = null
+        /** Avisos de que algo ha cambiado (panel de notificaciones y globos de la pantalla de inicio). */
+        val oyentes = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+
+        private fun avisar() {
+            for (o in oyentes) try {
+                o()
+            } catch (_: Exception) {
+            }
+        }
 
         /** Quita una notificación (como deslizarla en el panel del sistema). */
         fun descartar(key: String) {
@@ -116,12 +123,12 @@ class FiltroNotificacionesService : NotificationListenerService() {
         if (sbn == null) return
         val silenciada = activo && procesar(sbn)
         if (!silenciada) Led.alPublicar(this, sbn)
-        alCambiar?.invoke()
+        avisar()
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         if (sbn != null) Led.alQuitar(this, sbn)
-        alCambiar?.invoke()
+        avisar()
     }
 
     private fun revisarActivas() {
