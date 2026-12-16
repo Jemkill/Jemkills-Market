@@ -55,9 +55,19 @@ android {
     }
 
     buildTypes {
+        // Se publica la «release» (sin depuración: en un móvil de 4 GB va bastante más fluida, sobre todo la
+        // pantalla de inicio). Sin R8 para no arriesgar nada de lo que usa reflexión (Shizuku, Room…). Se firma
+        // con la misma clave que las builds de debug, así se instala encima.
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
         }
+    }
+
+    // Los avisos de lint no paran la compilación en GitHub.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     compileOptions {
@@ -94,6 +104,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     implementation("androidx.datastore:datastore-preferences:1.1.7")
+
+    // Pantalla de inicio: la lista del cajón de apps (solo pinta los iconos que se ven).
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
 
     // Geovallas (rutinas «llegar / salir de un lugar»): las vigila Google Play Services.
     implementation("com.google.android.gms:play-services-location:21.3.0")

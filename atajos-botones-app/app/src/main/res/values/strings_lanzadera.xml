@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pantalla de inicio (antes la app Lanzadera). -->
+<resources>
+    <string name="ajustes_nombre">Pantalla de inicio</string>
+    <string name="centro_nombre">Centro de control</string>
+</resources>

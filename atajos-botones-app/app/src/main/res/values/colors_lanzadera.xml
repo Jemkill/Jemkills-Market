@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pantalla de inicio (antes la app Lanzadera). -->
+<resources>
+    <color name="acento">#3D5AFE</color>
+    <color name="fondo_ajustes">#FFF8F8FC</color>
+</resources>

@@ -55,12 +55,12 @@ jobs:
             echo "::warning::No existe el secreto ANDROID_DEBUG_KEYSTORE: este APK se firma con una clave nueva y NO podrá instalarse encima de versiones anteriores (habrá que desinstalar primero). Mira atajos-botones-app/README.md."
           fi
 
-      - name: Compilar APK (debug firmado)
+      - name: Compilar APK (release firmado)
         run: |
           chmod +x gradlew
           # Versión completa (la build del POCO tiene su propio workflow: catapult-poco-apk.yml).
-          ./gradlew assembleCompletaDebug --no-daemon --stacktrace
-          cp app/build/outputs/apk/completa/debug/app-completa-debug.apk "$GITHUB_WORKSPACE/$APK_NAME"
+          ./gradlew assembleCompletaRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/completa/release/app-completa-release.apk "$GITHUB_WORKSPACE/$APK_NAME"
 
       - name: Subir como artifact
         uses: actions/upload-artifact@v4
@@ -76,7 +76,7 @@ jobs:
           name: Atajos de botones (build ${{ github.run_number }})
           target_commitish: ${{ github.sha }}
           body: |
-            APK de debug firmado, generado automáticamente desde ${{ github.sha }}.
+            APK firmado (release), generado automáticamente desde ${{ github.sha }}.
             Descarga el archivo `.apk` en el móvil Android y ábrelo para instalarlo
             (hay que permitir «instalar apps desconocidas» la primera vez).
             Después sigue la configuración inicial de la app (apartado «Permisos» del menú lateral: accesibilidad y, en Xiaomi, ajustes restringidos). Shh, Escudo y el Buscador están en el menú lateral (botón ☰), y Shh y Escudo tienen su botón para el Centro de control. Si tenías la app Modo silencio, desinstálala: sus datos no se pasan.

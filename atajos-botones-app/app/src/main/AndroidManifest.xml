@@ -55,6 +55,12 @@
         android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Pantalla de inicio: deslizar hacia abajo puede abrir el panel de notificaciones del sistema. -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- Mosaico «Sincronizar» del centro de control. -->
+    <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
+    <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
+
     <!-- Visibilidad de otras apps (Android 11+): para elegir qué app abrir y sus accesos directos. -->
     <queries>
         <intent>
@@ -559,6 +565,80 @@
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ============ Pantalla de inicio (antes la app Lanzadera, paquete lanzadera/) ============ -->
+
+        <activity
+            android:name=".lanzadera.InicioActivity"
+            android:clearTaskOnLaunch="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|density|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="false"
+            android:resumeWhilePausing="true"
+            android:screenOrientation="nosensor"
+            android:stateNotNeeded="true"
+            android:taskAffinity=""
+            android:theme="@style/Tema.Inicio"
+            android:windowSoftInputMode="adjustPan|stateUnchanged">
+            <intent-filter android:priority="1">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER_APP" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".lanzadera.PreferenciasActivity"
+            android:exported="false"
+            android:label="@string/ajustes_nombre"
+            android:taskAffinity="com.atajosbotones.app.inicio"
+            android:theme="@style/Tema.Lanzadera" />
+
+        <activity
+            android:name=".lanzadera.EditarCentroActivity"
+            android:exported="false"
+            android:label="@string/centro_nombre"
+            android:theme="@style/Tema.Lanzadera" />
+
+        <activity
+            android:name=".lanzadera.OcultasActivity"
+            android:exported="false"
+            android:theme="@style/Tema.Lanzadera" />
+
+        <activity
+            android:name=".lanzadera.ElegirIconoActivity"
+            android:exported="false"
+            android:theme="@style/Tema.Lanzadera"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".lanzadera.ElegirWidgetActivity"
+            android:exported="false"
+            android:theme="@style/Tema.Lanzadera" />
+
+        <!-- «Añadir a la pantalla de inicio» desde otras apps (Chrome, Iconos, WhatsApp…). -->
+        <activity
+            android:name=".lanzadera.FijarActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Vigilante de permisos de la pantalla de inicio: cada 15 minutos, al encender y al actualizar. -->
+        <receiver
+            android:name=".lanzadera.ReceptorGuardian"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
     </application>

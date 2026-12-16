@@ -117,7 +117,9 @@ class ModuloGesto(private val s: AccessibilityService) {
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
             PackageManager.MATCH_DEFAULT_ONLY,
         )
-        return ri?.activityInfo?.packageName?.takeIf { it != "android" }.also { paqueteInicio = it }
+        // Si la pantalla de inicio es la de esta misma app, ella ya tiene el gesto: aquí no se pone la franja
+        // (si no, saldría también encima de las demás pantallas de la app, que son del mismo paquete).
+        return ri?.activityInfo?.packageName?.takeIf { it != "android" && it != s.packageName }.also { paqueteInicio = it }
     }
 
     // ------------------------------------------------------------------ eventos

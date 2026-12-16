@@ -1,0 +1,256 @@
+package com.atajosbotones.app.lanzadera
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.view.MotionEvent
+import android.view.VelocityTracker
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/**
+ * Las páginas de la pantalla de inicio, una al lado de otra: deslizar a los lados pasa de página. Solo se
+ * pinta la página a la vista (las demás quedan INVISIBLE hasta que se empieza a deslizar), así lo que se
+ * arrastra puede salirse de la rejilla hacia el dock sin que asomen las páginas vecinas.
+ */
+class Paginador(c: Context) : ViewGroup(c) {
+
+    var pagina = 0
+        private set
+
+    /** Se llama al cambiar de página (ya colocada). */
+    var alCambiar: (Int) -> Unit = {}
+
+    /** Tocar o mantener pulsado un hueco (donde no hay nada). */
+    var alTocarHueco: () -> Unit = {}
+    var alMantenerHueco: () -> Unit = {}
+
+    private val mantener = Runnable {
+        mantenido = true
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        alMantenerHueco()
+    }
+    private var mantenido = false
+
+    private val umbral = ViewConfiguration.get(c).scaledTouchSlop
+    private val minimaFling = ViewConfiguration.get(c).scaledMinimumFlingVelocity * 4
+    private var x0 = 0f
+    private var y0 = 0f
+    private var ultimoX = 0f
+    private var deslizando = false
+    private var vt: VelocityTracker? = null
+    private var animacion: ValueAnimator? = null
+
+    init {
+        clipChildren = false
+        clipToPadding = false
+    }
+
+    val paginas get() = childCount
+
+    fun pagina(i: Int): View? = getChildAt(i)
+
+    override fun onMeasure(wSpec: Int, hSpec: Int) {
+        val w = MeasureSpec.getSize(wSpec)
+        val h = MeasureSpec.getSize(hSpec)
+        for (i in 0 until childCount) {
+            getChildAt(i).measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+        }
+        setMeasuredDimension(w, h)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val w = r - l
+        for (i in 0 until childCount) getChildAt(i).layout(i * w, 0, (i + 1) * w, b - t)
+        if (animacion == null && !deslizando) scrollTo(pagina * w, 0)
+    }
+
+    /** Va a una página (con animación o de golpe). */
+    fun ir(i: Int, animado: Boolean = true) {
+        val destino = i.coerceIn(0, (childCount - 1).coerceAtLeast(0))
+        animacion?.cancel()
+        animacion = null
+        if (!animado || width == 0) {
+            pagina = destino
+            scrollTo(destino * width, 0)
+            soloLaActual()
+            alCambiar(pagina)
+            return
+        }
+        todasVisibles()
+        val a = ValueAnimator.ofInt(scrollX, destino * width)
+        a.duration = 260
+        a.interpolator = DecelerateInterpolator(1.6f)
+        a.addUpdateListener { scrollTo(it.animatedValue as Int, 0) }
+        a.addListener(object : android.animation.AnimatorListenerAdapter() {
+            private var cancelada = false
+            override fun onAnimationCancel(animation: android.animation.Animator) {
+                cancelada = true
+            }
+
+            override fun onAnimationEnd(animation: android.animation.Animator) {
+                if (cancelada) return
+                animacion = null
+                pagina = destino
+                soloLaActual()
+                alCambiar(pagina)
+            }
+        })
+        animacion = a
+        a.start()
+    }
+
+    /** Tras cambiar las páginas (añadir, quitar): se queda en una que exista. */
+    fun ajustar() {
+        if (pagina > childCount - 1) pagina = (childCount - 1).coerceAtLeast(0)
+        requestLayout()
+        soloLaActual()
+    }
+
+    private fun todasVisibles() {
+        for (i in 0 until childCount) getChildAt(i).visibility = View.VISIBLE
+    }
+
+    private fun soloLaActual() {
+        for (i in 0 until childCount) getChildAt(i).visibility = if (i == pagina) View.VISIBLE else View.INVISIBLE
+    }
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (childCount < 2) return false
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                x0 = ev.rawX
+                y0 = ev.rawY
+                ultimoX = ev.rawX
+                deslizando = false
+                vt?.recycle()
+                vt = VelocityTracker.obtain()
+                anotar(ev)
+                if (animacion != null) {
+                    // Se coge la página al vuelo.
+                    animacion?.cancel()
+                    animacion = null
+                    deslizando = true
+                }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                anotar(ev)
+                val dx = ev.rawX - x0
+                val dy = ev.rawY - y0
+                if (!deslizando && abs(dx) > umbral && abs(dx) > abs(dy) * 1.2f) {
+                    deslizando = true
+                    ultimoX = ev.rawX
+                    todasVisibles()
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (!deslizando) {
+                vt?.recycle()
+                vt = null
+            }
+        }
+        return deslizando
+    }
+
+    /** Aquí solo llegan los toques que no ha cogido ninguna pieza: huecos y deslizar de página. */
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        anotar(ev)
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                x0 = ev.rawX
+                y0 = ev.rawY
+                ultimoX = ev.rawX
+                mantenido = false
+                if (vt == null) vt = VelocityTracker.obtain()
+                postDelayed(mantener, ViewConfiguration.getLongPressTimeout().toLong())
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!deslizando) {
+                    val lejos = abs(ev.rawX - x0) > umbral || abs(ev.rawY - y0) > umbral
+                    if (lejos) removeCallbacks(mantener)
+                    if (childCount < 2 || mantenido || abs(ev.rawX - x0) <= umbral) return true
+                    deslizando = true
+                    ultimoX = ev.rawX
+                    todasVisibles()
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                val max = (childCount - 1) * width
+                var nuevo = scrollX - (ev.rawX - ultimoX)
+                // En los extremos se resiste un poco.
+                if (nuevo < 0) nuevo = scrollX - (ev.rawX - ultimoX) / 3f
+                if (nuevo > max) nuevo = scrollX - (ev.rawX - ultimoX) / 3f
+                scrollTo(nuevo.roundToInt(), 0)
+                ultimoX = ev.rawX
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(mantener)
+                if (!deslizando && !mantenido && ev.actionMasked == MotionEvent.ACTION_UP &&
+                    abs(ev.rawX - x0) <= umbral && abs(ev.rawY - y0) <= umbral
+                ) {
+                    alTocarHueco()
+                }
+                if (deslizando) {
+                    vt?.computeCurrentVelocity(1000)
+                    val v = vt?.xVelocity ?: 0f
+                    val w = width.coerceAtLeast(1)
+                    val destino = when {
+                        v < -minimaFling -> pagina + 1
+                        v > minimaFling -> pagina - 1
+                        else -> ((scrollX + w / 2) / w)
+                    }
+                    deslizando = false
+                    ir(destino)
+                }
+                vt?.recycle()
+                vt = null
+            }
+        }
+        return true
+    }
+
+    private fun anotar(ev: MotionEvent) {
+        val copia = MotionEvent.obtain(ev)
+        copia.setLocation(ev.rawX, ev.rawY)
+        vt?.addMovement(copia)
+        copia.recycle()
+    }
+}
+
+/** Los puntos de las páginas (el de la página a la vista, más marcado). */
+class Puntos(c: Context) : View(c) {
+    var total = 1
+        set(v) {
+            field = v
+            invalidate()
+        }
+    var actual = 0
+        set(v) {
+            field = v
+            invalidate()
+        }
+    var color = 0xFFFFFFFF.toInt()
+        set(v) {
+            field = v
+            invalidate()
+        }
+
+    private val pincel = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun onDraw(canvas: Canvas) {
+        if (total < 2) return
+        val r = context.dpf(3.2f)
+        val paso = context.dpf(14f)
+        val inicioX = width / 2f - paso * (total - 1) / 2f
+        for (i in 0 until total) {
+            pincel.color = color
+            pincel.alpha = if (i == actual) 255 else 90
+            canvas.drawCircle(inicioX + i * paso, height / 2f, r, pincel)
+        }
+    }
+}

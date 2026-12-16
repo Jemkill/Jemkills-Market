@@ -28,6 +28,7 @@ import com.atajosbotones.app.escudomas.EscudoMas
 import com.atajosbotones.app.shh.logica.BloqueoApps
 import com.atajosbotones.app.escudomas.HerramientasEscudoActivity
 import rikka.shizuku.Shizuku
+import com.atajosbotones.app.lanzadera.Lanzadera
 
 class AtajosApp : Application() {
     /** Corrutinas que deben seguir aunque se cierre una pantalla (rutinas con esperas, widgets…). */
@@ -81,6 +82,13 @@ class AtajosApp : Application() {
         }
         // Con Escudo encendido, su VPN revisa cada 30 s que la accesibilidad siga funcionando.
         Enlaces.alRefrescar = { c -> if (Vigilante.estado(c) != Vigilante.Estado.FUNCIONANDO) Vigilante.comprobar(c) }
+        // La pantalla de inicio (antes la app Lanzadera).
+        Lanzadera.iniciar(this)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        Lanzadera.recortar(level)
     }
 }
 

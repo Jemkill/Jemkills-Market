@@ -1,0 +1,307 @@
+package com.atajosbotones.app.lanzadera
+
+import android.app.AlertDialog
+import android.app.NotificationManager
+import android.app.role.RoleManager
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
+import com.atajosbotones.app.R
+import com.atajosbotones.app.buscador.AjustesActivity
+
+/** Ajustes de Lanzadera. También es el icono que sale en el launcher anterior para empezar. */
+class PreferenciasActivity : Pantalla() {
+
+    private companion object {
+        val TAMANOS = listOf(70, 80, 90, 100, 110, 120, 130)
+    }
+
+    override val titulo = "Pantalla de inicio"
+
+    private fun esPredeterminado(): Boolean = try {
+        getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_HOME) == true
+    } catch (_: Exception) {
+        false
+    }
+
+    override fun construir() {
+        val predeterminado = esPredeterminado()
+        seccion(null)
+        fila(
+            "Pantalla de inicio",
+            if (predeterminado) "Catapult es tu pantalla de inicio" else "Toca para usar Catapult como pantalla de inicio",
+            R.drawable.ic_inicio,
+        ) { elegirInicio(predeterminado) }
+        fila("Fondo de pantalla", "Los colores de Catapult salen del fondo (Android 12+)", R.drawable.ic_pincel) {
+            try {
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fondo de pantalla"))
+            } catch (_: Exception) {
+            }
+        }
+
+        seccionShizuku()
+
+        seccion("Pantalla de inicio")
+        interruptor("De un vistazo", "La fecha (y la alarma o la carga) encima de las apps", Ajustes.VISTAZO)
+        elegir("Columnas", numeros(3..7), (3..7).toList(), Ajustes.COLUMNAS)
+        elegir("Filas", numeros(3..8), (3..8).toList(), Ajustes.FILAS)
+        elegir("Tamaño de los iconos", TAMANOS.map { "$it %" }, TAMANOS, Ajustes.ICONO_INICIO) { Iconos.revisarTamano(this) }
+        interruptor("Nombres de las apps", "Debajo de los iconos de la pantalla de inicio", Ajustes.NOMBRES_INICIO)
+        elegir("Iconos en el dock", numeros(3..7), (3..7).toList(), Ajustes.COLUMNAS_DOCK)
+        elegir(
+            "Al deslizar hacia abajo",
+            listOf("Centro de control", "Buscador", "Notificaciones del sistema"),
+            listOf(0, 1, 2),
+            Ajustes.DESLIZAR_ABAJO,
+        )
+        interruptor(
+            "Gesto del Buscador",
+            "Deslizar hacia abajo por el centro de la pantalla abre el Buscador",
+            Ajustes.GESTO_BUSCADOR,
+        )
+        elegir(
+            "Barra de búsqueda de abajo",
+            listOf("Google (como en HyperOS)", "Buscador", "Ninguna"),
+            listOf(0, 1, 2),
+            Ajustes.BARRA,
+        )
+        interruptor("Próxima alarma", "En «De un vistazo», si suena en menos de 12 horas", Ajustes.VISTAZO_ALARMA)
+        interruptor("Carga de la batería", "En «De un vistazo», mientras se carga", Ajustes.VISTAZO_CARGA)
+
+        seccion("Iconos")
+        val paquetes = PaqueteIconos.instalados(this)
+        val elegido = Ajustes.s(this, Ajustes.PAQUETE_ICONOS)
+        val nombreElegido = paquetes.firstOrNull { it.first == elegido }?.second ?: "Ninguno (iconos de Pixel)"
+        fila("Paquete de iconos", nombreElegido, R.drawable.ic_pincel) { elegirPaquete(paquetes) }
+        if (Build.VERSION.SDK_INT >= 33) {
+            interruptor(
+                "Iconos temáticos",
+                "Iconos del color del fondo, en las apps que lo permiten (sin paquete de iconos)",
+                Ajustes.TEMATICOS,
+            ) { Iconos.olvidarTodo() }
+        }
+        val propios = Ajustes.sp(this).all.keys.count { it.startsWith(Ajustes.ICONO) }
+        if (propios > 0) {
+            fila("Restablecer iconos cambiados", "$propios app(s) con icono elegido a mano") {
+                val e = Ajustes.sp(this).edit()
+                Ajustes.sp(this).all.keys.filter { it.startsWith(Ajustes.ICONO) }.forEach { e.remove(it) }
+                e.apply()
+                Ajustes.cambios++
+                Iconos.olvidarTodo()
+                pintar()
+            }
+        }
+        nota("Para cambiar el icono de una sola app, mantenla pulsada › «Cambiar icono».")
+
+        seccion("Cajón de apps")
+        elegir("Columnas", numeros(3..7), (3..7).toList(), Ajustes.COLUMNAS_CAJON)
+        elegir("Tamaño de los iconos", TAMANOS.map { "$it %" }, TAMANOS, Ajustes.ICONO_CAJON) { Iconos.revisarTamano(this) }
+        interruptor("Nombres de las apps", "Debajo de los iconos del cajón", Ajustes.NOMBRES_CAJON)
+        interruptor("Apps más usadas", "Una fila arriba del cajón", Ajustes.SUGERENCIAS)
+        val ocultas = Ajustes.ocultas(this).size
+        fila("Apps ocultas", if (ocultas == 0) "Ninguna" else "$ocultas", R.drawable.ic_ocultar) {
+            startActivity(Intent(this, OcultasActivity::class.java))
+        }
+
+        seccion("Centro de control")
+        fila("Mosaicos", "Elige cuáles salen y en qué orden", R.drawable.ic_editar) {
+            startActivity(Intent(this, EditarCentroActivity::class.java))
+        }
+        val escribir = Settings.System.canWrite(this)
+        fila(
+            "Brillo y girar pantalla",
+            if (escribir) "✔ Permitido" else "Toca para permitir «Modificar ajustes del sistema»",
+            R.drawable.ic_brillo,
+        ) { abrir(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
+        val zen = getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true
+        fila(
+            "No molestar y silencio",
+            if (zen) "✔ Permitido" else "Toca para permitir el acceso a «No molestar»",
+            R.drawable.ic_no_molestar,
+        ) { abrir(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+        nota(
+            if (Consola.listo(this)) {
+                "Con Shizuku, wifi, datos, Bluetooth, modo avión, ubicación, ahorro y tema oscuro se encienden y apagan " +
+                    "de verdad. Mantén pulsado un mosaico para ir a sus ajustes."
+            } else {
+                "Sin Shizuku, Android no deja a las apps encender el wifi, el Bluetooth ni los datos: esos mosaicos abren " +
+                    "su panel del sistema. Mantén pulsado un mosaico para ir a sus ajustes."
+            },
+        )
+
+        seccion("Buscador")
+        fila("Ajustes del buscador", "El Buscador de Catapult: qué busca y su aspecto", R.drawable.ic_buscar) {
+            startActivity(Intent(this, AjustesActivity::class.java))
+        }
+
+        val version = try {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        } catch (_: Exception) {
+            ""
+        }
+        nota("Catapult $version · hecha para ir fluida en móviles con poca RAM")
+    }
+
+    private fun numeros(r: IntRange) = r.map { it.toString() }
+
+    // ------------------------------------------------------------------ Shizuku, permisos y HyperOS
+
+    private fun seccionShizuku() {
+        seccion("Shizuku y permisos")
+        val estado = Consola.estado(this)
+        val sub = when (estado) {
+            Consola.Estado.LISTO -> "✔ Conectado: mosaicos de verdad, panel de HyperOS bloqueado y permisos automáticos"
+            Consola.Estado.SIN_PERMISO -> "Toca para dejar que Catapult use Shizuku"
+            Consola.Estado.PARADO -> "Shizuku está parado: toca para abrirlo y ponerlo en marcha"
+            Consola.Estado.NO_INSTALADO -> "No está instalado: toca para instalarlo (gratis, Play Store)"
+        }
+        fila("Shizuku", sub, R.drawable.ic_escudo) {
+            when (estado) {
+                Consola.Estado.SIN_PERMISO -> Consola.pedirPermiso { si ->
+                    if (si) Guardian.revisar(this) { pintar() }
+                    pintar()
+                }
+                Consola.Estado.LISTO -> Toast.makeText(this, "Shizuku ya está conectado", Toast.LENGTH_SHORT).show()
+                else -> Consola.abrirShizuku(this)
+            }
+        }
+        val permisos = Guardian.resumen(this)
+        val faltan = permisos.count { !it.second }
+        fila(
+            "Permisos",
+            if (faltan == 0) "✔ Todos concedidos" else "Faltan $faltan de ${permisos.size}: toca para verlos",
+            R.drawable.ic_info,
+        ) { verPermisos() }
+        interruptor(
+            "Bloquear el panel de HyperOS",
+            "En la pantalla de inicio, deslizar hacia abajo abre solo el de Catapult (con Shizuku)",
+            Ajustes.BLOQUEAR_PANEL,
+        ) { si -> if (!si) Bloqueo.quitar(this, forzar = true) }
+        interruptor(
+            "Recuperar la pantalla de inicio",
+            "Si HyperOS deja de usar Catapult por su cuenta, vuelve a ponerla (con Shizuku). Apágalo antes de " +
+                "cambiar de launcher a propósito.",
+            Ajustes.MANTENER_INICIO,
+        )
+        nota(
+            "Cada 15 minutos, al encender el móvil y al volver a la pantalla de inicio, Catapult mira si el sistema le " +
+                "ha quitado algún permiso y se lo vuelve a dar. Shizuku hay que arrancarlo tras cada reinicio.",
+        )
+
+        seccion("HyperOS")
+        fila(
+            "Copiar mi pantalla de inicio de HyperOS",
+            "Las mismas apps en el mismo sitio, carpetas, dock y widgets",
+            R.drawable.ic_copiar,
+        ) { copiarHyperOS() }
+        Ajustes.s(this, Ajustes.ULTIMA_COPIA).takeIf { it.isNotEmpty() }?.let { nota("Última copia: $it") }
+    }
+
+    private fun verPermisos() {
+        val lista = Guardian.resumen(this).joinToString("\n") { (nombre, si) -> (if (si) "✔  " else "✘  ") + nombre }
+        val b = AlertDialog.Builder(this)
+            .setTitle("Permisos de Catapult")
+            .setMessage(lista)
+            .setNegativeButton("Cerrar", null)
+        if (Consola.listo(this)) {
+            b.setPositiveButton("Concederlos ahora") { _, _ ->
+                Guardian.revisar(this) { n ->
+                    Toast.makeText(this, if (n == 0) "No faltaba nada que se pueda conceder" else "Hecho", Toast.LENGTH_SHORT).show()
+                    pintar()
+                }
+            }
+        } else {
+            b.setPositiveButton("Configurar Shizuku") { _, _ -> Consola.abrirShizuku(this) }
+        }
+        b.show()
+    }
+
+    private fun copiarHyperOS() {
+        if (!Consola.listo(this)) {
+            AlertDialog.Builder(this)
+                .setTitle("Hace falta Shizuku")
+                .setMessage(
+                    "Para leer la pantalla de inicio de HyperOS, Catapult necesita Shizuku en marcha y con permiso " +
+                        "(arriba, en «Shizuku»).",
+                )
+                .setPositiveButton("Entendido", null)
+                .show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Copiar la pantalla de HyperOS")
+            .setMessage(
+                "Se abrirá la pantalla de inicio de HyperOS unos segundos y sus carpetas se abrirán y cerrarán solas " +
+                    "para leerlas. No toques el móvil hasta que vuelva Catapult.\n\nLo que tengas ahora en la pantalla " +
+                    "de inicio de Catapult se sustituye (las apps siguen en el cajón).",
+            )
+            .setPositiveButton("Copiar") { _, _ ->
+                Toast.makeText(this, "Copiando… no toques el móvil hasta que vuelva Catapult", Toast.LENGTH_LONG).show()
+                val app = applicationContext
+                // Lo lee un guion aparte; Lanzadera se cerrará y volverá sola con la copia hecha.
+                Thread {
+                    val error = ImportarHyperOS.empezar(app) ?: return@Thread
+                    Ajustes.sp(app).edit().putString(Ajustes.ULTIMA_COPIA, error).apply()
+                    Consola.enPrincipal { Toast.makeText(app, error, Toast.LENGTH_LONG).show() }
+                }.start()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun elegirPaquete(paquetes: List<Pair<String, String>>) {
+        if (paquetes.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("Paquete de iconos")
+                .setMessage(
+                    "No tienes ningún paquete de iconos instalado. Sirven los de Play Store compatibles con " +
+                        "Nova, Lawnchair o ADW (casi todos).",
+                )
+                .setPositiveButton("Buscar en Play Store") { _, _ ->
+                    abrir(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://search?q=icon pack")))
+                }
+                .setNegativeButton("Cerrar", null)
+                .show()
+            return
+        }
+        val nombres = listOf("Ninguno (iconos de Pixel)") + paquetes.map { it.second }
+        val actual = paquetes.indexOfFirst { it.first == Ajustes.s(this, Ajustes.PAQUETE_ICONOS) } + 1
+        AlertDialog.Builder(this)
+            .setTitle("Paquete de iconos")
+            .setSingleChoiceItems(nombres.toTypedArray(), actual) { d, i ->
+                Ajustes.poner(this, Ajustes.PAQUETE_ICONOS, if (i == 0) "" else paquetes[i - 1].first)
+                Iconos.olvidarTodo()
+                d.dismiss()
+                pintar()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    /** Si aún no es la pantalla de inicio, pide al sistema que lo sea (su propio diálogo); si no, sus ajustes. */
+    @Suppress("DEPRECATION")
+    private fun elegirInicio(yaLoEs: Boolean) {
+        if (!yaLoEs) {
+            try {
+                val rm = getSystemService(RoleManager::class.java)
+                if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                    startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), 1)
+                    return
+                }
+            } catch (_: Exception) {
+            }
+        }
+        // Si ya lo es y va a cambiar de launcher, el vigilante no debe devolverle a Lanzadera.
+        if (yaLoEs) Guardian.olvidarInicio(this)
+        abrir(Intent(Settings.ACTION_HOME_SETTINGS))
+    }
+
+    private fun abrir(i: Intent) {
+        try {
+            startActivity(i)
+        } catch (_: Exception) {
+            Toast.makeText(this, "No se puede abrir en este móvil", Toast.LENGTH_SHORT).show()
+        }
+    }
+}

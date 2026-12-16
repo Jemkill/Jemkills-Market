@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -105,7 +106,8 @@ enum class Seccion(
     /** No va en la build del POCO (ver [Funciones]). */
     val extra: Boolean = false,
 ) {
-    ATAJOS("Atajos", Icons.Filled.Home),
+    INICIO("Pantalla de inicio", Icons.Filled.Home, externa = true),
+    ATAJOS("Atajos", Icons.Filled.PlayArrow),
     RUTINAS("Rutinas", Icons.Filled.Refresh),
     ICONOS("Iconos", Icons.Filled.Face),
     SHH("Shh", Icons.Filled.Notifications, extra = true),
@@ -126,6 +128,7 @@ enum class Seccion(
 
 private fun abrirExterna(contexto: Context, s: Seccion) {
     val clase = when (s) {
+        Seccion.INICIO -> com.atajosbotones.app.lanzadera.PreferenciasActivity::class.java
         Seccion.ESCUDO -> EscudoActivity::class.java
         Seccion.BUSCADOR -> AjustesActivity::class.java
         else -> return
@@ -274,7 +277,7 @@ fun AppRaiz(destino: MutableState<String?>) {
                     Seccion.PERMISOS -> PantallaPermisos()
                     Seccion.AJUSTES -> PantallaAjustes()
                     // Se abren en su propia pantalla; aquí no se quedan nunca seleccionadas.
-                    Seccion.ESCUDO, Seccion.BUSCADOR -> PantallaAtajos(
+                    Seccion.INICIO, Seccion.ESCUDO, Seccion.BUSCADOR -> PantallaAtajos(
                         alEditar = { editando = it },
                         alVerPermisos = { seccion = Seccion.PERMISOS },
                     )
