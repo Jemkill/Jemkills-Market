@@ -56,7 +56,7 @@ Las ocho ideas que el usuario aprobó de golpe («añádelas poco a poco»):
 
 **Probado por ADB en el Redmi (builds 67–68)**: agrupar y desplegar, botón «Pausar» de Escudo, globo en
 Fotos dentro de la carpeta Google, los ajustes de los gestos y el selector de «Guardar copia» (cancelado).
-**Sin probar**: doble toque (bloquearía el móvil), dos dedos (ADB no hace multitoque), responder con el
+**El usuario probó el doble toque: funciona.** **Sin probar**: dos dedos (ADB no hace multitoque), responder con el
 teclado, la tarjeta de música (no sonaba nada), el tiempo (vistazo apagado) y restaurar una copia.
 
 ## Notificaciones, centro de control y panel de HyperOS (2026-12-16)
