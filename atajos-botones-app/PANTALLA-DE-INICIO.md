@@ -56,8 +56,8 @@ Las ocho ideas que el usuario aprobó de golpe («añádelas poco a poco»):
 
 **Probado por ADB en el Redmi (builds 67–68)**: agrupar y desplegar, botón «Pausar» de Escudo, globo en
 Fotos dentro de la carpeta Google, los ajustes de los gestos y el selector de «Guardar copia» (cancelado).
-**El usuario probó el doble toque: funciona.** **Sin probar**: dos dedos (ADB no hace multitoque), responder con el
-teclado, la tarjeta de música (no sonaba nada), el tiempo (vistazo apagado) y restaurar una copia.
+**El usuario probó el doble toque, los dos dedos y la tarjeta de música: funcionan.** **Sin probar**: responder
+con el teclado, el tiempo (vistazo apagado) y restaurar una copia.
 
 ## Notificaciones, centro de control y panel de HyperOS (2026-12-16)
 
@@ -86,6 +86,41 @@ teclado, la tarjeta de música (no sonaba nada), el tiempo (vistazo apagado) y r
 - **Probado por ADB en el Redmi 17 5G (build 64)**: desde el borde con el cajón abierto (izquierda →
   notificaciones, derecha → centro de control), lo mismo en la pantalla de inicio, `mDisabled1=0x10000`
   (HyperOS bloqueado) y sin cierres. El usuario también lo dio por bueno.
+
+## Paneles de Catapult en todas las apps (2026-12-16, build 75)
+
+El usuario los quería **dentro de cualquier app** («es fundamental»), no solo en la pantalla de inicio.
+
+- **`FranjaSuperior`** ya no es solo del cajón: con Ajustes › «Paneles de Catapult en todas las apps» (de
+  serie, encendido) y Catapult como pantalla de inicio, la ventana de accesibilidad invisible del alto de la
+  barra de estado está **en todas las apps**, en vertical y con el móvil desbloqueado (con la pantalla apagada,
+  el bloqueo puesto o en horizontal se quita, para no estorbar en juegos y vídeos ni dejar el bloqueo sin
+  panel). La pone y quita el servicio (`ServicioAtajos`: al conectar, al girar, pantalla encendida/apagada y
+  `USER_PRESENT`) y la pantalla de inicio (`alInicio`).
+- **Deslizar desde el borde**: en la pantalla de inicio baja su propio panel (`abrirPanelDesdeArriba`, ahora
+  también sin el cajón abierto); en otra app abre **`PanelesActivity`**, una actividad transparente
+  (`Tema.Paneles`, `singleInstance`, sin animación) con los mismos `CentroControl` y `PanelNotificaciones`
+  (ya no dependen de `InicioActivity`: reciben su `Deslizable`). Mientras el dedo sigue en la franja, esta le
+  pasa el movimiento (`PanelesActivity.seguir/soltar`) y el panel lo sigue; si el sistema corta el gesto, se
+  abre del todo. Se cierra (`finish`) al subir el panel, con Atrás o al irse a otra app (`onStop`).
+- **Panel de HyperOS bloqueado en todas las apps** mientras está la franja (`Bloqueo.ponerGlobal`, con
+  Shizuku); al quitarse la franja o pararse la accesibilidad se suelta (`FranjaSuperior.alPararServicio`).
+- **Probado por ADB en el Redmi (build 75)**: dentro de Ajustes, izquierda → notificaciones y derecha →
+  centro de control, cerrar con Atrás y deslizando hacia arriba, en la pantalla de inicio sigue igual y
+  `mDisabled1=0x10000` dentro de Ajustes. (La build 74 se cerraba al abrir: `window.insetsController` antes de
+  `setContentView`.)
+
+## La isla de HyperOS (2026-12-16)
+
+El usuario quiere que la isla («Xiaomi HyperIsland») no salga con nada porque le lastra el móvil. **Sin root no
+se puede quitar del todo**: la pinta `miui.systemui.plugin/miui.systemui.notification.
+NotificationDynamicIslandPluginImpl` («Shell cannot change component state») y depende de
+`persist.sys.feature.island=1` (`setprop` denegado); el proveedor `content://statusbar.notification`
+(`canShowFocus`, `setShowFocus`…) pide `com.android.systemui.permission.NOTIFICATION`; desactivar el
+complemento entero quitaría también el centro de control y el volumen; los ajustes de HyperIsland solo
+tienen la lista de apps. **Lo que sí**: Ajustes › «Apagar la isla de HyperOS» (`Isla.kt`, con Shizuku) pone
+`system notification_focus_protocol` a 0 (de serie, 3) y las apps no pueden mandar nada a la isla; `Guardian`
+lo repone si HyperOS lo cambia. Lo del sistema (música, carga, llamadas) sigue.
 
 ## Qué hace
 
