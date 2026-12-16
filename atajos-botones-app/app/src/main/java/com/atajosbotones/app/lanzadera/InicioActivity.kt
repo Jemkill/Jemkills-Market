@@ -639,7 +639,7 @@ class InicioActivity : Activity() {
 
     private fun actualizarVistazo(bateriaIntent: Intent?) {
         val partes = mutableListOf<String>()
-        if (Ajustes.b(this, Ajustes.VISTAZO_TIEMPO)) {
+        if (Ajustes.b(this, Ajustes.VISTAZO) && Ajustes.b(this, Ajustes.VISTAZO_TIEMPO)) {
             Tiempo.texto(this)?.let { partes.add(it) }
             Tiempo.actualizarSiToca(this) { if (!isDestroyed) actualizarVistazo(null) }
         }

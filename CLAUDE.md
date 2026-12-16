@@ -85,7 +85,9 @@ detalle; esto es el resumen.
   abajo por la izquierda baja las notificaciones con el aspecto de Catapult (`lanzadera/PanelNotificaciones.kt`,
   leídas por el lector de Shh) y por la derecha el centro de control; el panel de HyperOS sigue bloqueado
   también en el cajón, y ahí se baja desde el mismo borde gracias a una franja de accesibilidad
-  (`lanzadera/FranjaSuperior.kt`). Probado por ADB y por el usuario: funciona.
+  (`lanzadera/FranjaSuperior.kt`). Probado por ADB y por el usuario: funciona. **Build 69**: notificaciones
+  agrupadas, música, respuesta rápida, globos en los iconos, doble toque y dos dedos configurables, el tiempo
+  en «De un vistazo» y copia de seguridad en un archivo (detalles y qué falta probar en PANTALLA-DE-INICIO.md).
 - **Iconos**: icono de la app = catapulta blanca sobre naranja `#F57C00`. Todas las notificaciones y los
   mosaicos Atajo 1/2/3 usan `ic_catapulta`. Mosaicos con icono propio: Escudo `ic_escudo`, Buscador
   `ic_lupa`, Shh `ic_shh` (perfil mirando a la izquierda con el índice sobre los labios y el puño bajo la

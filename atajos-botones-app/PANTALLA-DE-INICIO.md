@@ -25,6 +25,40 @@ guardado en Lanzadera no pasa a Catapult (se recupera con «Copiar mi pantalla d
   cajón, panel de HyperOS desde el cajón y mosaico de otra app (Calculadora) con Shizuku. El pellizco, sin
   probar (ADB no hace gestos de dos dedos). **El usuario lo probó después: el pellizco funciona.**
 
+## Más funciones (2026-12-16, build 69)
+
+Las ocho ideas que el usuario aprobó de golpe («añádelas poco a poco»):
+
+1. **Notificaciones agrupadas por app** (`PanelNotificaciones`): plegadas se ve la última con «+N» y
+   «N más · Toca aquí para verlas»; desplegadas, todas y «Mostrar menos de…». Los chats (MessagingStyle,
+   `EXTRA_MESSAGES`) enseñan sus últimos 4 mensajes con quién los dice.
+2. **Música**: la notificación con `EXTRA_MEDIA_SESSION` va arriba como tarjeta propia (carátula, título,
+   artista; anterior / reproducir-pausa / siguiente por `MediaController`).
+3. **Respuesta rápida y botones**: hasta 3 acciones de la notificación por tarjeta (fondo de acento suave,
+   `tinte()`); las que llevan `RemoteInput` abren un campo en la tarjeta y lo mandan con
+   `RemoteInput.addResultsToIntent`. Mientras se escribe, las notificaciones nuevas no repintan
+   (`escribiendo`) y se deja hueco abajo para el teclado.
+4. **Globos de notificaciones** (`Insignias.kt`, Ajustes › «Globos de notificaciones»): número naranja con
+   borde blanco en la esquina del icono; las carpetas pequeñas, la suma; las grandes, en cada app. Sin fijas
+   ni resúmenes; un chat cuenta sus mensajes. El lector de Shh avisa con `FiltroNotificacionesService.oyentes`
+   (lista, la usan el panel y los globos).
+5. **Doble toque** en un hueco (de serie, bloquear la pantalla con la accesibilidad o Shizuku).
+6. **Dos dedos hacia abajo / arriba** (de serie, notificaciones / Buscador; se distingue del pellizco porque
+   la separación de los dedos apenas cambia). Los tres gestos se eligen en Ajustes › Pantalla de inicio
+   (`AccionesInicio.kt`: nada, bloquear, notificaciones, centro de control, cajón, Buscador, recientes o
+   abrir una app).
+7. **El tiempo en «De un vistazo»** (`Tiempo.kt`): Open-Meteo, gratis y sin clave, con la ubicación
+   redondeada a 2 decimales (~1 km), como mucho cada 30 min y solo si «De un vistazo» está encendido; el
+   dato caduca a las 3 h. El usuario tiene «De un vistazo» apagado (usa el widget del tiempo de HyperOS).
+8. **Copia de seguridad** (`Copia.kt`, Ajustes › «Copia de seguridad»): todo `lanzadera` a un JSON
+   (`catapult-inicio-AAAA-MM-DD.json`) con el selector de archivos; al restaurar se quitan los widgets que
+   no existen en ese móvil y no se copian `barra_widget`, `era_inicio` ni el tiempo.
+
+**Probado por ADB en el Redmi (builds 67–68)**: agrupar y desplegar, botón «Pausar» de Escudo, globo en
+Fotos dentro de la carpeta Google, los ajustes de los gestos y el selector de «Guardar copia» (cancelado).
+**Sin probar**: doble toque (bloquearía el móvil), dos dedos (ADB no hace multitoque), responder con el
+teclado, la tarjeta de música (no sonaba nada), el tiempo (vistazo apagado) y restaurar una copia.
+
 ## Notificaciones, centro de control y panel de HyperOS (2026-12-16)
 
 - **Deslizar hacia abajo, dividido como en HyperOS**: por la **mitad izquierda** bajan las notificaciones y
@@ -169,7 +203,6 @@ guardado en Lanzadera no pasa a Catapult (se recupera con «Copiar mi pantalla d
 ## Sin hacer (ideas)
 
 - La copia de HyperOS solo lee la página que está a la vista.
-- El tiempo en «De un vistazo» (haría falta ubicación e Internet).
 - En Xiaomi/HyperOS, los gestos de navegación a pantalla completa con un launcher de terceros pueden ir peor
   que con el de Xiaomi (lo decide el sistema). **Sin probar en el móvil.**
 
