@@ -32,6 +32,11 @@ class PreferenciasActivity : Pantalla() {
         val predeterminado = esPredeterminado()
         seccion(null)
         fila(
+            "Primeros pasos",
+            "La guía para dejar Catapult lista en un móvil nuevo: Shizuku, permisos y copia",
+            R.drawable.ic_info,
+        ) { startActivity(Intent(this, PrimerosPasosActivity::class.java)) }
+        fila(
             "Pantalla de inicio",
             if (predeterminado) "Catapult es tu pantalla de inicio" else "Toca para usar Catapult como pantalla de inicio",
             R.drawable.ic_inicio,

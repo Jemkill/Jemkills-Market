@@ -156,6 +156,9 @@ class InicioActivity : Activity() {
         bloquearSiToca()
         ponerFranjaSuperior()
         Guardian.revisarSiToca(this)
+        // La guía de «Primeros pasos», una vez y solo si falta algo. Con espera: tras instalar o actualizar,
+        // Shizuku tarda un poco en conectar y parecería que falta.
+        raiz.postDelayed({ if (reanudada) PrimerosPasosActivity.abrirSiHaceFalta(this) }, 3000)
         if (cambiosVistos != Ajustes.cambios) reconstruir()
         try {
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(bateria, IntentFilter(Intent.ACTION_BATTERY_CHANGED), Context.RECEIVER_NOT_EXPORTED)

@@ -103,10 +103,11 @@ detalle; esto es el resumen.
 3. **Tesela con la hora en 24 h**: hecho (los `TextClock` con `format12Hour="H:mm"` y las horas del tiempo y la
    agenda en `H:mm`). Falta ver la release de Tesela instalada en el móvil.
 4. **Tesela dentro de la pantalla de inicio de Catapult**: hecho (build 79, paquete `tesela/`, recursos
-   `tesela_*`, script `atajos-botones-app/scripts/portar-tesela.py`). Falta que el usuario coloque uno.
+   `tesela_*`, script `atajos-botones-app/scripts/portar-tesela.py`). **Probado por el usuario: funciona.**
 5. **Iconos de la pantalla de inicio desde la galería** (petición del usuario): hecho (build 79), sin probar.
-6. El usuario quiere **pasar el launcher a un compañero** con todo funcionando: ver la respuesta en el chat;
-   idea pendiente, que con Shizuku Catapult se dé sola la accesibilidad y el acceso a notificaciones.
+6. **Pasar el launcher a un compañero**: con Shizuku Catapult se da sola la accesibilidad, el acceso a
+   notificaciones y mandarlas (build 81); guía `atajos-botones-app/INSTALAR-EN-OTRO-MOVIL.md` y, dentro de la
+   app, «Primeros pasos» (build 82). Sin probar en un móvil nuevo.
 
 **Móvil nuevo POCO C95 Pro** (2026-12-09): el usuario copia el Redmi por cable en el asistente y luego
 quiere que **Claude, desde el otro PC, quite el bloatware él solo por ADB**. Todo en `poco-c95/`: seguir las

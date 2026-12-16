@@ -6,6 +6,9 @@ Android obliga a darlos en cada uno. Pero con **Shizuku** Catapult se los da cas
 Funciona en cualquier Android 10 o más nuevo; lo propio de HyperOS (bloquear su panel, la isla, el LED) solo
 en móviles Xiaomi con HyperOS.
 
+**Dentro de la app** está la misma guía, con lo que ya está hecho marcado y un botón para cada paso:
+Ajustes de la pantalla de inicio › **«Primeros pasos»** (se abre sola la primera vez si falta algo).
+
 ## 1. Instalar Catapult
 
 1. Descargar el APK de la última release «Atajos de botones (build N)» del repositorio (archivo

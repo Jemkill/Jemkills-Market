@@ -135,7 +135,8 @@ dependencia: WorkManager. Fuera de la build del POCO (`src/poco/AndroidManifest.
 ajustes va con `Funciones.extras`). Los widgets de la app Tesela que ya estén colocados no pasan solos: hay
 que poner los de Catapult y luego se puede desinstalar Tesela. **Ojo**: si se cambia algo en `widgets-app/`,
 volver a pasar el script (borra y rehace `tesela/`; los componentes del manifiesto se pegan a mano).
-**Probado por ADB (build 79)**: los 13 proveedores registrados y sin cierres. **Sin probar**: colocar uno.
+**Probado por ADB (build 79)**: los 13 proveedores registrados y sin cierres. **El usuario colocó un widget de
+Tesela desde Catapult: funciona.**
 
 ## Iconos desde la galería (2026-12-16, build 79)
 
@@ -152,6 +153,13 @@ automático, `Guardian` (con Shizuku) se da también la **accesibilidad** (añad
 `secure enabled_accessibility_services`), el **acceso a las notificaciones** (`cmd notification
 allow_listener`, solo en la completa) y **mandar notificaciones** (`pm grant POST_NOTIFICATIONS`); salen en
 Ajustes › «Permisos». La pantalla de inicio se pasa con «Copia de seguridad».
+
+**«Primeros pasos»** (`PrimerosPasosActivity`, build 82): la guía dentro de la app. Pasos con su estado (✔) y un
+botón cada uno: Catapult como pantalla de inicio (`RoleManager`), Shizuku (instalar, abrir o «Permitir»,
+con las instrucciones de la depuración inalámbrica), permisos (con Shizuku, «Darlos todos ahora» →
+`Guardian.revisar`; sin él, cada uno lleva a su pantalla del sistema), restaurar una copia y más ajustes.
+Se abre sola **una vez**, 3 s después de ver la pantalla de inicio, solo si falta Shizuku o la accesibilidad
+(clave `primeros_pasos_vista`); siempre está en Ajustes › «Primeros pasos».
 
 ## Qué hace
 

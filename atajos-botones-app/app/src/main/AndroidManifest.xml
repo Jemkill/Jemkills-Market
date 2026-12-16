@@ -825,6 +825,12 @@
             android:theme="@style/Tema.Lanzadera" />
 
         <activity
+            android:name=".lanzadera.PrimerosPasosActivity"
+            android:exported="false"
+            android:taskAffinity="com.atajosbotones.app.inicio"
+            android:theme="@style/Tema.Lanzadera" />
+
+        <activity
             android:name=".lanzadera.ElegirIconoActivity"
             android:exported="false"
             android:theme="@style/Tema.Lanzadera"
