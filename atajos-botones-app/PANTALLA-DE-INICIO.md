@@ -151,6 +151,18 @@ En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerr
   saturación, brillo y `#RRGGBB`), rehecho con vistas en `profundidad/SelectorColor.kt` porque la pantalla de inicio
   no usa Compose. Sale abajo sin oscurecer y la página sube arriba, para ver el reloj cambiar al momento; «Cancelar»
   devuelve el color de antes.
+- **Fuentes de HyperOS, ancho y zoom** (build 98). El usuario vio que al alargar las cifras salían demasiado anchas
+  y quería una como la del reloj de HyperOS pero de color sólido. Ese reloj es **MiSans Rounded**
+  (`/product/fonts/MiSansRoundedF.ttf`, ejes `wght` 150-700, `wdth` 10-100 y **`HGHT` 10-100**: el alto, que es
+  como HyperOS alarga el reloj sin deformarlo). Catapult las lee **del propio móvil** (no van en el APK, son de
+  Xiaomi): MiSansRoundedF, MiSansSquareF, MiSansRCF y MiSansCondensed2T (`wdth` 10-200); en la lista solo salen si
+  existen. En el Redmi hay más en `/product/fonts` (MitypeClock, MiClock…, sin ejes útiles). `VistaProfundidad.medirReloj`:
+  con `HGHT`, «Alargar» sube el alto y «Ancho de las cifras» (nuevo, 0,4-1,5) busca el `wdth` por bisección; con
+  solo `wdth`, más grande y más estrecha; sin ejes, se estira. Lo que no alcanzan los ejes, se estira. Se centra con
+  `getTextBounds` (el `HGHT` no cambia las métricas). «Alargar» llega a ×5.
+  **Zoom de la foto** (`Estilo.zoom`, 1-3, deslizador y pellizco en la vista previa, `pellizcar` deja fijo el punto
+  bajo los dedos): con zoom hay margen para mover el sujeto también arriba y abajo. `Profundidad.matrizFoto` la usan
+  la vista y «Poner la foto de fondo de bloqueo de HyperOS». Una foto nueva vuelve a zoom 1.
 - No va en la build del POCO.
 - **Probado por ADB en el Redmi (build 92)**: la primera vez el recorte falló porque el modelo se estaba
   descargando (ahora hay «Volver a recortar»; además las fotos HDR se pasan a ARGB_8888 sRGB). Al apagar y encender

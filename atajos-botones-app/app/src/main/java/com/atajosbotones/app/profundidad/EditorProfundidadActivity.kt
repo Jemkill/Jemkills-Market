@@ -6,7 +6,6 @@ import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -14,6 +13,7 @@ import android.provider.MediaStore
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -86,7 +86,7 @@ class EditorProfundidadActivity : Pantalla() {
         })
         if (hayFoto) {
             nota(
-                if (s != null) "Arrastra la foto para encuadrarla." else
+                if (s != null) "Arrastra la foto para encuadrarla; con dos dedos, zoom (para poder bajar o subir al sujeto)." else
                     "Esta foto no tiene recorte (no se encontró a nadie): el reloj va encima de todo.",
             )
         }
@@ -102,6 +102,7 @@ class EditorProfundidadActivity : Pantalla() {
             fila("Volver a recortar", "Por si la primera vez no salió (el recortador se estaba descargando)") { reintentar() }
         }
         if (hayFoto) {
+            deslizador("Zoom de la foto", e.zoom, 1f, 3f) { guardar { copy(zoom = it) } }
             val sw = Switch(this).apply {
                 isChecked = Profundidad.encendida(this@EditorProfundidadActivity)
                 isClickable = false
@@ -118,15 +119,18 @@ class EditorProfundidadActivity : Pantalla() {
 
             seccion("Reloj (se mantiene aunque cambies la foto)")
             deslizador("Tamaño", e.tamano, 0.18f, 0.5f) { guardar { copy(tamano = it) } }
-            deslizador("Alargar", e.estirar, 1f, 3f) { guardar { copy(estirar = it) } }
+            deslizador("Alargar", e.estirar, 1f, 5f) { guardar { copy(estirar = it) } }
+            deslizador("Ancho de las cifras", e.ancho, 0.4f, 1.5f) { guardar { copy(ancho = it) } }
             deslizador("Altura", e.altura, 0.1f, 0.7f) { guardar { copy(altura = it) } }
-            val fuentes = Fuentes.lista.map { it.nombre }
-            val fuente = e.fuente.coerceIn(0, fuentes.size - 1)
+            // Solo las que hay en este móvil (las de HyperOS se leen del sistema).
+            val posiciones = Fuentes.disponibles()
+            val fuentes = posiciones.map { Fuentes.lista[it].nombre }
+            val fuente = posiciones.indexOf(e.fuente).coerceAtLeast(0)
             fila("Fuente", fuentes[fuente]) {
                 AlertDialog.Builder(this)
                     .setTitle("Fuente del reloj")
                     .setSingleChoiceItems(fuentes.toTypedArray(), fuente) { d, i ->
-                        guardar { copy(fuente = i) }
+                        guardar { copy(fuente = posiciones[i]) }
                         d.dismiss()
                         pintar()
                     }
@@ -195,17 +199,31 @@ class EditorProfundidadActivity : Pantalla() {
     }
 
     @SuppressLint("ClickableViewAccessibility")
+    /** Arrastrar con un dedo mueve la foto; con dos, zoom. Se guarda al soltar. */
     private fun arrastrable(v: VistaProfundidad) {
         var x0 = 0f
         var y0 = 0f
+        var dosDedos = false
+        val zoom0 = floatArrayOf(1f)
+        val escala = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(d: ScaleGestureDetector): Boolean {
+                v.pellizcar(d.scaleFactor, d.focusX, d.focusY)
+                return true
+            }
+        })
         v.setOnTouchListener { _, ev ->
+            escala.onTouchEvent(ev)
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     x0 = ev.x
                     y0 = ev.y
+                    dosDedos = false
+                    zoom0[0] = v.estilo.zoom
                     v.parent?.requestDisallowInterceptTouchEvent(true)
                 }
-                MotionEvent.ACTION_MOVE -> {
+                // Con dos dedos no se arrastra (hasta soltar todos), para que el zoom no dé saltos.
+                MotionEvent.ACTION_POINTER_DOWN -> dosDedos = true
+                MotionEvent.ACTION_MOVE -> if (!dosDedos) {
                     v.arrastrar(ev.x - x0, ev.y - y0)
                     x0 = ev.x
                     y0 = ev.y
@@ -213,6 +231,8 @@ class EditorProfundidadActivity : Pantalla() {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     Profundidad.guardar(this, v.estilo)
                     v.parent?.requestDisallowInterceptTouchEvent(false)
+                    // Para que el deslizador del zoom marque el nuevo.
+                    if (v.estilo.zoom != zoom0[0]) pintar()
                 }
             }
             true
@@ -246,7 +266,7 @@ class EditorProfundidadActivity : Pantalla() {
             .show()
         espera = dialogo
         // Foto nueva: encuadre centrado.
-        Profundidad.guardar(this, Profundidad.estilo(this).copy(ox = 0.5f, oy = 0.5f))
+        Profundidad.guardar(this, Profundidad.estilo(this).copy(ox = 0.5f, oy = 0.5f, zoom = 1f))
         Profundidad.importar(this, uri, avance = { dialogo.setMessage(it) }) { error ->
             if (isDestroyed) return@importar
             dialogo.dismiss()
@@ -283,11 +303,7 @@ class EditorProfundidadActivity : Pantalla() {
         Thread {
             val ok = try {
                 val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                val k = maxOf(w / f.width.toFloat(), h / f.height.toFloat())
-                val m = Matrix().apply {
-                    setScale(k, k)
-                    postTranslate((w - f.width * k) * e.ox, (h - f.height * k) * e.oy)
-                }
+                val m = Profundidad.matrizFoto(f, w, h, e)
                 Canvas(out).drawBitmap(f, m, Paint(Paint.FILTER_BITMAP_FLAG))
                 WallpaperManager.getInstance(this).setBitmap(out, null, true, WallpaperManager.FLAG_LOCK)
                 true

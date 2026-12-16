@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.view.View
 import java.text.SimpleDateFormat
@@ -45,20 +46,15 @@ class VistaProfundidad(c: Context) : View(c) {
     private val hora = SimpleDateFormat("H:mm", Locale.getDefault())
     private val dia = SimpleDateFormat("EEEE, d 'de' MMMM", Locale.getDefault())
 
-    /** Encaja la foto llenando la vista («centerCrop») con el encuadre elegido. */
-    private fun ajustar(b: Bitmap): Float {
-        val k = maxOf(width / b.width.toFloat(), height / b.height.toFloat())
-        val dx = (width - b.width * k) * estilo.ox
-        val dy = (height - b.height * k) * estilo.oy
-        matriz.setScale(k, k)
-        matriz.postTranslate(dx, dy)
-        return k
+    /** Encaja la foto llenando la vista («centerCrop») con el zoom y el encuadre elegidos. */
+    private fun ajustar(b: Bitmap) {
+        Profundidad.matrizFoto(b, width, height, estilo, matriz)
     }
 
     /** Mover el encuadre al arrastrar en la vista previa; devuelve el estilo nuevo. */
     fun arrastrar(ddx: Float, ddy: Float): Profundidad.Estilo {
         val b = fondo ?: return estilo
-        val k = maxOf(width / b.width.toFloat(), height / b.height.toFloat())
+        val k = maxOf(width / b.width.toFloat(), height / b.height.toFloat()) * estilo.zoom.coerceIn(1f, 4f)
         val rx = width - b.width * k
         val ry = height - b.height * k
         var e = estilo
@@ -66,6 +62,26 @@ class VistaProfundidad(c: Context) : View(c) {
         if (ry < -1f) e = e.copy(oy = ((ry * e.oy + ddy) / ry).coerceIn(0f, 1f))
         estilo = e
         return e
+    }
+
+    /** Zoom con dos dedos: el punto ([fx], [fy]) de la foto se queda debajo de los dedos. */
+    fun pellizcar(factor: Float, fx: Float, fy: Float): Profundidad.Estilo {
+        val b = fondo ?: return estilo
+        val base = maxOf(width / b.width.toFloat(), height / b.height.toFloat())
+        val e = estilo
+        val z2 = (e.zoom * factor).coerceIn(1f, 4f)
+        val k1 = base * e.zoom.coerceIn(1f, 4f)
+        val k2 = base * z2
+        fun eje(ancho: Int, lado: Int, o: Float, f: Float): Float {
+            val r1 = ancho - lado * k1
+            val r2 = ancho - lado * k2
+            if (r2 > -1f) return 0.5f
+            val punto = (f - r1 * o) / k1
+            return ((f - punto * k2) / r2).coerceIn(0f, 1f)
+        }
+        val n = e.copy(zoom = z2, ox = eje(width, b.width, e.ox, fx), oy = eje(height, b.height, e.oy, fy))
+        estilo = n
+        return n
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -86,13 +102,13 @@ class VistaProfundidad(c: Context) : View(c) {
         val r = medirReloj(texto)
         reloj.typeface = r.tipo
         reloj.textSize = r.tamano
-        // Las cifras no tienen parte de abajo: se centra la altura de una cifra, no la de toda la línea.
-        val altoDibujado = -reloj.fontMetrics.ascent * 0.72f
-        val alto = altoDibujado * r.escalaY
+        // Se centra la altura real de las cifras (el eje de alto no cambia las medidas de la fuente).
+        reloj.getTextBounds(texto, 0, texto.length, caja)
+        val alto = caja.height() * r.escalaY
         val base = centro + alto / 2f
         canvas.save()
-        canvas.scale(1f, r.escalaY, width / 2f, centro)
-        canvas.drawText(texto, width / 2f, centro + altoDibujado / 2f, reloj)
+        canvas.scale(r.escalaX, r.escalaY, width / 2f, centro)
+        canvas.drawText(texto, width / 2f, centro - (caja.top + caja.bottom) / 2f, reloj)
         canvas.restore()
         // El sujeto, encima del reloj.
         val s = sujeto
@@ -107,51 +123,89 @@ class VistaProfundidad(c: Context) : View(c) {
         }
     }
 
-    private class Reloj(val tipo: android.graphics.Typeface, val tamano: Float, val escalaY: Float)
+    private val caja = Rect()
+
+    private class Reloj(val tipo: android.graphics.Typeface, val tamano: Float, val escalaX: Float, val escalaY: Float)
 
     /**
-     * Cómo dibujar el reloj para que mida lo mismo de ancho que sin alargar y [Profundidad.Estilo.estirar] veces
-     * más de alto:
-     * - con una fuente con eje de ancho, la propia fuente estrecha las cifras (`wdth`) y se dibujan más grandes,
-     *   así que no se deforman; si ni lo más estrecho basta, el resto se estira;
-     * - sin eje de ancho, se estira en vertical.
-     * En los dos casos se baja un poco el grosor al alargar, para que los trazos no engorden.
+     * Cómo dibujar el reloj para que las cifras midan [Profundidad.Estilo.ancho] veces su ancho normal y
+     * [Profundidad.Estilo.estirar] veces su alto, deformándolas lo menos posible:
+     * - con eje de alto (las de HyperOS): se alargan con `HGHT`, como hace HyperOS, y el ancho con `wdth`;
+     * - con eje de ancho: se dibujan más grandes y la fuente se estrecha (`wdth`) hasta el ancho pedido;
+     * - sin ejes: se estiran (y se les baja un poco el grosor, para que los trazos no engorden).
+     * Lo que los ejes no alcanzan, se estira.
      */
     private fun medirReloj(texto: String): Reloj {
         val e = estilo
-        val f = Fuentes.fuente(e.fuente)
-        val peso = Fuentes.pesos[e.grosor.coerceIn(0, Fuentes.pesos.size - 1)].second
+        val n = e.fuente
+        val f = Fuentes.fuente(n)
+        val peso = Fuentes.peso(e.grosor)
         val s = width * e.tamano
-        val k = e.estirar.coerceIn(1f, 4f)
-        val normal = Fuentes.variable(context, e.fuente, peso, 100f)
-        if (k < 1.01f) return Reloj(normal, s, 1f)
-        reloj.typeface = normal
-        reloj.textSize = s
-        val ancho0 = reloj.measureText(texto)
-        val minimo = f.anchoMin
-        if (minimo == null || ancho0 <= 0f) {
-            val p = (peso / Math.pow(k.toDouble(), 0.5)).toInt()
-            return Reloj(Fuentes.variable(context, e.fuente, p, 100f), s, k)
+        val k = e.estirar.coerceIn(1f, 5f)
+        val normal = Fuentes.variable(context, n, peso, null, null)
+        fun ancho(t: android.graphics.Typeface, tam: Float): Float {
+            reloj.typeface = t
+            reloj.textSize = tam
+            return reloj.measureText(texto)
         }
-        // Ancho que tendría a tamaño s·k con el wdth normal y con el más estrecho; entre medias, casi lineal.
-        val grande = s * k
-        val pesoGrande = (peso / Math.pow(k.toDouble(), 0.6)).toInt()
-        reloj.textSize = grande
-        reloj.typeface = Fuentes.variable(context, e.fuente, pesoGrande, minimo)
-        val aMin = reloj.measureText(texto)
-        reloj.typeface = Fuentes.variable(context, e.fuente, pesoGrande, 100f)
-        val a100 = reloj.measureText(texto)
-        val w = when {
-            aMin >= ancho0 -> minimo
-            a100 <= ancho0 -> 100f
-            else -> minimo + (100f - minimo) * (ancho0 - aMin) / (a100 - aMin)
+        fun alto(t: android.graphics.Typeface, tam: Float): Float {
+            reloj.typeface = t
+            reloj.textSize = tam
+            reloj.getTextBounds(texto, 0, texto.length, caja)
+            return caja.height().toFloat()
         }
-        val tipo = Fuentes.variable(context, e.fuente, pesoGrande, w)
-        reloj.typeface = tipo
-        val a = reloj.measureText(texto)
-        // Si ni con lo más estrecho cabe, se dibuja más pequeño y lo que falta de alto se estira.
-        val tam = if (a > ancho0) grande * ancho0 / a else grande
-        return Reloj(tipo, tam, grande / tam)
+        val ancho0 = ancho(normal, s)
+        val objetivo = ancho0 * e.ancho.coerceIn(0.3f, 2f)
+        if (ancho0 <= 0f) return Reloj(normal, s, 1f, k)
+
+        /** El `wdth` que deja el texto más cerca de [objetivo] a tamaño [tam]: fuente y ancho que mide. */
+        fun buscarAncho(tam: Float, p: Int, hght: Float?): Pair<android.graphics.Typeface, Float> {
+            val w = f.wdth ?: return Fuentes.variable(context, n, p, null, hght).let { it to ancho(it, tam) }
+            var lo = w.first
+            var hi = w.third
+            val tLo = Fuentes.variable(context, n, p, lo, hght)
+            val aLo = ancho(tLo, tam)
+            if (aLo >= objetivo) return tLo to aLo
+            val tHi = Fuentes.variable(context, n, p, hi, hght)
+            val aHi = ancho(tHi, tam)
+            if (aHi <= objetivo) return tHi to aHi
+            repeat(7) {
+                val medio = (lo + hi) / 2f
+                if (ancho(Fuentes.variable(context, n, p, medio, hght), tam) > objetivo) hi = medio else lo = medio
+            }
+            val t = Fuentes.variable(context, n, p, lo, hght)
+            return t to ancho(t, tam)
+        }
+
+        val hg = f.hght
+        if (hg != null) {
+            // Eje de alto: a la altura normal (HGHT mínimo) y a la máxima, y en medio casi lineal.
+            val h0 = alto(normal, s)
+            val hMax = alto(Fuentes.variable(context, n, peso, null, hg.second), s)
+            val meta = h0 * k
+            val (hv, resto) = when {
+                hMax <= h0 + 1f -> hg.first to k
+                meta >= hMax -> hg.second to meta / hMax
+                else -> hg.first + (hg.second - hg.first) * (meta - h0) / (hMax - h0) to 1f
+            }
+            val (t, a) = buscarAncho(s, peso, hv)
+            return Reloj(t, s, if (a > 0f) objetivo / a else 1f, resto)
+        }
+        if (f.wdth != null) {
+            // Más grande y más estrecha: mide lo pedido de ancho y k veces de alto.
+            val grande = s * k
+            val p = (peso / Math.pow(k.toDouble(), 0.6)).toInt()
+            val (t, a) = buscarAncho(grande, p, null)
+            if (a <= 0f) return Reloj(t, grande, 1f, 1f)
+            // Ni lo más estrecho basta: más pequeña, y lo que falta de alto se estira.
+            if (a > objetivo) {
+                val tam = grande * objetivo / a
+                return Reloj(t, tam, 1f, grande / tam)
+            }
+            return Reloj(t, grande, objetivo / a, 1f)
+        }
+        val p = if (k > 1.01f) (peso / Math.pow(k.toDouble(), 0.5)).toInt() else peso
+        return Reloj(Fuentes.variable(context, n, p, null, null), s, objetivo / ancho0, k)
     }
 
     // --- Al cambiar el minuto, se repinta ---

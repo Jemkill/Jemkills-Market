@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
@@ -53,7 +54,19 @@ object Profundidad {
         val fecha: Boolean = true,
         /** Cuánto se alargan las cifras hacia arriba y abajo, como el reloj de HyperOS (1 = normal). */
         val estirar: Float = 1f,
+        /** Ancho de las cifras respecto al normal de la fuente (1 = normal, 0,4 = muy estrechas). */
+        val ancho: Float = 1f,
+        /** Zoom de la foto (1 = llena la pantalla justo); con más, hay sitio para mover el sujeto en los dos ejes. */
+        val zoom: Float = 1f,
     )
+
+    /** Coloca la foto [b] llenando [w]×[h] con el zoom y el encuadre de [e]. La usan la vista y el fondo del sistema. */
+    fun matrizFoto(b: Bitmap, w: Int, h: Int, e: Estilo, m: Matrix = Matrix()): Matrix {
+        val k = maxOf(w / b.width.toFloat(), h / b.height.toFloat()) * e.zoom.coerceIn(1f, 4f)
+        m.setScale(k, k)
+        m.postTranslate((w - b.width * k) * e.ox, (h - b.height * k) * e.oy)
+        return m
+    }
 
     private fun sp(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -64,6 +77,7 @@ object Profundidad {
             ox = p.getFloat("ox", d.ox), oy = p.getFloat("oy", d.oy), altura = p.getFloat("altura", d.altura),
             tamano = p.getFloat("tamano", d.tamano), color = p.getInt("color", d.color), grosor = p.getInt("grosor", d.grosor),
             fuente = p.getInt("fuente", d.fuente), fecha = p.getBoolean("fecha", d.fecha), estirar = p.getFloat("estirar", d.estirar),
+            ancho = p.getFloat("ancho", d.ancho), zoom = p.getFloat("zoom", d.zoom),
         )
     }
 
@@ -73,6 +87,7 @@ object Profundidad {
             .putInt("color", e.color).putInt("grosor", e.grosor).putBoolean("fecha", e.fecha)
             .putFloat("estirar", e.estirar)
             .putInt("fuente", e.fuente)
+            .putFloat("ancho", e.ancho).putFloat("zoom", e.zoom)
             .apply()
     }
 
