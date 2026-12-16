@@ -31,7 +31,7 @@ abstract class Pantalla : Activity() {
     protected lateinit var col: Colores
     protected lateinit var raiz: FrameLayout
     protected lateinit var contenido: LinearLayout
-    private lateinit var scroll: ScrollView
+    protected lateinit var scroll: ScrollView
     private var tarjeta: LinearLayout? = null
 
     abstract val titulo: String

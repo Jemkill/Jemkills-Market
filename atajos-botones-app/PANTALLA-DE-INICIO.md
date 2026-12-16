@@ -147,6 +147,10 @@ En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerr
   A todas se les baja el grosor al alargar (÷k^0,6 con ancho, ÷k^0,5 sin él). Las fuentes se copian una vez a
   `noBackupFilesDir/fuentes/` y se abren con `Typeface.Builder(File)` (desde los assets se copiaban enteras en
   memoria cada vez).
+- **Color del reloj** (build 97): el mismo menú que los widgets de Tesela (24 muestras `COLORES_SUGERIDOS`, matiz,
+  saturación, brillo y `#RRGGBB`), rehecho con vistas en `profundidad/SelectorColor.kt` porque la pantalla de inicio
+  no usa Compose. Sale abajo sin oscurecer y la página sube arriba, para ver el reloj cambiar al momento; «Cancelar»
+  devuelve el color de antes.
 - No va en la build del POCO.
 - **Probado por ADB en el Redmi (build 92)**: la primera vez el recorte falló porque el modelo se estaba
   descargando (ahora hay «Volver a recortar»; además las fotos HDR se pasan a ARGB_8888 sRGB). Al apagar y encender

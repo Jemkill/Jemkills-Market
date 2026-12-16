@@ -36,17 +36,6 @@ class EditorProfundidadActivity : Pantalla() {
     private var vista: VistaProfundidad? = null
     private var espera: AlertDialog? = null
 
-    private val colores = listOf(
-        "Blanco" to 0xFFFFFFFF.toInt(),
-        "Crema" to 0xFFFFF1D6.toInt(),
-        "Negro" to 0xFF111111.toInt(),
-        "Naranja" to 0xFFF57C00.toInt(),
-        "Rojo" to 0xFFE53935.toInt(),
-        "Rosa" to 0xFFF48FB1.toInt(),
-        "Azul claro" to 0xFF90CAF9.toInt(),
-        "Verde menta" to 0xFFA5D6A7.toInt(),
-    )
-
     /** Tamaño real de la pantalla en vertical, para que la vista previa tenga su misma forma. */
     private fun pantalla(): Pair<Int, Int> {
         val (a, b) = if (Build.VERSION.SDK_INT >= 30) {
@@ -157,17 +146,14 @@ class EditorProfundidadActivity : Pantalla() {
                     .setNegativeButton("Cancelar", null)
                     .show()
             }
-            val actual = colores.indexOfFirst { it.second == e.color }
-            fila("Color", if (actual >= 0) colores[actual].first else "Propio") {
-                AlertDialog.Builder(this)
-                    .setTitle("Color del reloj")
-                    .setSingleChoiceItems(colores.map { it.first }.toTypedArray(), actual) { d, i ->
-                        guardar { copy(color = colores[i].second) }
-                        d.dismiss()
-                        pintar()
-                    }
-                    .setNegativeButton("Cancelar", null)
-                    .show()
+            fila("Color", String.format("#%06X", e.color and 0xFFFFFF)) {
+                // Arriba del todo, para ver el reloj encima del menú mientras se elige.
+                scroll.smoothScrollTo(0, 0)
+                SelectorColor.mostrar(
+                    this, "Color del reloj", e.color,
+                    alCambiar = { c -> guardar { copy(color = c) } },
+                    alTerminar = { pintar() },
+                )
             }
             val swFecha = Switch(this).apply {
                 isChecked = e.fecha
