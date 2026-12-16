@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.content.Intent
+import com.atajosbotones.app.logica.Funciones
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
