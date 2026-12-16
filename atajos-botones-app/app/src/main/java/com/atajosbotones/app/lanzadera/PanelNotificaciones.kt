@@ -337,7 +337,7 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
                 setPadding(act.dp(14), act.dp(7), act.dp(14), act.dp(7))
                 background = RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF),
-                    GradientDrawable().apply { setColor(col.campo); cornerRadius = act.dpf(16f) },
+                    GradientDrawable().apply { setColor(tinte()); cornerRadius = act.dpf(16f) },
                     null,
                 )
                 setOnClickListener {
@@ -358,7 +358,7 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(act.dp(14), 0, act.dp(4), 0)
-            background = GradientDrawable().apply { setColor(col.campo); cornerRadius = act.dpf(22f) }
+            background = GradientDrawable().apply { setColor(tinte()); cornerRadius = act.dpf(22f) }
         }
         val campo = EditText(act).apply {
             hint = a.remoteInputs.firstOrNull { it.allowFreeFormInput }?.label ?: "Escribe una respuesta"
@@ -413,6 +413,9 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
             scroll.smoothScrollTo(0, (y - act.dp(96)).coerceAtLeast(0))
         }, 250)
     }
+
+    /** Fondo de botones y campos dentro de una tarjeta: el color de acento suave (el de los campos es el de la tarjeta). */
+    private fun tinte() = (col.mosaicoOn and 0x00FFFFFF) or 0x38000000
 
     private fun teclado(v: View, mostrar: Boolean) {
         val imm = act.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
