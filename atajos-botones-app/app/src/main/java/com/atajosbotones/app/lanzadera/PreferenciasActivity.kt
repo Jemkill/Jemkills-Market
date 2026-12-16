@@ -15,6 +15,8 @@ class PreferenciasActivity : Pantalla() {
 
     private companion object {
         val TAMANOS = listOf(70, 80, 90, 100, 110, 120, 130)
+        const val GUARDAR = 31
+        const val RESTAURAR = 32
     }
 
     override val titulo = "Pantalla de inicio"
@@ -208,6 +210,68 @@ class PreferenciasActivity : Pantalla() {
             R.drawable.ic_copiar,
         ) { copiarHyperOS() }
         Ajustes.s(this, Ajustes.ULTIMA_COPIA).takeIf { it.isNotEmpty() }?.let { nota("Última copia: $it") }
+
+        seccion("Copia de seguridad")
+        fila("Guardar copia", "Páginas, dock, carpetas, centro de control y ajustes en un archivo", R.drawable.ic_guardar) {
+            val fecha = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+            abrirArchivo(
+                Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json").putExtra(Intent.EXTRA_TITLE, "catapult-inicio-$fecha.json"),
+                GUARDAR,
+            )
+        }
+        fila("Restaurar copia", "Sustituye la pantalla de inicio actual por la del archivo", R.drawable.ic_restaurar) {
+            abrirArchivo(
+                Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream")),
+                RESTAURAR,
+            )
+        }
+        nota("Los widgets son de este móvil: al restaurar en otro, hay que volver a ponerlos.")
+    }
+
+    private fun abrirArchivo(i: Intent, codigo: Int) {
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, codigo)
+        } catch (_: Exception) {
+            Toast.makeText(this, "No hay ninguna app para elegir archivos", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data ?: return
+        if (resultCode != RESULT_OK) return
+        when (requestCode) {
+            GUARDAR -> try {
+                contentResolver.openOutputStream(uri, "wt")?.use { it.write(Copia.exportar(this).toByteArray()) }
+                Toast.makeText(this, "Copia guardada", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(this, "No se ha podido guardar: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+            RESTAURAR -> AlertDialog.Builder(this)
+                .setTitle("Restaurar copia")
+                .setMessage("La pantalla de inicio actual (páginas, carpetas, centro de control y ajustes) se sustituirá por la de la copia.")
+                .setPositiveButton("Restaurar") { _, _ ->
+                    try {
+                        val texto = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: return@setPositiveButton
+                        val perdidos = Copia.importar(this, texto)
+                        Toast.makeText(
+                            this,
+                            if (perdidos == 0) "Copia restaurada" else "Copia restaurada ($perdidos widgets no existen en este móvil)",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        pintar()
+                    } catch (e: Exception) {
+                        Toast.makeText(this, "No se ha podido restaurar: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        }
     }
 
     private fun verPermisos() {
@@ -324,4 +388,5 @@ class PreferenciasActivity : Pantalla() {
             AccionesInicio.elegir(this, titulo, clave) { pintar() }
         }
     }
+
 }
