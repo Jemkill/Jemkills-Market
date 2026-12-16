@@ -426,7 +426,7 @@
         <activity
             android:name=".profundidad.EditorProfundidadActivity"
             android:exported="false"
-            android:taskAffinity="com.atajosbotones.app.inicio"
+            android:screenOrientation="portrait"
             android:theme="@style/Tema.Lanzadera" />
         <!-- Que Play Services descargue el recortador del efecto profundidad al instalar. -->
         <meta-data

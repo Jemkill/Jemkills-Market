@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import android.graphics.Typeface
 import android.view.View
 import java.text.SimpleDateFormat
@@ -37,6 +39,60 @@ class VistaProfundidad(c: Context) : View(c) {
         }
 
     private val pintura = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+
+    /**
+     * Los dos botones de abajo ([Botones]): icono, si el icono es un glifo (se pinta de blanco) y si está encendido
+     * (la linterna). `null`: sin botón. Los pone quien usa la vista.
+     */
+    class Boton(val icono: Drawable?, val glifo: Boolean, val encendido: Boolean = false)
+
+    var botones: List<Boton?> = listOf(null, null)
+        set(v) {
+            field = v
+            invalidate()
+        }
+
+    /** El botón que se está pulsando (se dibuja más grande, como en iOS), o -1. */
+    var pulsado = -1
+        set(v) {
+            field = v
+            invalidate()
+        }
+
+    /** Dónde quedó el reloj (con la fecha) en el último dibujo, para tocarlo en el editor. */
+    val zonaReloj = RectF()
+
+    /** Marco alrededor del reloj (el editor lo enseña mientras se cambia). */
+    var marcarReloj = false
+        set(v) {
+            field = v
+            invalidate()
+        }
+
+    private val circulo = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val marco = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = 0xCCFFFFFF.toInt()
+    }
+
+    /** Centro y radio del botón [lado] (0 izquierda, 1 derecha), como los de iOS. */
+    fun centroBoton(lado: Int): Triple<Float, Float, Float> {
+        val r = width * 0.068f
+        val x = if (lado == 0) width * 0.19f else width * 0.81f
+        return Triple(x, height - height * 0.095f, r)
+    }
+
+    /** El botón que hay en (x, y), o -1. */
+    fun botonEn(x: Float, y: Float): Int {
+        for (lado in 0..1) {
+            if (botones.getOrNull(lado) == null) continue
+            val (cx, cy, r) = centroBoton(lado)
+            val dx = x - cx
+            val dy = y - cy
+            if (dx * dx + dy * dy <= r * r * 2.2f) return lado
+        }
+        return -1
+    }
     private val reloj = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val fecha = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -90,6 +146,7 @@ class VistaProfundidad(c: Context) : View(c) {
             canvas.drawColor(Color.BLACK)
         } else {
             ajustar(f)
+            pintura.colorFilter = Profundidad.filtroFoto(estilo)
             canvas.drawBitmap(f, matriz, pintura)
         }
         val ahora = Date()
@@ -112,18 +169,49 @@ class VistaProfundidad(c: Context) : View(c) {
         canvas.restore()
         // El sujeto, encima del reloj.
         val s = sujeto
-        if (f != null && s != null) canvas.drawBitmap(s, matriz, pintura)
+        if (f != null && s != null && estilo.profundidad) canvas.drawBitmap(s, matriz, pintura)
         // La fecha, encima de todo para que siempre se lea.
         if (estilo.fecha) {
             fecha.textSize = width * 0.048f
             fecha.color = estilo.color
             fecha.setShadowLayer(width * 0.01f, 0f, 0f, 0x55000000)
             val texto = dia.format(ahora).replaceFirstChar { it.titlecase(Locale.getDefault()) }
-            canvas.drawText(texto, width / 2f, base - alto * 1.18f - fecha.textSize * 0.45f, fecha)
+            canvas.drawText(texto, width / 2f, yFecha(base, alto), fecha)
+        }
+        // Zona del reloj (con la fecha) para el editor.
+        val mitad = maxOf(reloj.measureText(texto) * r.escalaX, width * 0.3f) / 2f
+        val arriba = if (estilo.fecha) yFecha(base, alto) - width * 0.048f * 1.2f else base - alto
+        zonaReloj.set(width / 2f - mitad, arriba - width * 0.02f, width / 2f + mitad, base + width * 0.03f)
+        if (marcarReloj) {
+            marco.strokeWidth = width * 0.006f
+            canvas.drawRoundRect(zonaReloj, width * 0.04f, width * 0.04f, marco)
+        }
+        dibujarBotones(canvas)
+    }
+
+    private fun dibujarBotones(canvas: Canvas) {
+        for (lado in 0..1) {
+            val b = botones.getOrNull(lado) ?: continue
+            var (cx, cy, r) = centroBoton(lado)
+            if (pulsado == lado) r *= 1.25f
+            // Cristal oscuro, o blanco si está encendido (como la linterna de iOS).
+            circulo.color = if (b.encendido) 0xF2FFFFFF.toInt() else 0x59000000
+            canvas.drawCircle(cx, cy, r, circulo)
+            val icono = b.icono ?: continue
+            val m = (r * if (b.glifo) 0.52f else 0.62f).toInt()
+            icono.setBounds((cx - m).toInt(), (cy - m).toInt(), (cx + m).toInt(), (cy + m).toInt())
+            if (b.glifo) icono.setTint(if (b.encendido) 0xFF111111.toInt() else 0xFFFFFFFF.toInt())
+            icono.draw(canvas)
         }
     }
 
     private val caja = Rect()
+
+    /** Línea de la fecha: encima del reloj, pero nunca debajo de la barra de estado (con el reloj muy alto). */
+    private fun yFecha(base: Float, alto: Float): Float {
+        val t = width * 0.048f
+        return maxOf(base - alto * 1.18f - t * 0.45f, height * 0.045f + t * 1.6f)
+    }
 
     private class Reloj(val tipo: android.graphics.Typeface, val tamano: Float, val escalaX: Float, val escalaY: Float)
 

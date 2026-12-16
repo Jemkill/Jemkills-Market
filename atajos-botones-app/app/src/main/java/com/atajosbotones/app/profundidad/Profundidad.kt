@@ -58,7 +58,51 @@ object Profundidad {
         val ancho: Float = 1f,
         /** Zoom de la foto (1 = llena la pantalla justo); con más, hay sitio para mover el sujeto en los dos ejes. */
         val zoom: Float = 1f,
+        /** Estilo de la foto, como en iOS: posición en [FILTROS]. */
+        val filtro: Int = 0,
+        /** Color del duotono y del lavado de color. */
+        val tinte: Int = 0xFF3F51B5.toInt(),
+        /** Efecto profundidad: el sujeto por encima del reloj (apagado, el reloj va encima de todo). */
+        val profundidad: Boolean = true,
     )
+
+    val FILTROS = listOf("Natural", "Blanco y negro", "Duotono", "Lavado de color")
+
+    /** El filtro de color de la foto (y del sujeto, para que casen), o `null` si es la natural. */
+    fun filtroFoto(e: Estilo): android.graphics.ColorFilter? {
+        fun canal(c: Int) = floatArrayOf(((c shr 16) and 255).toFloat(), ((c shr 8) and 255).toFloat(), (c and 255).toFloat())
+        fun mezcla(c: Int, con: Int, t: Float): FloatArray {
+            val a = canal(c)
+            val b = canal(con)
+            return FloatArray(3) { a[it] + (b[it] - a[it]) * t }
+        }
+        val m = android.graphics.ColorMatrix()
+        when (e.filtro) {
+            1 -> {
+                m.setSaturation(0f)
+                // Un poco más de contraste, como el blanco y negro de iOS.
+                val c = 1.15f
+                val t = 128f * (1f - c)
+                m.postConcat(android.graphics.ColorMatrix(floatArrayOf(c, 0f, 0f, 0f, t, 0f, c, 0f, 0f, t, 0f, 0f, c, 0f, t, 0f, 0f, 0f, 1f, 0f)))
+            }
+            2, 3 -> {
+                // Cada píxel pasa a gris y el gris va de un tono oscuro a uno claro del tinte.
+                val oscuro = if (e.filtro == 2) mezcla(e.tinte, 0xFF000000.toInt(), 0.75f) else mezcla(e.tinte, 0xFF000000.toInt(), 0.15f)
+                val claro = if (e.filtro == 2) mezcla(e.tinte, 0xFFFFFFFF.toInt(), 0.55f) else mezcla(e.tinte, 0xFFFFFFFF.toInt(), 0.8f)
+                val pesos = floatArrayOf(0.299f, 0.587f, 0.114f)
+                val v = FloatArray(20)
+                for (fila in 0..2) {
+                    val d = (claro[fila] - oscuro[fila]) / 255f
+                    for (k in 0..2) v[fila * 5 + k] = d * pesos[k]
+                    v[fila * 5 + 4] = oscuro[fila]
+                }
+                v[18] = 1f
+                m.set(v)
+            }
+            else -> return null
+        }
+        return android.graphics.ColorMatrixColorFilter(m)
+    }
 
     /** Coloca la foto [b] llenando [w]×[h] con el zoom y el encuadre de [e]. La usan la vista y el fondo del sistema. */
     fun matrizFoto(b: Bitmap, w: Int, h: Int, e: Estilo, m: Matrix = Matrix()): Matrix {
@@ -78,6 +122,8 @@ object Profundidad {
             tamano = p.getFloat("tamano", d.tamano), color = p.getInt("color", d.color), grosor = p.getInt("grosor", d.grosor),
             fuente = p.getInt("fuente", d.fuente), fecha = p.getBoolean("fecha", d.fecha), estirar = p.getFloat("estirar", d.estirar),
             ancho = p.getFloat("ancho", d.ancho), zoom = p.getFloat("zoom", d.zoom),
+            filtro = p.getInt("filtro", d.filtro), tinte = p.getInt("tinte", d.tinte),
+            profundidad = p.getBoolean("profundidad", d.profundidad),
         )
     }
 
@@ -88,6 +134,7 @@ object Profundidad {
             .putFloat("estirar", e.estirar)
             .putInt("fuente", e.fuente)
             .putFloat("ancho", e.ancho).putFloat("zoom", e.zoom)
+            .putInt("filtro", e.filtro).putInt("tinte", e.tinte).putBoolean("profundidad", e.profundidad)
             .apply()
     }
 

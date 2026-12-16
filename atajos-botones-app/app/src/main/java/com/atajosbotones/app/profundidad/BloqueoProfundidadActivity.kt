@@ -7,7 +7,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
+import android.hardware.camera2.CameraManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -18,7 +22,8 @@ import androidx.core.view.WindowInsetsControllerCompat
  * La pantalla de bloqueo con efecto profundidad ([Profundidad]). Va encima de la de HyperOS, que sigue debajo:
  * - deslizar hacia arriba pide desbloquear (huella, cara o PIN) y, hecho, se cierra;
  * - desbloquear con la huella directamente también la cierra (al llegar `USER_PRESENT`);
- * - si al encender la pantalla el móvil no está bloqueado (se encendió antes de que se bloqueara), se cierra.
+ * - si al encender la pantalla el móvil no está bloqueado (se encendió antes de que se bloqueara), se cierra;
+ * - los dos botones de abajo ([Botones]) se usan manteniéndolos pulsados, como en iOS.
  */
 class BloqueoProfundidadActivity : Activity() {
     companion object {
@@ -30,6 +35,18 @@ class BloqueoProfundidadActivity : Activity() {
     private lateinit var vista: VistaProfundidad
     private var y0 = 0f
     private var pidiendo = false
+    private val acciones = arrayOf(Botones.NADA, Botones.NADA)
+    private var linterna = false
+    private val principal = Handler(Looper.getMainLooper())
+    private var mantener: Runnable? = null
+    private var usado = false
+
+    private val alLinterna = object : CameraManager.TorchCallback() {
+        override fun onTorchModeChanged(id: String, encendida: Boolean) {
+            linterna = encendida
+            ponerBotones()
+        }
+    }
 
     private val receptor = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -62,7 +79,12 @@ class BloqueoProfundidadActivity : Activity() {
         vista.fondo = f
         vista.sujeto = s
         vista.estilo = Profundidad.estilo(this)
+        ponerBotones()
         setContentView(vista)
+        try {
+            getSystemService(CameraManager::class.java)?.registerTorchCallback(alLinterna, principal)
+        } catch (_: Exception) {
+        }
         ContextCompat.registerReceiver(
             this, receptor,
             IntentFilter().apply {
@@ -71,6 +93,15 @@ class BloqueoProfundidadActivity : Activity() {
             },
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+    }
+
+    private fun ponerBotones() {
+        vista.botones = (0..1).map { lado ->
+            val a = Botones.leer(this, lado)
+            acciones[lado] = a
+            if (a == Botones.NADA) null else
+                VistaProfundidad.Boton(Botones.icono(this, a), Botones.esGlifo(a), encendido = a == "linterna" && linterna)
+        }
     }
 
     private fun bloqueado() = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
@@ -82,6 +113,10 @@ class BloqueoProfundidadActivity : Activity() {
 
     override fun onDestroy() {
         abierta = false
+        try {
+            getSystemService(CameraManager::class.java)?.unregisterTorchCallback(alLinterna)
+        } catch (_: Exception) {
+        }
         try {
             unregisterReceiver(receptor)
         } catch (_: Exception) {
@@ -97,14 +132,40 @@ class BloqueoProfundidadActivity : Activity() {
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> y0 = e.rawY
-            MotionEvent.ACTION_UP -> if (y0 - e.rawY > vista.height * 0.1f) desbloquear()
+            MotionEvent.ACTION_DOWN -> {
+                y0 = e.rawY
+                usado = false
+                val lado = vista.botonEn(e.x, e.y)
+                if (lado >= 0) {
+                    vista.pulsado = lado
+                    // Mantener pulsado, como en iOS (un toque suelto no hace nada, para no encenderlo en el bolsillo).
+                    mantener = Runnable {
+                        usado = true
+                        vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        vista.pulsado = -1
+                        Botones.ejecutar(this, acciones[lado]) { despues -> desbloquear(despues) }
+                    }.also { principal.postDelayed(it, 400) }
+                }
+            }
+            MotionEvent.ACTION_MOVE -> if (vista.pulsado >= 0 && vista.botonEn(e.x, e.y) != vista.pulsado) soltar()
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                soltar()
+                if (!usado && e.actionMasked == MotionEvent.ACTION_UP && y0 - e.rawY > vista.height * 0.1f) desbloquear()
+            }
         }
         return true
     }
 
-    private fun desbloquear() {
+    private fun soltar() {
+        mantener?.let { principal.removeCallbacks(it) }
+        mantener = null
+        vista.pulsado = -1
+    }
+
+    /** Pide desbloquear (huella, cara o PIN); hecho, hace [despues] (si hay) y se cierra. */
+    private fun desbloquear(despues: (() -> Unit)? = null) {
         if (!bloqueado()) {
+            despues?.invoke()
             finish()
             return
         }
@@ -112,7 +173,10 @@ class BloqueoProfundidadActivity : Activity() {
         pidiendo = true
         val km = getSystemService(KeyguardManager::class.java) ?: return finish()
         km.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
-            override fun onDismissSucceeded() = finish()
+            override fun onDismissSucceeded() {
+                despues?.invoke()
+                finish()
+            }
             override fun onDismissCancelled() {
                 pidiendo = false
             }

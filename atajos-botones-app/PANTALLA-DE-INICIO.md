@@ -163,6 +163,23 @@ En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerr
   **Zoom de la foto** (`Estilo.zoom`, 1-3, deslizador y pellizco en la vista previa, `pellizcar` deja fijo el punto
   bajo los dedos): con zoom hay margen para mover el sujeto también arriba y abajo. `Profundidad.matrizFoto` la usan
   la vista y «Poner la foto de fondo de bloqueo de HyperOS». Una foto nueva vuelve a zoom 1.
+- **Apartado propio y editor como el de iOS** (build 99, el usuario pidió que se pareciera «lo máximo posible»
+  al de iOS, que fuera un apartado aparte y botones de abajo configurables). Menú lateral de Catapult ›
+  «Pantalla de bloqueo» (`Seccion.BLOQUEO`, solo `completa`); ya no está en los ajustes de la pantalla de inicio.
+  `EditorProfundidadActivity` (reescrito, vistas, vertical): la pantalla de bloqueo a tamaño real con marco en el
+  reloj; tocar el reloj → hoja «Fuente y color» (casillas con un «12» en cada fuente, grosor, fila de colores + «+»
+  con el menú de Tesela, tamaño, alargar, ancho, altura, fecha) y, con la hoja abierta, arrastrar el reloj arriba o
+  abajo lo alarga (como iOS 26); tocar un botón de abajo → elegir; abajo «Foto» (cambiar, recortar otra vez,
+  **estilos** Natural / Blanco y negro / Duotono / Lavado de color con su tono, zoom, **efecto profundidad
+  sí/no**), la pastilla del estilo y «⋯» (encender, probar, fondo de HyperOS). «Cancelar» / «OK» arriba: cancelar
+  devuelve el estilo y los botones de al entrar (no la foto). Los filtros son `ColorMatrix` (`Profundidad.filtroFoto`),
+  a la foto y al sujeto. Sin probar aún: deslizar entre estilos como en iOS (aquí un dedo mueve la foto).
+  **Botones de abajo** (`Botones.kt`, preferencias `boton_0`/`boton_1`, por defecto linterna y cámara): una función
+  (linterna, cámara segura, sonido/vibración/silencio, no molestar, música, girar, y con Shizuku wifi, Bluetooth,
+  datos y avión, todas con los pasos de los atajos, sin desbloquear), una app (pide la huella o el PIN y la abre)
+  o un atajo de Catapult (su motor ya pide desbloquear si abre algo). En la pantalla de bloqueo se **mantienen
+  pulsados** 0,4 s (vibra y crece, como iOS); la linterna se ve blanca encendida (`TorchCallback`). Iconos
+  `bloqueo_*.xml` (Material). La fecha ya no se sale por arriba con el reloj muy alto.
 - No va en la build del POCO.
 - **Probado por ADB en el Redmi (build 92)**: la primera vez el recorte falló porque el modelo se estaba
   descargando (ahora hay «Volver a recortar»; además las fotos HDR se pasan a ARGB_8888 sRGB). Al apagar y encender

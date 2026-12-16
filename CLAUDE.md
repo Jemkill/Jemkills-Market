@@ -112,8 +112,10 @@ detalle; esto es el resumen.
 
 7. **Pantalla de bloqueo con efecto profundidad** (como iOS): hecho (builds 91-92, `profundidad/`), detalles en
    PANTALLA-DE-INICIO.md. Probado por ADB en el Redmi: recorta el sujeto (gata) y sale al apagar la pantalla.
-   Falta que el usuario pruebe la huella y el PIN con el móvil bloqueado de verdad (el gesto de deslizar lo
-   resuelve HyperOS). Con el móvil cargando y en horizontal sale Reposo en su lugar.
+   El usuario probó la huella y el PIN: funcionan. Con el móvil cargando y en horizontal sale Reposo en su lugar.
+   Después (builds 94-99): alargar, fuentes libres y las de HyperOS leídas del móvil (`HGHT`), color con el menú de
+   Tesela, zoom, y **apartado propio en el menú lateral** con un editor como el de iOS y dos botones de abajo
+   configurables (funciones, apps o atajos). La build 99 está sin probar.
 
 **Móvil nuevo POCO C95 Pro** (2026-12-09): el usuario copia el Redmi por cable en el asistente y luego
 quiere que **Claude, desde el otro PC, quite el bloatware él solo por ADB**. Todo en `poco-c95/`: seguir las

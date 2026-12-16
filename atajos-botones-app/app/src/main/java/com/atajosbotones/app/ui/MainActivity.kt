@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
@@ -114,6 +115,7 @@ enum class Seccion(
     LED("LED", Icons.Filled.Star, extra = true),
     AURICULARES("Ecualizador", Icons.Filled.Favorite, extra = true),
     DIABLO("#ModoDiablo", IconoDiablo, extra = true),
+    BLOQUEO("Pantalla de bloqueo", Icons.Filled.AccountBox, externa = true, extra = true),
     REPOSO("Reposo", Icons.Filled.DateRange, extra = true),
     ESCUDO("Escudo", Icons.Filled.Lock, externa = true),
     BUSCADOR("Buscador", Icons.Filled.Search, externa = true, extra = true),
@@ -130,6 +132,7 @@ private fun abrirExterna(contexto: Context, s: Seccion) {
     val clase = when (s) {
         Seccion.INICIO -> com.atajosbotones.app.lanzadera.PreferenciasActivity::class.java
         Seccion.ESCUDO -> EscudoActivity::class.java
+        Seccion.BLOQUEO -> com.atajosbotones.app.profundidad.EditorProfundidadActivity::class.java
         Seccion.BUSCADOR -> AjustesActivity::class.java
         else -> return
     }
@@ -277,7 +280,7 @@ fun AppRaiz(destino: MutableState<String?>) {
                     Seccion.PERMISOS -> PantallaPermisos()
                     Seccion.AJUSTES -> PantallaAjustes()
                     // Se abren en su propia pantalla; aquí no se quedan nunca seleccionadas.
-                    Seccion.INICIO, Seccion.ESCUDO, Seccion.BUSCADOR -> PantallaAtajos(
+                    Seccion.INICIO, Seccion.ESCUDO, Seccion.BUSCADOR, Seccion.BLOQUEO -> PantallaAtajos(
                         alEditar = { editando = it },
                         alVerPermisos = { seccion = Seccion.PERMISOS },
                     )
