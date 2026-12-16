@@ -71,7 +71,8 @@ detalle; esto es el resumen.
   `buscador/` no importa nada de fuera de su carpeta; lo que necesita de la pantalla de inicio pasa por
   `buscador/Enlaces.kt` (`EnlacesBuscador`, lo rellena `lanzadera/Lanzadera.kt`). **Con Shizuku (build 103)**:
   busca en todo el almacenamiento (también `Android/data`), filtros en el texto («pdf ayer», «> 100 mb»),
-  «espacio» (borrar cachés, lo que más ocupa) y más acciones de las apps (extraer APK, congelar…). Ver README.
+  «espacio» (borrar cachés, lo que más ocupa) y más acciones de las apps (extraer APK, congelar…). **Probado por el usuario (build 104): funciona
+  perfecto.** Ver README.
 - **Pantalla de inicio** (`lanzadera/`, antes la app aparte *Lanzadera*; unida a Catapult el 2026-12-16 para
   tener una sola app): launcher al estilo Pixel/HyperOS con cajón, centro de control, carpetas, widgets,
   Shizuku, copia de la pantalla de HyperOS, **varias páginas** y **modo edición al pellizcar** (apps, widgets,
