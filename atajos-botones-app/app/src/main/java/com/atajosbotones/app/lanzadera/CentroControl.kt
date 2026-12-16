@@ -60,7 +60,10 @@ class CentroControl(private val act: InicioActivity) : FrameLayout(act) {
     }
 
     fun aplicarInsets(arriba: Int, abajo: Int) {
-        contenido.setPadding(act.dp(16), arriba + act.dp(12), act.dp(16), abajo + act.dp(24))
+        // Lo de arriba (la barra de estado) se queda fuera: al desplazar, nada pasa por debajo de la hora.
+        scroll.setPadding(0, arriba, 0, 0)
+        scroll.clipToPadding = true
+        contenido.setPadding(act.dp(16), act.dp(12), act.dp(16), abajo + act.dp(24))
     }
 
     fun construir() {
