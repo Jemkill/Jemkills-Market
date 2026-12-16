@@ -144,7 +144,7 @@ Tesela desde Catapult: funciona.**
 un diálogo de encuadre como el de la sección Iconos de Catapult (vista previa que se arrastra, zoom de 1× a 4× y
 forma: redondeado, círculo, cuadrado o sin recortar; usa `iconos/Iconos.componer`). Se guarda como PNG en
 `files/iconos_inicio/` y en `Ajustes.ICONO + clave` queda `@galeria|archivo.png` (`IconoGaleria.kt`). La copia
-de seguridad no lleva esos PNG. **Sin probar en el móvil.**
+de seguridad no lleva esos PNG. **Probado por el usuario: funciona.**
 
 ## Pasar Catapult a otro móvil (2026-12-16)
 

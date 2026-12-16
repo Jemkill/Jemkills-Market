@@ -104,7 +104,8 @@ detalle; esto es el resumen.
    agenda en `H:mm`). Falta ver la release de Tesela instalada en el móvil.
 4. **Tesela dentro de la pantalla de inicio de Catapult**: hecho (build 79, paquete `tesela/`, recursos
    `tesela_*`, script `atajos-botones-app/scripts/portar-tesela.py`). **Probado por el usuario: funciona.**
-5. **Iconos de la pantalla de inicio desde la galería** (petición del usuario): hecho (build 79), sin probar.
+5. **Iconos de la pantalla de inicio desde la galería** (petición del usuario): hecho (build 79), **probado por
+   el usuario: funciona**.
 6. **Pasar el launcher a un compañero**: con Shizuku Catapult se da sola la accesibilidad, el acceso a
    notificaciones y mandarlas (build 81); guía `atajos-botones-app/INSTALAR-EN-OTRO-MOVIL.md` y, dentro de la
    app, «Primeros pasos» (build 82). Sin probar en un móvil nuevo.
