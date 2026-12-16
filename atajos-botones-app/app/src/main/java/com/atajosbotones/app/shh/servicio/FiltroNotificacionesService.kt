@@ -91,16 +91,37 @@ class FiltroNotificacionesService : NotificationListenerService() {
         } catch (_: Exception) {
             emptyList()
         }
+
+        /** Avisa al panel de notificaciones de la pantalla de inicio de que algo ha cambiado. */
+        @Volatile
+        var alCambiar: (() -> Unit)? = null
+
+        /** Quita una notificación (como deslizarla en el panel del sistema). */
+        fun descartar(key: String) {
+            try {
+                instancia?.cancelNotification(key)
+            } catch (_: Exception) {
+            }
+        }
+
+        fun descartarTodas() {
+            try {
+                instancia?.cancelAllNotifications()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
         val silenciada = activo && procesar(sbn)
         if (!silenciada) Led.alPublicar(this, sbn)
+        alCambiar?.invoke()
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         if (sbn != null) Led.alQuitar(this, sbn)
+        alCambiar?.invoke()
     }
 
     private fun revisarActivas() {

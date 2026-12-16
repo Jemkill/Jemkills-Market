@@ -63,7 +63,7 @@ object FranjaSuperior {
         private val umbral = ViewConfiguration.get(act).scaledTouchSlop
         private var y0 = 0f
         private var x0 = 0f
-        private var activo = false
+        private var activo: Deslizable? = null
         private var vt: VelocityTracker? = null
 
         override fun onTouchEvent(ev: MotionEvent): Boolean {
@@ -74,24 +74,24 @@ object FranjaSuperior {
                 MotionEvent.ACTION_DOWN -> {
                     y0 = ev.rawY
                     x0 = ev.rawX
-                    activo = false
+                    activo = null
                     vt?.recycle()
                     vt = VelocityTracker.obtain()
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dy = ev.rawY - y0
-                    if (!activo && dy > umbral && dy > kotlin.math.abs(ev.rawX - x0)) {
-                        activo = act.abrirCentroDesdeArriba()
+                    if (activo == null && dy > umbral && dy > kotlin.math.abs(ev.rawX - x0)) {
+                        activo = act.abrirPanelDesdeArriba(x0)
                         y0 += umbral
                     }
-                    if (activo) act.desCentro.mover(ev.rawY - y0)
+                    activo?.mover(ev.rawY - y0)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (activo) {
+                    activo?.let { d ->
                         vt?.computeCurrentVelocity(1000)
-                        act.desCentro.soltar(if (ev.actionMasked == MotionEvent.ACTION_CANCEL) 0f else vt?.yVelocity ?: 0f)
+                        d.soltar(if (ev.actionMasked == MotionEvent.ACTION_CANCEL) 0f else vt?.yVelocity ?: 0f)
                     }
-                    activo = false
+                    activo = null
                     vt?.recycle()
                     vt = null
                 }

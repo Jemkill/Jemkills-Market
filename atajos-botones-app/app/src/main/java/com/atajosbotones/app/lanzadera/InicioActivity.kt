@@ -47,7 +47,8 @@ import java.util.Date
  * La pantalla de inicio, al estilo de un Pixel: «De un vistazo» (fecha, próxima alarma y carga) arriba,
  * las apps en una rejilla, el dock y la barra de búsqueda abajo.
  * - Deslizar hacia arriba: cajón de apps.
- * - Deslizar hacia abajo: centro de control (o el Buscador, o las notificaciones, según los ajustes).
+ * - Deslizar hacia abajo: por la mitad izquierda, las notificaciones; por la derecha, el centro de control
+ *   (como en HyperOS, pero con el aspecto de Catapult). En los ajustes se puede cambiar por el Buscador.
  * - Mantener pulsado un hueco: fondo de pantalla y ajustes.
  * - Deslizar a los lados: otra página. Pellizcar hacia dentro: modo edición (páginas, widgets, apps, fondo).
  */
@@ -89,6 +90,8 @@ class InicioActivity : Activity() {
     lateinit var centro: CentroControl
     lateinit var desCajon: Deslizable
     lateinit var desCentro: Deslizable
+    lateinit var notificaciones: PanelNotificaciones
+    lateinit var desNotif: Deslizable
 
     private lateinit var col: Colores
     private var textoOscuro = false
@@ -161,6 +164,7 @@ class InicioActivity : Activity() {
         }
         actualizarVistazo(null)
         if (desCentro.abierto) centro.refrescar()
+        if (desNotif.abierto) notificaciones.refrescar()
     }
 
     override fun onPause() {
@@ -190,7 +194,8 @@ class InicioActivity : Activity() {
             menu?.cerrar()
             carpeta?.cerrar(reanudada)
             marco?.terminar()
-            val yaAqui = !desCajon.abierto && !desCentro.abierto && carpeta == null && reanudada
+            val yaAqui = !desCajon.abierto && !desCentro.abierto && !desNotif.abierto && carpeta == null && reanudada
+            if (desNotif.abierto) desNotif.cerrar(reanudada)
             if (desCajon.abierto) desCajon.cerrar(reanudada)
             if (desCentro.abierto) desCentro.cerrar(reanudada)
             // Pulsar inicio ya en la pantalla de inicio: sale del modo edición o vuelve a la primera página.
@@ -202,17 +207,33 @@ class InicioActivity : Activity() {
 
     /** Con el cajón abierto del todo, la franja de accesibilidad sobre la barra de estado (ver [FranjaSuperior]). */
     private fun ponerFranjaSuperior() {
-        if (reanudada && desCajon.progreso >= 1f && desCentro.progreso <= 0f) FranjaSuperior.mostrar(this, margenArriba)
+        if (reanudada && desCajon.progreso >= 1f && desCentro.progreso <= 0f && desNotif.progreso <= 0f) FranjaSuperior.mostrar(this, margenArriba)
         else FranjaSuperior.quitar()
     }
 
-    /** La franja de arriba empieza a bajar el centro de control encima del cajón. */
-    fun abrirCentroDesdeArriba(): Boolean {
-        if (!desCajon.abierto || desCentro.abierto || carpeta != null) return false
+    /**
+     * Lo que baja al deslizar hacia abajo desde [x]: mitad izquierda, las notificaciones; derecha, el centro
+     * de control. Lo deja preparado (empezado) y lo devuelve.
+     */
+    fun panelSegunLado(x: Float): Deslizable {
+        val izquierda = x < resources.displayMetrics.widthPixels / 2f
+        val d = if (izquierda) {
+            notificaciones.refrescar()
+            desNotif
+        } else {
+            centro.refrescar()
+            desCentro
+        }
+        return d
+    }
+
+    /** La franja de arriba empieza a bajar un panel encima del cajón. */
+    fun abrirPanelDesdeArriba(x: Float): Deslizable? {
+        if (!desCajon.abierto || desCentro.abierto || desNotif.abierto || carpeta != null) return null
         menu?.cerrar()
-        centro.refrescar()
-        desCentro.empezar()
-        return true
+        val d = panelSegunLado(x)
+        d.empezar()
+        return d
     }
 
     override fun onDestroy() {
@@ -235,6 +256,7 @@ class InicioActivity : Activity() {
             marco != null -> marco?.terminar()
             carpeta != null -> carpeta?.cerrar()
             desCentro.abierto -> desCentro.cerrar()
+            desNotif.abierto -> desNotif.cerrar()
             desCajon.abierto -> desCajon.cerrar()
             editando -> salirEdicion()
             pag != 0 -> paginador.ir(0)
@@ -280,7 +302,7 @@ class InicioActivity : Activity() {
     }
 
     private fun actualizarBarras() {
-        val panel = desCajon.progreso > 0.5f || desCentro.progreso > 0.5f
+        val panel = desCajon.progreso > 0.5f || desCentro.progreso > 0.5f || desNotif.progreso > 0.5f
         barras(if (panel) !col.oscuro else textoOscuro)
     }
 
@@ -380,6 +402,8 @@ class InicioActivity : Activity() {
         raiz.addView(cajon, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         centro = CentroControl(this)
         raiz.addView(centro, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        notificaciones = PanelNotificaciones(this)
+        raiz.addView(notificaciones, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         val alto = { raiz.height }
         desCajon = Deslizable(cajon, desdeArriba = false, alto = alto) { p -> alMoverPanel(p) }
@@ -387,6 +411,8 @@ class InicioActivity : Activity() {
         desCentro = Deslizable(centro, desdeArriba = true, alto = alto) { p -> alMoverPanel(p) }
         desCajon.fijar(0f)
         desCentro.fijar(0f)
+        desNotif = Deslizable(notificaciones, desdeArriba = true, alto = alto) { p -> alMoverPanel(p) }
+        desNotif.fijar(0f)
 
         raiz.setOnApplyWindowInsetsListener { _, ins ->
             val arriba: Int
@@ -403,6 +429,7 @@ class InicioActivity : Activity() {
             inicio.setPadding(0, arriba, 0, abajo)
             cajon.aplicarInsets(arriba, abajo)
             centro.aplicarInsets(arriba, abajo)
+            notificaciones.aplicarInsets(arriba, abajo)
             ins
         }
         setContentView(raiz)
@@ -426,12 +453,12 @@ class InicioActivity : Activity() {
 
     /** Con el cajón abierto, el toque empezó arriba del todo (barra de estado o la de búsqueda del cajón). */
     private fun arribaDelCajon(y: Float) =
-        desCajon.abierto && !desCentro.abierto && carpeta == null && y < margenArriba + dp(96)
+        desCajon.abierto && !desCentro.abierto && !desNotif.abierto && carpeta == null && y < margenArriba + dp(96)
 
     private fun alMoverPanel(p: Float) {
         bloquearSiToca()
         ponerFranjaSuperior()
-        val maximo = maxOf(desCajon.progreso, desCentro.progreso)
+        val maximo = maxOf(desCajon.progreso, desCentro.progreso, desNotif.progreso)
         // Con un panel abierto del todo, la pantalla de inicio ni se pinta.
         inicio.visibility = if (maximo >= 1f) View.INVISIBLE else View.VISIBLE
         inicio.alpha = 1f - maximo
@@ -453,6 +480,7 @@ class InicioActivity : Activity() {
         ponerBarra()
         cajon.recargar()
         centro.construir()
+        notificaciones.construir()
         actualizarVistazo(null)
         iconosOscuros = null
         actualizarBarras()
@@ -1451,8 +1479,7 @@ class InicioActivity : Activity() {
             empezar = { dy ->
                 objetivo = if (desdeArribaCajon) {
                     if (dy > 0) {
-                        centro.refrescar()
-                        desCentro
+                        panelSegunLado(toqueX)
                     } else {
                         null
                     }
@@ -1465,7 +1492,7 @@ class InicioActivity : Activity() {
                     when (Ajustes.i(this@InicioActivity, Ajustes.DESLIZAR_ABAJO)) {
                         1 -> { abrirBuscador(); null }
                         2 -> { Bloqueo.soltarPara(this@InicioActivity) { Sistema.abrirNotificaciones(this@InicioActivity) }; null }
-                        else -> { centro.refrescar(); desCentro }
+                        else -> panelSegunLado(toqueX)
                     }
                 }
                 objetivo?.empezar()
@@ -1477,7 +1504,7 @@ class InicioActivity : Activity() {
             },
         )
 
-        private fun panelAbierto() = desCajon.abierto || desCentro.abierto
+        private fun panelAbierto() = desCajon.abierto || desCentro.abierto || desNotif.abierto
 
         override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
             if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
