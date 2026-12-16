@@ -4,6 +4,7 @@ import com.atajosbotones.app.R
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -44,6 +45,9 @@ import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.webkit.MimeTypeMap
+import androidx.core.content.FileProvider
+import java.io.File
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -71,7 +75,23 @@ class SearchActivity : Activity() {
 
         @Volatile
         var abierta = false
+
+        /** Lo último que se midió del espacio (dumpsys tarda): vale un minuto. */
+        private var espacioGuardado: DatosEspacio? = null
+        private var espacioCuando = 0L
+
+        private val PALABRAS_ESPACIO = setOf(
+            "espacio", "almacenamiento", "limpiar", "liberar", "liberar espacio", "memoria", "ocupa", "que ocupa",
+            "cache", "caches", "borrar cache",
+        )
+        private val PALABRAS_CONGELADAS = setOf("congeladas", "congelada", "apps congeladas", "desactivadas", "descongelar")
     }
+
+    class DatosEspacio(
+        val resumen: Espacio.Resumen,
+        val grandes: List<Indice.Archivo>,
+        val carpetas: List<Pair<String, Long>>,
+    )
 
     private lateinit var paleta: Paleta
     private lateinit var raiz: FrameLayout
@@ -94,6 +114,13 @@ class SearchActivity : Activity() {
     // Resultados asíncronos de la consulta actual.
     private var contactos: List<Resultado> = emptyList()
     private var documentos: List<Resultado> = emptyList()
+    private var archivosTotal = 0
+    private var filtroArchivos: Indice.Filtro? = null
+    /** «Ver más» en los archivos: 50 en vez de 6 (se quita al cambiar el texto). */
+    private var masArchivos = false
+    private var espacio: DatosEspacio? = null
+    private var congeladas: List<Pair<String, String>>? = null
+    private val etiquetas = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     private val texto get() = entrada.text.toString().trim()
 
@@ -131,6 +158,10 @@ class SearchActivity : Activity() {
         if (recargarApps) {
             recargarApps = false
             Catalogo.cargar(this) { principal.post { if (!isFinishing) refrescar() } }
+        }
+        // Índice de todo el almacenamiento (con Shizuku): se carga y, si está viejo, se rehace por detrás.
+        if (Prefs.b(this, Prefs.BUSCAR_DOCUMENTOS)) {
+            Indice.actualizar(this) { principal.post { if (!isFinishing && texto.isNotEmpty()) refrescar() } }
         }
         entrada.requestFocus()
         entrada.postDelayed({
@@ -263,6 +294,7 @@ class SearchActivity : Activity() {
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun afterTextChanged(s: Editable?) {
                     borrar.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
+                    masArchivos = false
                     refrescar()
                 }
             })
@@ -360,19 +392,52 @@ class SearchActivity : Activity() {
         val t = texto
         contactos = emptyList()
         documentos = emptyList()
+        archivosTotal = 0
+        filtroArchivos = null
+        val q = normalizar(t)
+        val quiereEspacio = q in PALABRAS_ESPACIO || q.startsWith("espacio ")
+        val quiereCongeladas = q in PALABRAS_CONGELADAS
+        espacio = if (quiereEspacio && System.currentTimeMillis() - espacioCuando < 60_000L) espacioGuardado else null
+        if (!quiereCongeladas) congeladas = null
         pintar()
         if (t.isEmpty()) return
-        val q = normalizar(t)
         val quiereContactos = Prefs.b(this, Prefs.BUSCAR_CONTACTOS) && Motor.permisoContactos(this)
-        val quiereDocs = Prefs.b(this, Prefs.BUSCAR_DOCUMENTOS) && Motor.permisoArchivos(this)
-        if (!quiereContactos && !quiereDocs) return
+        val conIndice = Indice.disponible()
+        val quiereDocs = Prefs.b(this, Prefs.BUSCAR_DOCUMENTOS) && (conIndice || Motor.permisoArchivos(this))
+        if (!quiereContactos && !quiereDocs && !quiereEspacio && !quiereCongeladas) return
         if (hilo.isShutdown) return
+        val cuantos = if (masArchivos) 50 else 6
         hilo.execute {
+            if (quiereEspacio && espacio == null) {
+                val e = DatosEspacio(Espacio.resumen(), Indice.masGrandes(6), Indice.carpetasGrandes(6))
+                espacioGuardado = e
+                espacioCuando = System.currentTimeMillis()
+                principal.post { if (gen == generacion) { espacio = e; pintar() } }
+            }
+            if (quiereCongeladas) {
+                val l = Espacio.congeladas(this)
+                principal.post { if (gen == generacion) { congeladas = l; pintar() } }
+            }
             val c =if (quiereContactos && q.isNotEmpty()) Motor.buscarContactos(this, t, 4) else emptyList()
             if (gen != generacion) return@execute
             principal.post { if (gen == generacion && c.isNotEmpty()) { contactos = c; pintar() } }
-            val d = if (quiereDocs) Motor.buscarDocumentos(this, t, 6) else emptyList()
-            principal.post { if (gen == generacion && d.isNotEmpty()) { documentos = d; pintar() } }
+            if (!quiereDocs) return@execute
+            if (conIndice) {
+                val f = Indice.filtro(q)
+                val (l, n) = Indice.buscar(f, cuantos)
+                val d = l.map { resultadoArchivo(it) }
+                principal.post {
+                    if (gen == generacion && (d.isNotEmpty() || f.conFiltros)) {
+                        documentos = d
+                        archivosTotal = n
+                        filtroArchivos = f
+                        pintar()
+                    }
+                }
+            } else {
+                val d = Motor.buscarDocumentos(this, t, 6)
+                principal.post { if (gen == generacion && d.isNotEmpty()) { documentos = d; pintar() } }
+            }
         }
     }
 
@@ -386,6 +451,9 @@ class SearchActivity : Activity() {
             return
         }
         val q = normalizar(t)
+
+        espacio?.let { pintarEspacio(it) }
+        congeladas?.let { pintarCongeladas(it) }
 
         // Calculadora
         if (Prefs.b(this, Prefs.CALCULADORA)) {
@@ -451,7 +519,9 @@ class SearchActivity : Activity() {
             lista.addView(filas(restoAjustes))
         }
 
-        if (Prefs.b(this, Prefs.BUSCAR_DOCUMENTOS)) {
+        if (Prefs.b(this, Prefs.BUSCAR_DOCUMENTOS) && filtroArchivos != null) {
+            pintarArchivos()
+        } else if (Prefs.b(this, Prefs.BUSCAR_DOCUMENTOS)) {
             if (!Motor.permisoArchivos(this)) {
                 if (t.length >= 2) {
                     cabecera("Documentos")
@@ -621,6 +691,7 @@ class SearchActivity : Activity() {
         }
         f.setOnClickListener { abrir(r, ic) }
         if (r.tipo == Tipo.APP && r.app != null) f.setOnLongClickListener { menuApp(f, r.app, r.titulo); true }
+        if (r.ruta != null) f.setOnLongClickListener { menuArchivo(f, r); true }
         return f
     }
 
@@ -722,6 +793,10 @@ class SearchActivity : Activity() {
     // ---------------------------------------------------------------- acciones
 
     private fun abrir(r: Resultado, origen: View?) {
+        if (r.ruta != null) {
+            abrirArchivo(r, compartir = false)
+            return
+        }
         if (r.tipo == Tipo.APP && r.clave != null) {
             val u = Motor.usos(this)
             u.edit().putInt(r.clave, u.getInt(r.clave, 0) + 1).apply()
@@ -753,8 +828,44 @@ class SearchActivity : Activity() {
         )
     }
 
-    /** Menú al mantener pulsada una app: añadirla a la pantalla de inicio o desinstalarla. */
+    /**
+     * Menú al mantener pulsada una app: añadirla a la pantalla de inicio o desinstalarla y, con Shizuku,
+     * información, extraer el APK, forzar la detención y congelarla.
+     */
     private fun menuApp(ancla: View, cn: ComponentName, etiqueta: String) {
+        val p = cn.packageName
+        val opciones = ArrayList<Triple<String, Int, () -> Unit>>()
+        opciones += Triple("Añadir a la pantalla de inicio", paleta.texto) { anadirAInicio(cn, etiqueta) }
+        if (EnlacesBuscador.conShizuku()) {
+            opciones += Triple("Información", paleta.texto) { informacionApp(p, etiqueta) }
+            opciones += Triple("Extraer el APK", paleta.texto) {
+                enSegundoPlano({ Espacio.extraerApk(this, p) }) { destino ->
+                    aviso(if (destino != null) "Guardado en $destino" else "No se ha podido extraer")
+                }
+            }
+            opciones += Triple("Forzar detención", paleta.texto) {
+                enSegundoPlano({ Espacio.forzarDetencion(p) }) { aviso(if (it) "$etiqueta, detenida" else "No se ha podido detener") }
+            }
+            if (p != packageName) {
+                opciones += Triple("Congelar", paleta.rojo) {
+                    confirmar(
+                        "¿Congelar $etiqueta?",
+                        "No se podrá abrir ni funcionará en segundo plano hasta que la descongeles. Desaparece de la lista de apps; para descongelarla, busca «congeladas».",
+                        "Congelar",
+                    ) {
+                        enSegundoPlano({ Espacio.congelar(p, true) }) { hecho ->
+                            aviso(if (hecho) "$etiqueta, congelada" else "No se ha podido congelar")
+                            if (hecho) Catalogo.cargar(this) { principal.post { if (!isFinishing) refrescar() } }
+                        }
+                    }
+                }
+            }
+        }
+        textoDesinstalar(p)?.let { opciones += Triple(it, paleta.rojo) { desinstalar(p) } }
+        menu(ancla, opciones)
+    }
+
+    private fun menu(ancla: View, opciones: List<Triple<String, Int, () -> Unit>>) {
         ancla.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         esconderTeclado()
         val radio = dp(14f).toFloat()
@@ -782,9 +893,328 @@ class SearchActivity : Activity() {
                 }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        opcion("Añadir a la pantalla de inicio", paleta.texto) { anadirAInicio(cn, etiqueta) }
-        textoDesinstalar(cn.packageName)?.let { opcion(it, paleta.rojo) { desinstalar(cn.packageName) } }
+        for ((texto, color, accion) in opciones) opcion(texto, color, accion)
         ventana.showAsDropDown(ancla, dp(12), -dp(8))
+    }
+
+    // ---------------------------------------------------------------- archivos, espacio y apps (Shizuku)
+
+    private fun <T> enSegundoPlano(trabajo: () -> T, despues: (T) -> Unit) {
+        if (hilo.isShutdown) return
+        hilo.execute {
+            val r = try {
+                trabajo()
+            } catch (_: Throwable) {
+                principal.post { if (!isFinishing) aviso("No se ha podido hacer") }
+                return@execute
+            }
+            principal.post { if (!isFinishing) despues(r) }
+        }
+    }
+
+    private fun aviso(texto: String) = Toast.makeText(this, texto, Toast.LENGTH_LONG).show()
+
+    private fun dialogo() = AlertDialog.Builder(
+        this,
+        if (paleta.oscuro) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert,
+    )
+
+    private fun confirmar(titulo: String, mensaje: String, boton: String, accion: () -> Unit) {
+        esconderTeclado()
+        dialogo().setTitle(titulo).setMessage(mensaje)
+            .setPositiveButton(boton) { _, _ -> accion() }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun etiquetaApp(paquete: String): String = etiquetas.getOrPut(paquete) {
+        try {
+            packageManager.getApplicationInfo(paquete, android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS)
+                .loadLabel(packageManager).toString()
+        } catch (_: Exception) {
+            paquete
+        }
+    }
+
+    /** Dónde está un archivo, dicho para personas: «Descargas», «Datos de WhatsApp»… */
+    private fun lugar(rel: String): String {
+        val partes = rel.split('/')
+        if (partes.size >= 3 && partes[0] == "Android") {
+            val app = etiquetaApp(partes[2])
+            return when (partes[1]) {
+                "data" -> "Datos de $app"
+                "media" -> "Multimedia de $app"
+                "obb" -> "Archivos OBB de $app"
+                else -> partes.dropLast(1).lastOrNull() ?: "Almacenamiento"
+            }
+        }
+        if (partes.size == 2 && partes[0] == "Android") return "Android"
+        if (partes.size < 2) return "Almacenamiento"
+        val carpeta = partes[partes.size - 2]
+        return when (carpeta.lowercase()) {
+            "download" -> "Descargas"
+            "screenshots" -> "Capturas"
+            "camera" -> "Cámara"
+            else -> carpeta
+        }
+    }
+
+    private fun fechaCorta(ms: Long): String =
+        if (ms <= 0) "" else java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale("es", "ES")).format(java.util.Date(ms))
+
+    private fun resultadoArchivo(a: Indice.Archivo) = Resultado(
+        Tipo.DOCUMENTO,
+        a.nombre,
+        listOf(lugar(a.rel), fechaCorta(a.fecha), Indice.tamano(a.tam)).filter { it.isNotEmpty() }.joinToString(" · "),
+        clave = "doc",
+        extension = a.ext.uppercase(java.util.Locale.ROOT).take(4),
+        ruta = a.ruta,
+    )
+
+    private fun pintarArchivos() {
+        val f = filtroArchivos ?: return
+        cabecera(if (archivosTotal > 0) "Archivos · $archivosTotal" else "Archivos")
+        if (f.etiquetas.isNotEmpty()) nota(f.etiquetas.joinToString(" · ").replaceFirstChar { it.uppercase() })
+        if (documentos.isEmpty()) {
+            lista.addView(tarjeta().apply { addView(filaAviso("Ningún archivo", "Prueba con otras palabras o filtros") {}) })
+            return
+        }
+        val t = filas(documentos)
+        if (archivosTotal > documentos.size && !masArchivos) {
+            t.addView(separador(16))
+            t.addView(filaSimple("Ver más", Glifo(Glifo.Forma.CHEVRON, paleta.secundario)) {
+                masArchivos = true
+                refrescar()
+            })
+        }
+        lista.addView(t)
+    }
+
+    private fun nota(texto: String) {
+        lista.addView(TextView(this).apply {
+            text = texto
+            setTextColor(paleta.secundario)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setPadding(dp(4), 0, dp(4), dp(8))
+        })
+    }
+
+    private fun tipoMime(nombre: String): String =
+        MimeTypeMap.getSingleton().getMimeTypeFromExtension(nombre.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT))
+            ?: "*/*"
+
+    /**
+     * Abre (o comparte) un archivo del índice. Los de `Android/data` y `Android/obb` la app no los puede leer:
+     * Shizuku los copia antes a su carpeta.
+     */
+    private fun abrirArchivo(r: Resultado, compartir: Boolean) {
+        val ruta = r.ruta ?: return
+        val protegido = ruta.startsWith(Indice.RAIZ + "Android/data/") || ruta.startsWith(Indice.RAIZ + "Android/obb/")
+        fun lanzarCon(archivo: File) {
+            val uri = try {
+                FileProvider.getUriForFile(this, "$packageName.archivos", archivo)
+            } catch (_: Exception) {
+                aviso("No se puede abrir")
+                return
+            }
+            val mime = tipoMime(archivo.name)
+            val intent = if (compartir) {
+                Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                    null,
+                )
+            } else {
+                Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (!lanzar(intent, null)) aviso("Ninguna app puede abrir este archivo")
+        }
+        if (!protegido && Motor.permisoArchivos(this)) {
+            lanzarCon(File(ruta))
+        } else {
+            aviso("Preparando el archivo…")
+            enSegundoPlano({ Espacio.copiaLegible(this, ruta) }) { copia ->
+                if (copia == null) aviso("No se ha podido leer (hace falta Shizuku)") else lanzarCon(copia)
+            }
+        }
+    }
+
+    private fun menuArchivo(ancla: View, r: Resultado) {
+        val ruta = r.ruta ?: return
+        menu(
+            ancla,
+            listOf(
+                Triple("Abrir", paleta.texto) { abrirArchivo(r, compartir = false) },
+                Triple("Compartir", paleta.texto) { abrirArchivo(r, compartir = true) },
+                Triple("Copiar la ruta", paleta.texto) {
+                    getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Ruta", ruta))
+                    aviso("Ruta copiada")
+                },
+                Triple("Borrar", paleta.rojo) {
+                    confirmar("¿Borrar «${r.titulo}»?", "Se borra del teléfono para siempre (no va a la papelera).", "Borrar") {
+                        enSegundoPlano({ Espacio.borrar(ruta) }) { hecho ->
+                            if (hecho) {
+                                Indice.olvidar(ruta)
+                                espacioGuardado = null
+                                aviso("Borrado")
+                                refrescar()
+                            } else {
+                                aviso("No se ha podido borrar")
+                            }
+                        }
+                    }
+                },
+            ),
+        )
+    }
+
+    private fun pintarEspacio(d: DatosEspacio) {
+        val r = d.resumen
+        cabecera("Espacio del teléfono")
+        val t = tarjeta()
+        if (r.total > 0) {
+            t.addView(fila(
+                Resultado(
+                    Tipo.AVISO, "${Indice.tamano(r.libre)} libres de ${Indice.tamano(r.total)}",
+                    "Ocupado: ${Indice.tamano(r.total - r.libre)}",
+                    icono = IconoDocumento("GB"),
+                ),
+                grande = false,
+            ))
+        }
+        if (r.cacheTotal >= 0) {
+            t.addView(separador(16))
+            t.addView(filaSimple("Borrar la caché de todas las apps (≈ ${Indice.tamano(r.cacheTotal)})", Glifo(Glifo.Forma.BORRAR, paleta.secundario)) {
+                confirmar(
+                    "¿Borrar la caché de todas las apps?",
+                    "Solo se borran archivos temporales que las apps vuelven a crear cuando los necesitan: no se pierde nada tuyo (ni chats, ni fotos, ni sesiones). Alguna app puede tardar un poco más la primera vez.",
+                    "Borrar caché",
+                ) {
+                    aviso("Borrando la caché…")
+                    enSegundoPlano({ Espacio.borrarCaches() }) { liberado ->
+                        espacioGuardado = null
+                        aviso(if (liberado == null) "No se ha podido borrar" else "Liberados ${Indice.tamano(liberado)}")
+                        refrescar()
+                    }
+                }
+            })
+        } else {
+            t.addView(separador(16))
+            t.addView(filaAviso("Con Shizuku, más", "Qué ocupa cada app, borrar las cachés y buscar en Android/data") {})
+        }
+        lista.addView(t)
+
+        if (d.grandes.isNotEmpty()) {
+            cabecera("Archivos más grandes")
+            lista.addView(filas(d.grandes.map { resultadoArchivo(it) }))
+        }
+        if (d.carpetas.isNotEmpty()) {
+            cabecera("Carpetas que más ocupan")
+            val tc = tarjeta()
+            d.carpetas.forEachIndexed { i, (rel, bytes) ->
+                if (i > 0) tc.addView(separador(16))
+                val nombre = if (rel.startsWith("Android/")) lugar("$rel/x") else rel
+                tc.addView(filaSimple("$nombre · ${Indice.tamano(bytes)}", Glifo(Glifo.Forma.CHEVRON, paleta.secundario)) {
+                    entrada.setText("carpeta:" + rel.lowercase(java.util.Locale.ROOT).replace(' ', '_'))
+                    entrada.setSelection(entrada.text.length)
+                })
+            }
+            lista.addView(tc)
+        }
+        val apps = r.apps.take(8)
+        if (apps.isNotEmpty()) {
+            cabecera("Apps que más ocupan")
+            val ta = tarjeta()
+            apps.forEachIndexed { i, a ->
+                if (i > 0) ta.addView(separador())
+                val icono = try {
+                    packageManager.getApplicationIcon(a.paquete)
+                } catch (_: Exception) {
+                    null
+                }
+                val v = fila(
+                    Resultado(
+                        Tipo.AVISO, etiquetaApp(a.paquete),
+                        "${Indice.tamano(a.total)} · datos ${Indice.tamano(a.datos)} · caché ${Indice.tamano(a.cache)}",
+                        icono = icono,
+                    ),
+                    grande = false,
+                )
+                v.setOnClickListener { infoApp(a.paquete) }
+                ta.addView(v)
+            }
+            lista.addView(ta)
+            nota("Lo mide el sistema una vez al día. Toca una app para ir a sus ajustes.")
+        }
+    }
+
+    private fun pintarCongeladas(l: List<Pair<String, String>>) {
+        cabecera("Apps congeladas")
+        if (l.isEmpty()) {
+            lista.addView(tarjeta().apply {
+                addView(filaAviso("No hay apps congeladas", if (EnlacesBuscador.conShizuku()) "Mantén pulsada una app › Congelar" else "Hace falta Shizuku") {})
+            })
+            return
+        }
+        val t = tarjeta()
+        l.forEachIndexed { i, (paquete, nombre) ->
+            if (i > 0) t.addView(separador())
+            val icono = try {
+                packageManager.getApplicationIcon(
+                    packageManager.getApplicationInfo(paquete, android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS),
+                )
+            } catch (_: Exception) {
+                null
+            }
+            val v = fila(Resultado(Tipo.AVISO, nombre, "Toca para descongelar", icono = icono), grande = false)
+            v.setOnClickListener {
+                enSegundoPlano({ Espacio.congelar(paquete, false) }) { hecho ->
+                    aviso(if (hecho) "$nombre, descongelada" else "No se ha podido descongelar")
+                    if (hecho) Catalogo.cargar(this) { principal.post { if (!isFinishing) refrescar() } }
+                    refrescar()
+                }
+            }
+            t.addView(v)
+        }
+        lista.addView(t)
+    }
+
+    private fun informacionApp(paquete: String, etiqueta: String) {
+        enSegundoPlano({
+            val pm = packageManager
+            val info = pm.getPackageInfo(paquete, 0)
+            val ai = info.applicationInfo
+            val apk = ((listOf(ai?.sourceDir) + (ai?.splitSourceDirs?.toList() ?: emptyList())))
+                .filterNotNull().sumOf { File(it).length() }
+            val origen = try {
+                val instalador = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    pm.getInstallSourceInfo(paquete).installingPackageName
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.getInstallerPackageName(paquete)
+                }
+                instalador?.let { etiquetaApp(it) }
+            } catch (_: Exception) {
+                null
+            }
+            val enDisco = (espacioGuardado?.resumen ?: Espacio.resumen()).apps.firstOrNull { it.paquete == paquete }
+            val f = java.text.SimpleDateFormat("d MMM yyyy, H:mm", java.util.Locale("es", "ES"))
+            buildString {
+                append("Versión: ${info.versionName} (${info.longVersionCode})\n")
+                append("Paquete: $paquete\n")
+                append("Instalada: ${f.format(java.util.Date(info.firstInstallTime))}\n")
+                append("Actualizada: ${f.format(java.util.Date(info.lastUpdateTime))}\n")
+                append("Instalada desde: ${origen ?: "desconocido"}\n")
+                append("APK: ${Indice.tamano(apk)}")
+                if (ai?.splitSourceDirs?.isNotEmpty() == true) append(" (en ${ai.splitSourceDirs!!.size + 1} partes)")
+                append("\n")
+                if (enDisco != null) append("Datos: ${Indice.tamano(enDisco.datos)} · caché: ${Indice.tamano(enDisco.cache)}\n")
+                if (ai != null) append("Android de destino: ${ai.targetSdkVersion}")
+            }
+        }) { texto ->
+            dialogo().setTitle(etiqueta).setMessage(texto).setPositiveButton("Cerrar", null).show()
+        }
     }
 
     /** «Desinstalar», «Desinstalar actualizaciones» (app del sistema actualizada) o nada (app del sistema). */

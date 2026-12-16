@@ -20,6 +20,26 @@ object EnlacesBuscador {
     @Volatile
     var anadirAInicio: ((Context, ComponentName) -> Unit)? = null
 
+    /** Si Shizuku está listo para ejecutar órdenes (lo rellena Catapult). */
+    @Volatile
+    var shizukuListo: (() -> Boolean)? = null
+
+    /** Ejecuta una orden como usuario shell con Shizuku y devuelve la salida, o null si no se puede. */
+    @Volatile
+    var shell: ((String) -> String?)? = null
+
+    fun conShizuku(): Boolean = try {
+        shell != null && shizukuListo?.invoke() == true
+    } catch (_: Throwable) {
+        false
+    }
+
+    /** Bloquea: llamar fuera del hilo principal. */
+    fun ejecutar(orden: String): String? = if (conShizuku()) shell?.invoke(orden) else null
+
+    /** Pone [s] entre comillas simples para la shell. */
+    fun comillas(s: String) = "'" + s.replace("'", "'\\''") + "'"
+
     /** Nombre de la app que lleva el buscador (para los textos de ayuda). */
     fun nombreApp(c: Context): String = try {
         c.applicationInfo.loadLabel(c.packageManager).toString()

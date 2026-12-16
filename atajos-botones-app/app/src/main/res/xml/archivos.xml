@@ -2,4 +2,8 @@
 <!-- Archivos .clicclac temporales que se envían al compartir atajos y rutinas. -->
 <paths>
     <cache-path name="compartir" path="compartir/" />
+    <!-- Buscador: abrir y compartir cualquier archivo del almacenamiento (con el permiso de todos los archivos)
+         y los de Android/data, que Shizuku copia antes a la carpeta externa de la app. -->
+    <external-path name="almacenamiento" path="." />
+    <external-cache-path name="abrir" path="abrir/" />
 </paths>

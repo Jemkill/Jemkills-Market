@@ -34,6 +34,8 @@ class Resultado(
     val clave: String? = null,
     val telefono: String? = null,
     val extension: String? = null,
+    /** Archivo del índice de todo el almacenamiento ([Indice]). */
+    val ruta: String? = null,
 )
 
 class AppEntry(val etiqueta: String, val cn: ComponentName) {

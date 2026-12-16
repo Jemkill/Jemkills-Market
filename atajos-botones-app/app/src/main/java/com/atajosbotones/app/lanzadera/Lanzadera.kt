@@ -22,6 +22,15 @@ object Lanzadera {
                 Apps.avisar()
             }
         }
+        // Lo que el Buscador hace con Shizuku (buscar en todo el móvil, espacio, extraer APK…).
+        EnlacesBuscador.shizukuListo = { Consola.estado(app) == Consola.Estado.LISTO }
+        EnlacesBuscador.shell = { orden ->
+            try {
+                Consola.ejecutar(orden)
+            } catch (_: Throwable) {
+                null
+            }
+        }
         Escritorio.prepararPrimeraVez(app)
         Iconos.iniciar(app)
         Apps.iniciar(app)
