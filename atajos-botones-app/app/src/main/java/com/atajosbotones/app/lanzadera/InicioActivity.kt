@@ -102,6 +102,7 @@ class InicioActivity : Activity() {
     private var toqueX = 0f
     private var toqueY = 0f
     private var iconosOscuros: Boolean? = null
+    private var margenArriba = 0 // alto de la barra de estado
 
     private val oyenteApps: () -> Unit = { refrescar() }
     private val oyenteFondo = WallpaperManager.OnColorsChangedListener { _, cual ->
@@ -215,8 +216,8 @@ class InicioActivity : Activity() {
         when {
             marco != null -> marco?.terminar()
             carpeta != null -> carpeta?.cerrar()
-            desCajon.abierto -> desCajon.cerrar()
             desCentro.abierto -> desCentro.cerrar()
+            desCajon.abierto -> desCajon.cerrar()
             editando -> salirEdicion()
             pag != 0 -> paginador.ir(0)
         }
@@ -380,6 +381,7 @@ class InicioActivity : Activity() {
                 arriba = insetArriba(ins)
                 abajo = insetAbajo(ins)
             }
+            margenArriba = arriba
             inicio.setPadding(0, arriba, 0, abajo)
             cajon.aplicarInsets(arriba, abajo)
             centro.aplicarInsets(arriba, abajo)
@@ -397,17 +399,16 @@ class InicioActivity : Activity() {
 
     /** El cajón o el centro de control se mueven: la pantalla de inicio se desvanece por debajo. */
     /**
-     * El panel de HyperOS (notificaciones y su centro de control) solo se bloquea con la pantalla de inicio a
-     * la vista: con el cajón de apps abierto, deslizar desde arriba lo baja como en cualquier app.
+     * El panel de HyperOS (notificaciones y su centro de control) se bloquea mientras se ve Catapult, también
+     * con el cajón abierto: ahí deslizar hacia abajo desde arriba baja el centro de control de Catapult.
      */
     private fun bloquearSiToca() {
-        if (!reanudada) return
-        if (desCajon.abierto) {
-            if (Bloqueo.puesto) Bloqueo.quitar(this)
-        } else if (!Bloqueo.puesto) {
-            Bloqueo.entrar(this)
-        }
+        if (reanudada && !Bloqueo.puesto) Bloqueo.entrar(this)
     }
+
+    /** Con el cajón abierto, el toque empezó arriba del todo (barra de estado o la de búsqueda del cajón). */
+    private fun arribaDelCajon(y: Float) =
+        desCajon.abierto && !desCentro.abierto && carpeta == null && y < margenArriba + dp(96)
 
     private fun alMoverPanel(p: Float) {
         bloquearSiToca()
@@ -1401,6 +1402,7 @@ class InicioActivity : Activity() {
     @SuppressLint("ViewConstructor")
     private inner class Raiz : FrameLayout(this@InicioActivity) {
         private var objetivo: Deslizable? = null
+        private var desdeArribaCajon = false
 
         /** Dos dedos en la pantalla de inicio: pellizcar (no se abre nada más con ese toque). */
         private var pellizco = false
@@ -1428,7 +1430,14 @@ class InicioActivity : Activity() {
             context,
             puedeEmpezar = { !pellizco && menu?.mostrando != true && carpeta == null && marco == null },
             empezar = { dy ->
-                objetivo = if (dy < 0) {
+                objetivo = if (desdeArribaCajon) {
+                    if (dy > 0) {
+                        centro.refrescar()
+                        desCentro
+                    } else {
+                        null
+                    }
+                } else if (dy < 0) {
                     desCajon
                 } else if (enFranjaBuscador(toqueX, toqueY)) {
                     abrirBuscador()
@@ -1456,6 +1465,7 @@ class InicioActivity : Activity() {
                 toqueX = ev.rawX
                 toqueY = ev.rawY
                 pellizco = false
+                desdeArribaCajon = arribaDelCajon(ev.rawY)
             }
             // Una app del cajón que se está arrastrando hasta la pantalla de inicio.
             if (deCajon != null && moverArrastreCajon(ev)) return true
@@ -1473,13 +1483,13 @@ class InicioActivity : Activity() {
 
         override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
             if (pellizco) return true
-            return if (!arrastre.activo && panelAbierto()) false else arrastre.interceptar(ev)
+            return if (!arrastre.activo && panelAbierto() && !desdeArribaCajon) false else arrastre.interceptar(ev)
         }
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(ev: MotionEvent): Boolean {
             if (pellizco) return true
-            return if (!arrastre.activo && panelAbierto()) false else arrastre.tocar(ev)
+            return if (!arrastre.activo && panelAbierto() && !desdeArribaCajon) false else arrastre.tocar(ev)
         }
     }
 
