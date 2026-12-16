@@ -110,6 +110,11 @@ detalle; esto es el resumen.
    notificaciones y mandarlas (build 81); guía `atajos-botones-app/INSTALAR-EN-OTRO-MOVIL.md` y, dentro de la
    app, «Primeros pasos» (build 82). Sin probar en un móvil nuevo.
 
+7. **Pantalla de bloqueo con efecto profundidad** (como iOS): hecho (builds 91-92, `profundidad/`), detalles en
+   PANTALLA-DE-INICIO.md. Probado por ADB en el Redmi: recorta el sujeto (gata) y sale al apagar la pantalla.
+   Falta que el usuario pruebe la huella y el PIN con el móvil bloqueado de verdad (el gesto de deslizar lo
+   resuelve HyperOS). Con el móvil cargando y en horizontal sale Reposo en su lugar.
+
 **Móvil nuevo POCO C95 Pro** (2026-12-09): el usuario copia el Redmi por cable en el asistente y luego
 quiere que **Claude, desde el otro PC, quite el bloatware él solo por ADB**. Todo en `poco-c95/`: seguir las
 «Instrucciones para Claude» de su README (`limpiar.ps1 -SinPreguntas`, decisiones por el chat). La lista de

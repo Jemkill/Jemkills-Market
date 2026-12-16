@@ -131,6 +131,10 @@ En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerr
   llamada (`AudioManager.mode`) o con Reposo delante. Deslizar hacia arriba → `requestDismissKeyguard` (huella o
   PIN de HyperOS); la huella directa la cierra con `USER_PRESENT`; si al encender no está bloqueado, se cierra.
 - No va en la build del POCO.
+- **Probado por ADB en el Redmi (build 92)**: la primera vez el recorte falló porque el modelo se estaba
+  descargando (ahora hay «Volver a recortar»; además las fotos HDR se pasan a ARGB_8888 sRGB). Al apagar y encender
+  la pantalla sale (`BAL_ALLOW_ALLOWLISTED_COMPONENT`) con el gorro de la gata tapando el reloj; deslizar hacia
+  arriba la quita. Sin probar: huella y PIN con el móvil bloqueado del todo (pasados los segundos de gracia).
 
 ## Cómo llegar a Catapult siendo la pantalla de inicio (build 89)
 
