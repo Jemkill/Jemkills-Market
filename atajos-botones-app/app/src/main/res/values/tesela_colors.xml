@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tesela_ic_launcher_background">#3F51B5</color>
+    <color name="tesela_fondo_app_claro">#FFFBFE</color>
+    <color name="tesela_fondo_app_oscuro">#1C1B1F</color>
+    <!-- Colores por defecto de los widgets (se ven en el selector de widgets antes de configurarlos). -->
+    <color name="tesela_widget_fondo">#1C1B1F</color>
+    <color name="tesela_widget_texto">#FFFFFF</color>
+    <color name="tesela_widget_texto_secundario">#B3FFFFFF</color>
+    <color name="tesela_widget_acento">#8AB4F8</color>
+</resources>

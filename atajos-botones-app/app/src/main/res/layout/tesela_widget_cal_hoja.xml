@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hoja de taco. Todo son TextClock: se actualiza solo a medianoche. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/fondo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/tesela_fondo_widget" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <TextClock
+            android:id="@+id/hoja_semana"
+            style="@style/TeselaTexto.Medio"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="18sp"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:format12Hour="EEEE"
+            android:format24Hour="EEEE"
+            android:gravity="center"
+            android:textAllCaps="true"
+            android:textColor="@color/tesela_widget_acento" />
+
+        <TextClock
+            android:id="@+id/hoja_numero"
+            style="@style/TeselaTexto.Fino"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="2.6"
+            android:autoSizeMaxTextSize="90sp"
+            android:autoSizeMinTextSize="16sp"
+            android:autoSizeStepGranularity="2sp"
+            android:autoSizeTextType="uniform"
+            android:format12Hour="d"
+            android:format24Hour="d"
+            android:gravity="center" />
+
+        <TextClock
+            android:id="@+id/hoja_mes"
+            style="@style/TeselaTexto"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="16sp"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:format12Hour="MMMM yyyy"
+            android:format24Hour="MMMM yyyy"
+            android:gravity="center"
+            android:textColor="@color/tesela_widget_texto_secundario" />
+    </LinearLayout>
+</FrameLayout>

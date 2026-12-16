@@ -134,7 +134,9 @@ object Iconos {
     private fun dibujarApp(e: Elemento.App): Bitmap? {
         // 1. Icono elegido a mano para esta app.
         val propio = Ajustes.s(app, Ajustes.ICONO + e.clave)
-        if (propio.isNotEmpty()) {
+        if (propio.startsWith(IconoGaleria.PREFIJO)) {
+            IconoGaleria.leer(app, propio, lado)?.let { return it }
+        } else if (propio.isNotEmpty()) {
             val i = propio.indexOf('|')
             if (i > 0) {
                 PaqueteIconos.de(app, propio.substring(0, i))?.dibujo(propio.substring(i + 1))?.let {

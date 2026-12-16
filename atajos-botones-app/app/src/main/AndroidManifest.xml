@@ -78,6 +78,18 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="*/*" />
         </intent>
+        <!-- Tesela: el reloj, la búsqueda y el calendario a los que saltan sus widgets. -->
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.WEB_SEARCH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:host="com.android.calendar" android:scheme="content" />
+        </intent>
         <!-- Shh: abrir la conversación en WhatsApp, Telegram, SMS o el marcador. -->
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
@@ -569,6 +581,198 @@
         </receiver>
 
         <!-- ============ Pantalla de inicio (antes la app Lanzadera, paquete lanzadera/) ============ -->
+
+        <!-- ===================== Tesela (widgets de calendario y reloj, antes una app aparte) ===================== -->
+        <!-- Tesela: sin icono propio, se abre desde los ajustes de la pantalla de inicio y desde sus widgets. -->
+        <activity
+            android:name=".tesela.ui.MainActivity"
+            android:exported="false"
+            android:label="Tesela"
+            android:launchMode="singleTop"
+            android:theme="@style/Tema.Tesela" />
+
+        <!-- Se abre al colocar (o reconfigurar) cualquier widget: elegir la paleta con vista previa. -->
+        <activity
+            android:name=".tesela.ui.ConfigurarWidgetActivity"
+            android:exported="true"
+            android:theme="@style/Tema.Tesela"
+            android:excludeFromRecents="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".tesela.widgets.ReceptorSistema"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetCalMes"
+            android:exported="true"
+            android:label="@string/tesela_w_cal_mes_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_cal_mes" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetCalMesGrande"
+            android:exported="true"
+            android:label="@string/tesela_w_cal_mes_grande_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_cal_mes_grande" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetCalHoja"
+            android:exported="true"
+            android:label="@string/tesela_w_cal_hoja_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_cal_hoja" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetCalLinea"
+            android:exported="true"
+            android:label="@string/tesela_w_cal_linea_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_cal_linea" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetCalAgenda"
+            android:exported="true"
+            android:label="@string/tesela_w_cal_agenda_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_cal_agenda" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetCalMesHoy"
+            android:exported="true"
+            android:label="@string/tesela_w_cal_mes_hoy_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_cal_mes_hoy" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetRelojDigital"
+            android:exported="true"
+            android:label="@string/tesela_w_reloj_digital_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_reloj_digital" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetRelojFecha"
+            android:exported="true"
+            android:label="@string/tesela_w_reloj_fecha_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_reloj_fecha" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetRelojTiempo"
+            android:exported="true"
+            android:label="@string/tesela_w_reloj_tiempo_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_reloj_tiempo" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetRelojTiempoAncho"
+            android:exported="true"
+            android:label="@string/tesela_w_reloj_tiempo_ancho_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_reloj_tiempo_ancho" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetRelojHoras"
+            android:exported="true"
+            android:label="@string/tesela_w_reloj_horas_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_reloj_horas" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetRelojAnalogico"
+            android:exported="true"
+            android:label="@string/tesela_w_reloj_analogico_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_reloj_analogico" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetRelojAnalogicoTiempo"
+            android:exported="true"
+            android:label="@string/tesela_w_reloj_analogico_tiempo_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_reloj_analogico_tiempo" />
+        </receiver>
+
+    
+        <!-- ===================== fin de Tesela ===================== -->
 
         <activity
             android:name=".lanzadera.PanelesActivity"

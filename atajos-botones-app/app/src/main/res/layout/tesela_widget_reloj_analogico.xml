@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La esfera visible es un ImageView (teñible en cualquier Android); AnalogClock solo dibuja las agujas. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/fondo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/tesela_fondo_widget" />
+
+    <FrameLayout
+        android:id="@+id/zona_hora"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="10dp">
+
+        <ImageView
+            android:id="@+id/esfera"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/tesela_reloj_esfera" />
+
+        <AnalogClock
+            android:id="@+id/reloj_analogico"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:dial="@drawable/tesela_reloj_esfera_vacia"
+            android:hand_hour="@drawable/tesela_reloj_aguja_hora"
+            android:hand_minute="@drawable/tesela_reloj_aguja_minuto" />
+    </FrameLayout>
+</FrameLayout>

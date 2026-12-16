@@ -42,5 +42,24 @@
              de las rutinas) -->
         <service android:name=".diablo.MosaicoDiablo" tools:node="remove" />
         <receiver android:name=".diablo.ReceptorDiablo" tools:node="remove" />
+
+        <!-- Tesela (widgets de la pantalla de inicio) -->
+        <activity android:name=".tesela.ui.MainActivity" tools:node="remove" />
+        <activity android:name=".tesela.ui.ConfigurarWidgetActivity" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.ReceptorSistema" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetCalMes" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetCalMesGrande" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetCalHoja" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetCalLinea" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetCalAgenda" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetCalMesHoy" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetRelojDigital" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetRelojFecha" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetRelojTiempo" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetRelojTiempoAncho" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetRelojHoras" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetRelojAnalogico" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetRelojAnalogicoTiempo" tools:node="remove" />
+
     </application>
 </manifest>

@@ -32,6 +32,7 @@ class ElegirIconoActivity : Pantalla() {
 
     companion object {
         const val CLAVE = "clave"
+        private const val GALERIA = 41
     }
 
     override val titulo = "Cambiar icono"
@@ -73,6 +74,15 @@ class ElegirIconoActivity : Pantalla() {
             setPadding(dp(24), 0, dp(24), dp(12))
         })
 
+        // Una imagen de la galería, encuadrada como en la sección Iconos de Catapult.
+        contenido.addView(TextView(this).apply {
+            text = "Imagen de la galería…"
+            setTextColor(col.acento)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setPadding(dp(24), dp(8), dp(24), dp(8))
+            setOnClickListener { abrirGaleria() }
+        })
+
         // Volver al icono normal.
         contenido.addView(TextView(this).apply {
             text = "Usar el icono normal"
@@ -80,6 +90,7 @@ class ElegirIconoActivity : Pantalla() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setPadding(dp(24), dp(8), dp(24), dp(12))
             setOnClickListener {
+                quitarAnterior()
                 Ajustes.sp(this@ElegirIconoActivity).edit().remove(Ajustes.ICONO + clave).apply()
                 aplicar()
             }
@@ -198,6 +209,39 @@ class ElegirIconoActivity : Pantalla() {
         lista.adapter?.notifyDataSetChanged()
     }
 
+    private fun abrirGaleria() {
+        val i = if (android.os.Build.VERSION.SDK_INT >= 33) {
+            Intent(android.provider.MediaStore.ACTION_PICK_IMAGES)
+        } else {
+            Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+        }
+        try {
+            startActivityForResult(i, GALERIA)
+        } catch (_: Exception) {
+            android.widget.Toast.makeText(this, "No hay galería para elegir la imagen", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onActivityResult(peticion: Int, resultado: Int, datos: Intent?) {
+        super.onActivityResult(peticion, resultado, datos)
+        if (peticion != GALERIA || resultado != RESULT_OK) return
+        val uri = datos?.data ?: return
+        val origen = com.atajosbotones.app.iconos.Iconos.leerImagen(this, uri) ?: run {
+            android.widget.Toast.makeText(this, "No se ha podido leer la imagen", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        IconoGaleria.encuadrar(this, col, origen) { icono ->
+            quitarAnterior()
+            Ajustes.poner(this, Ajustes.ICONO + clave, IconoGaleria.guardar(this, clave, icono))
+            aplicar()
+        }
+    }
+
+    /** Si el icono anterior era una imagen de la galería, se borra su archivo. */
+    private fun quitarAnterior() {
+        IconoGaleria.borrar(this, Ajustes.s(this, Ajustes.ICONO + clave))
+    }
+
     private fun aplicar() {
         Ajustes.cambios++
         Iconos.olvidar(clave)
@@ -235,6 +279,7 @@ class ElegirIconoActivity : Pantalla() {
                 }
             }
             iv.setOnClickListener {
+                quitarAnterior()
                 Ajustes.poner(this@ElegirIconoActivity, Ajustes.ICONO + clave, pi.paquete + "|" + nombre)
                 aplicar()
             }

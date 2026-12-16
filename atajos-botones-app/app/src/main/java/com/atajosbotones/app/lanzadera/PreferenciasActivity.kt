@@ -108,6 +108,16 @@ class PreferenciasActivity : Pantalla() {
         }
         nota("Para cambiar el icono de una sola app, mantenla pulsada › «Cambiar icono».")
 
+        if (Funciones.extras) {
+            seccion("Widgets (Tesela)")
+            fila(
+                "Widgets de calendario y reloj",
+                "Los de Tesela, ahora dentro de Catapult: colores, tiempo, agenda y ubicación. Se añaden como " +
+                    "cualquier widget (mantén pulsado un hueco › Widgets › Catapult).",
+                R.drawable.ic_widgets,
+            ) { startActivity(Intent(this, com.atajosbotones.app.tesela.ui.MainActivity::class.java)) }
+        }
+
         seccion("Cajón de apps")
         elegir("Columnas", numeros(3..7), (3..7).toList(), Ajustes.COLUMNAS_CAJON)
         elegir("Tamaño de los iconos", TAMANOS.map { "$it %" }, TAMANOS, Ajustes.ICONO_CAJON) { Iconos.revisarTamano(this) }

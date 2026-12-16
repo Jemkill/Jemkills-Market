@@ -105,6 +105,9 @@ dependencies {
 
     implementation("androidx.datastore:datastore-preferences:1.1.7")
 
+    // Tesela: actualización periódica del tiempo y de la agenda de sus widgets.
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
+
     // Pantalla de inicio: la lista del cajón de apps (solo pinta los iconos que se ven).
     implementation("androidx.recyclerview:recyclerview:1.4.0")
 
