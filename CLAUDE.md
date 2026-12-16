@@ -95,6 +95,28 @@ detalle; esto es el resumen.
 
 ## Pendiente / siguiente paso
 
+**EN CURSO (2026-12-16, pausado porque el usuario desconectó el Redmi)**: tres peticiones del usuario
+(además confirmó que los dos dedos y la tarjeta de música de la pantalla de inicio funcionan):
+1. **Bloquear la isla de HyperOS («Xiaomi HyperIsland») para que no salga con NADA** (le lastra el móvil).
+   Averiguado en el Redmi: la isla la pinta el componente `miui.systemui.plugin/miui.systemui.notification.
+   NotificationDynamicIslandPluginImpl` (acción `PLUGIN_MIUI_DYNAMIC_ISLAND`) y depende de la propiedad
+   `persist.sys.feature.island=1`. **Ni ADB ni Shizuku pueden** desactivar ese componente («Shell cannot change
+   component state») ni cambiar la propiedad; el proveedor `content://statusbar.notification` (canShowFocus,
+   canShowFocusMedia…) pide un permiso de SystemUI. Desactivar el paquete entero quitaría también el centro de
+   control y el volumen: no. **Lo único que se puede**: `settings put system notification_focus_protocol 0`
+   (estaba en 3; las apps dejan de mandar cosas a la isla). **Ya aplicado por ADB en el Redmi**; se deshace
+   con `… 3`. Lo del sistema (música, carga, llamadas) sigue. Falta: (a) mirar los ajustes de HyperIsland
+   (`am start -a miui.settings.FOCUS_NOTIFICATION_SETTINGS`; la lista de apps salía vacía, y
+   `FOCUS_SUB_NOTIFICATION_SETTINGS` = «Llamadas de voz y vídeo», vacía) por si hay interruptores de música o
+   llamadas más abajo; (b) interruptor en Catapult (con Shizuku) que ponga el 0 y lo reponga si HyperOS lo
+   vuelve a 3; (c) quizá props `debug.sysui.*island*` (se pueden con `setprop`, pero se pierden al reiniciar).
+2. **Tesela (`widgets-app/`) con la hora en 12 h**: el móvil tiene `system time_12_24 = null` (automático) y
+   los relojes de Tesela usan `format12Hour="h:mm"` → forzar `H:mm` en `res/layout/widget_reloj_digital.xml`,
+   `widget_reloj_fecha.xml`, `widget_reloj_horas.xml`, `widget_reloj_tiempo.xml`, `widget_reloj_tiempo_ancho.xml`
+   y en `widgets/Renderizador.kt:297` («h a»). Sin hacer.
+3. **Meter todo Tesela en la pantalla de inicio de Catapult como una opción más** (como se hizo con Lanzadera):
+   sus widgets como proveedores de Catapult y su configuración dentro. Sin empezar.
+
 **Móvil nuevo POCO C95 Pro** (2026-12-09): el usuario copia el Redmi por cable en el asistente y luego
 quiere que **Claude, desde el otro PC, quite el bloatware él solo por ADB**. Todo en `poco-c95/`: seguir las
 «Instrucciones para Claude» de su README (`limpiar.ps1 -SinPreguntas`, decisiones por el chat). La lista de
