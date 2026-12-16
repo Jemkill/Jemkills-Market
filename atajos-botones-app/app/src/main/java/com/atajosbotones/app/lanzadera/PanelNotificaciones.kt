@@ -99,7 +99,8 @@ class PanelNotificaciones(private val act: InicioActivity) : FrameLayout(act) {
             postDelayed({ refrescar() }, 250)
         })
         cabecera.addView(boton(R.drawable.ic_ajustes, "Ajustes de notificaciones") {
-            abrir(Intent(Settings.ACTION_NOTIFICATION_SETTINGS).takeIf { it.resolveActivity(act.packageManager) != null }
+            // «android.settings.NOTIFICATION_SETTINGS» no es pública en el SDK, pero existe en los móviles.
+            abrir(Intent("android.settings.NOTIFICATION_SETTINGS").takeIf { it.resolveActivity(act.packageManager) != null }
                 ?: Intent(Settings.ACTION_SETTINGS))
         })
         contenido.addView(cabecera)
