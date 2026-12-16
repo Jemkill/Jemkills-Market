@@ -64,6 +64,14 @@ object Profundidad {
         /** Lo que hay detrás de la foto si es más pequeña que la pantalla: 0 la misma foto difuminada, 1 [colorRelleno]. */
         val relleno: Int = 0,
         val colorRelleno: Int = 0xFF000000.toInt(),
+        /**
+         * El sujeto recortado, aparte de la foto: tamaño (1 = el de la foto) y desplazamiento (fracción del ancho y
+         * del alto). Si no está como en la foto, el fondo pasa a ser el relleno (la foto tiene al sujeto dentro y
+         * saldría dos veces): ver [sujetoSuelto].
+         */
+        val sujetoTam: Float = 1f,
+        val sujetoX: Float = 0f,
+        val sujetoY: Float = 0f,
         /** Estilo de la foto, como en iOS: posición en [FILTROS]. */
         val filtro: Int = 0,
         /** Color del duotono y del lavado de color. */
@@ -84,8 +92,11 @@ object Profundidad {
      * Pinta lo que va detrás de la foto si no llena [w]×[h] (con zoom menor que 1): la foto difuminada (llenando
      * la pantalla y algo más oscura) o un color. [borrosa] es [difuminada] de la foto.
      */
-    fun dibujarRelleno(c: android.graphics.Canvas, w: Int, h: Int, b: Bitmap, borrosa: Bitmap?, e: Estilo, pintura: android.graphics.Paint) {
-        if (e.zoom >= 1f) return
+    fun dibujarRelleno(
+        c: android.graphics.Canvas, w: Int, h: Int, b: Bitmap, borrosa: Bitmap?, e: Estilo, pintura: android.graphics.Paint,
+        siempre: Boolean = false,
+    ) {
+        if (e.zoom >= 1f && !siempre) return
         if (e.relleno == 1 || borrosa == null) {
             c.drawColor(e.colorRelleno or 0xFF000000.toInt())
             return
@@ -138,6 +149,9 @@ object Profundidad {
     }
 
     /** Coloca la foto [b] llenando [w]×[h] con el zoom y el encuadre de [e]. La usan la vista y el fondo del sistema. */
+    /** Si el sujeto se ha movido o cambiado de tamaño respecto a la foto. */
+    fun sujetoSuelto(e: Estilo) = Math.abs(e.sujetoTam - 1f) > 0.01f || Math.abs(e.sujetoX) > 0.002f || Math.abs(e.sujetoY) > 0.002f
+
     const val ZOOM_MIN = 0.3f
     const val ZOOM_MAX = 4f
 
@@ -161,6 +175,8 @@ object Profundidad {
             filtro = p.getInt("filtro", d.filtro), tinte = p.getInt("tinte", d.tinte),
             profundidad = p.getBoolean("profundidad", d.profundidad),
             relleno = p.getInt("relleno", d.relleno), colorRelleno = p.getInt("color_relleno", d.colorRelleno),
+            sujetoTam = p.getFloat("sujeto_tam", d.sujetoTam), sujetoX = p.getFloat("sujeto_x", d.sujetoX),
+            sujetoY = p.getFloat("sujeto_y", d.sujetoY),
         )
     }
 
@@ -173,6 +189,7 @@ object Profundidad {
             .putFloat("ancho", e.ancho).putFloat("zoom", e.zoom)
             .putInt("filtro", e.filtro).putInt("tinte", e.tinte).putBoolean("profundidad", e.profundidad)
             .putInt("relleno", e.relleno).putInt("color_relleno", e.colorRelleno)
+            .putFloat("sujeto_tam", e.sujetoTam).putFloat("sujeto_x", e.sujetoX).putFloat("sujeto_y", e.sujetoY)
             .apply()
     }
 

@@ -72,6 +72,9 @@ class EditorProfundidadActivity : Activity() {
     private var scrollPanel = 0
     private var scrollFuentes = 0
 
+    /** «Mover: Sujeto»: arrastrar y pellizcar mueven y cambian de tamaño solo al sujeto recortado. */
+    private var moverSujeto = false
+
     private val blanco = 0xFFFFFFFF.toInt()
     private val gris = 0xB3FFFFFF.toInt()
 
@@ -221,7 +224,8 @@ class EditorProfundidadActivity : Activity() {
         var alargando = false
         val escala = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(d: ScaleGestureDetector): Boolean {
-                if (vista.fondo != null) vista.pellizcar(d.scaleFactor, d.focusX, d.focusY)
+                if (vista.fondo == null) return true
+                if (moverSujeto) vista.escalarSujeto(d.scaleFactor) else vista.pellizcar(d.scaleFactor, d.focusX, d.focusY)
                 return true
             }
         })
@@ -246,7 +250,7 @@ class EditorProfundidadActivity : Activity() {
                             val k = (e.estirar + (y0 - ev.y) / (vista.height * 0.12f)).coerceIn(1f, 5f)
                             vista.estilo = e.copy(estirar = k)
                         } else if (vista.fondo != null) {
-                            vista.arrastrar(ev.x - x0, ev.y - y0)
+                            if (moverSujeto) vista.moverSujeto(ev.x - x0, ev.y - y0) else vista.arrastrar(ev.x - x0, ev.y - y0)
                         }
                     }
                     x0 = ev.x; y0 = ev.y
@@ -279,12 +283,14 @@ class EditorProfundidadActivity : Activity() {
 
     private fun cerrarPanel() {
         panel = null
+        moverSujeto = false
         hueco.removeAllViews()
         barraAbajo.visibility = View.VISIBLE
     }
 
     private fun abrir(cual: String) {
         val mismo = panel == cual
+        if (cual != "foto") moverSujeto = false
         val anterior = hueco.getChildAt(0) as? ScrollView
         scrollPanel = if (mismo) anterior?.scrollY ?: 0 else 0
         if (!mismo) scrollFuentes = 0
@@ -477,14 +483,37 @@ class EditorProfundidadActivity : Activity() {
                 addView(tonos)
             })
         }
+        if (s != null && e.profundidad) {
+            etiqueta(c, "Al arrastrar o pellizcar, mover…")
+            val modos = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            listOf("La foto", "El sujeto").forEachIndexed { i, n ->
+                modos.addView(pildora(n, (i == 1) == moverSujeto) {
+                    moverSujeto = i == 1
+                    abrir("foto")
+                }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+            }
+            c.addView(modos)
+            deslizador(
+                c, "Tamaño del sujeto (el que tapa el reloj)", e.sujetoTam, VistaProfundidad.SUJETO_MIN, VistaProfundidad.SUJETO_MAX,
+                alSoltar = { abrir("foto") },
+            ) { guardar { copy(sujetoTam = it) } }
+            if (Profundidad.sujetoSuelto(e)) {
+                nota(c, "Con el sujeto movido o de otro tamaño, el fondo es la foto difuminada o un color (en la foto el sujeto ya está, y saldría dos veces).")
+                boton(c, "Volver a ponerlo como en la foto") {
+                    guardar { copy(sujetoTam = 1f, sujetoX = 0f, sujetoY = 0f) }
+                    moverSujeto = false
+                    abrir("foto")
+                }
+            }
+        }
         // Por debajo de 1, la foto queda más pequeña que la pantalla y el resto se rellena.
         deslizador(
             c, "Tamaño de la foto (o pellizca la foto)", e.zoom, Profundidad.ZOOM_MIN, 3f,
             // Al soltar, para que salgan (o se quiten) las opciones del relleno.
             alSoltar = { abrir("foto") },
         ) { guardar { copy(zoom = it) } }
-        if (e.zoom < 1f) {
-            etiqueta(c, "Relleno alrededor de la foto")
+        if (e.zoom < 1f || (s != null && e.profundidad && Profundidad.sujetoSuelto(e))) {
+            etiqueta(c, "Relleno del fondo")
             val ops = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             listOf("Foto difuminada", "Color").forEachIndexed { i, n ->
                 ops.addView(pildora(n, i == e.relleno) {

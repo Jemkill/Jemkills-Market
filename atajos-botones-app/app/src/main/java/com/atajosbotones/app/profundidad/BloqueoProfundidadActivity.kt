@@ -147,7 +147,8 @@ class BloqueoProfundidadActivity : Activity() {
                         desbloquear {
                             startActivity(
                                 android.content.Intent(this, EditorProfundidadActivity::class.java)
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    // Si ya estaba abierto, se usa ese (no uno encima de otro).
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP),
                             )
                         }
                     }.also { principal.postDelayed(it, 700) }

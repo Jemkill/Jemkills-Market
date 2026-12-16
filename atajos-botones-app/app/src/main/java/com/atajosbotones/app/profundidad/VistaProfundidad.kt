@@ -32,8 +32,70 @@ class VistaProfundidad(c: Context) : View(c) {
     var sujeto: Bitmap? = null
         set(v) {
             field = v
+            centroSujeto = v?.let { centroOpaco(it) }
             invalidate()
         }
+
+    /** Centro de lo que no es transparente del sujeto (en píxeles de la foto): alrededor de él se escala. */
+    private var centroSujeto: android.graphics.PointF? = null
+    private val matrizSujeto = Matrix()
+
+    private fun centroOpaco(b: Bitmap): android.graphics.PointF {
+        val paso = maxOf(1, maxOf(b.width, b.height) / 200)
+        var x0 = b.width
+        var y0 = b.height
+        var x1 = 0
+        var y1 = 0
+        var y = 0
+        while (y < b.height) {
+            var x = 0
+            while (x < b.width) {
+                if ((b.getPixel(x, y) ushr 24) > 40) {
+                    if (x < x0) x0 = x
+                    if (x > x1) x1 = x
+                    if (y < y0) y0 = y
+                    if (y > y1) y1 = y
+                }
+                x += paso
+            }
+            y += paso
+        }
+        return if (x1 < x0) android.graphics.PointF(b.width / 2f, b.height / 2f) else android.graphics.PointF((x0 + x1) / 2f, (y0 + y1) / 2f)
+    }
+
+    /** La matriz del sujeto: la de la foto, escalada alrededor de su centro y movida. */
+    private fun ajustarSujeto() {
+        matrizSujeto.set(matriz)
+        val c = centroSujeto ?: return
+        val p = floatArrayOf(c.x, c.y)
+        matriz.mapPoints(p)
+        val e = estilo
+        matrizSujeto.postScale(e.sujetoTam, e.sujetoTam, p[0], p[1])
+        matrizSujeto.postTranslate(e.sujetoX * width, e.sujetoY * height)
+    }
+
+    /** Mover el sujeto (en el editor, con «Mover: Sujeto»). */
+    fun moverSujeto(ddx: Float, ddy: Float): Profundidad.Estilo {
+        val e = estilo
+        val n = e.copy(
+            sujetoX = (e.sujetoX + ddx / width).coerceIn(-1f, 1f),
+            sujetoY = (e.sujetoY + ddy / height).coerceIn(-1f, 1f),
+        )
+        estilo = n
+        return n
+    }
+
+    fun escalarSujeto(factor: Float): Profundidad.Estilo {
+        val e = estilo
+        val n = e.copy(sujetoTam = (e.sujetoTam * factor).coerceIn(SUJETO_MIN, SUJETO_MAX))
+        estilo = n
+        return n
+    }
+
+    companion object {
+        const val SUJETO_MIN = 0.25f
+        const val SUJETO_MAX = 2f
+    }
     var estilo = Profundidad.Estilo()
         set(v) {
             field = v
@@ -152,8 +214,13 @@ class VistaProfundidad(c: Context) : View(c) {
             ajustar(f)
             pintura.colorFilter = Profundidad.filtroFoto(estilo)
             canvas.drawColor(Color.BLACK)
-            Profundidad.dibujarRelleno(canvas, width, height, f, borrosa, estilo, pintura)
-            canvas.drawBitmap(f, matriz, pintura)
+            if (sujeto != null && estilo.profundidad && Profundidad.sujetoSuelto(estilo)) {
+                // El sujeto va suelto: de fondo, el relleno (la foto lo tiene dentro y saldría dos veces).
+                Profundidad.dibujarRelleno(canvas, width, height, f, borrosa, estilo, pintura, siempre = true)
+            } else {
+                Profundidad.dibujarRelleno(canvas, width, height, f, borrosa, estilo, pintura)
+                canvas.drawBitmap(f, matriz, pintura)
+            }
         }
         val ahora = Date()
         // Reloj (debajo del sujeto).
@@ -175,7 +242,10 @@ class VistaProfundidad(c: Context) : View(c) {
         canvas.restore()
         // El sujeto, encima del reloj.
         val s = sujeto
-        if (f != null && s != null && estilo.profundidad) canvas.drawBitmap(s, matriz, pintura)
+        if (f != null && s != null && estilo.profundidad) {
+            ajustarSujeto()
+            canvas.drawBitmap(s, matrizSujeto, pintura)
+        }
         // La fecha, encima de todo para que siempre se lea.
         if (estilo.fecha) {
             fecha.textSize = width * 0.048f

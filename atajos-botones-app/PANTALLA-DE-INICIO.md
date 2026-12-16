@@ -186,6 +186,14 @@ En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerr
   la pantalla y lo que no cubre se rellena con la **misma foto difuminada** (`difuminada`: 24 px de ancho dibujada
   en grande, un poco oscurecida) o con **un color** (`Estilo.relleno`, `colorRelleno`); también al ponerla de
   fondo de HyperOS. En el editor, «Foto» › «Tamaño de la foto» y, por debajo de 1, «Relleno alrededor de la foto».
+- **Sujeto suelto** (build 102; el usuario quería hacer más pequeño «el objeto que sale por encima del reloj», no
+  la foto). `Estilo.sujetoTam` (0,25-2), `sujetoX`/`sujetoY` (fracción de la pantalla); `VistaProfundidad` escala
+  el recorte alrededor del centro de lo opaco (`centroOpaco`). Si el sujeto no está como en la foto
+  (`Profundidad.sujetoSuelto`), el fondo pasa a ser el relleno (foto difuminada o color), porque la foto tiene al
+  sujeto dentro y saldría dos veces (no hay forma sencilla de borrarlo del fondo sin IA). Editor › «Foto» › «Al
+  arrastrar o pellizcar, mover… La foto / El sujeto», «Tamaño del sujeto», «Volver a ponerlo como en la foto».
+  «Poner la foto de fondo de HyperOS» sigue usando la foto entera. Mantener pulsado en el bloqueo con el editor ya
+  abierto reutiliza ese (`CLEAR_TOP`).
 - No va en la build del POCO.
 - **Probado por ADB en el Redmi (build 92)**: la primera vez el recorte falló porque el modelo se estaba
   descargando (ahora hay «Volver a recortar»; además las fotos HDR se pasan a ARGB_8888 sRGB). Al apagar y encender
