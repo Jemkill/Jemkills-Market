@@ -90,9 +90,15 @@ class VistaProfundidad(c: Context) : View(c) {
         reloj.color = estilo.color
         val centro = height * estilo.altura
         // Las cifras no tienen parte de abajo: se centra la altura de una cifra, no la de toda la línea.
-        val alto = -reloj.fontMetrics.ascent * 0.72f
+        val altoNormal = -reloj.fontMetrics.ascent * 0.72f
+        val estirar = estilo.estirar.coerceIn(1f, 4f)
+        val alto = altoNormal * estirar
         val base = centro + alto / 2f
-        canvas.drawText(hora.format(ahora), width / 2f, base, reloj)
+        // Alargado: se escala solo en vertical alrededor del centro del reloj.
+        canvas.save()
+        canvas.scale(1f, estirar, width / 2f, centro)
+        canvas.drawText(hora.format(ahora), width / 2f, centro + altoNormal / 2f, reloj)
+        canvas.restore()
         // El sujeto, encima del reloj.
         val s = sujeto
         if (f != null && s != null) canvas.drawBitmap(s, matriz, pintura)

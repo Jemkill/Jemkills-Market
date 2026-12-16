@@ -130,6 +130,9 @@ En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerr
   accesibilidad **al apagarse la pantalla** (como Reposo, que es lo que deja abrirla en segundo plano), salvo en
   llamada (`AudioManager.mode`) o con Reposo delante. Deslizar hacia arriba → `requestDismissKeyguard` (huella o
   PIN de HyperOS); la huella directa la cierra con `USER_PRESENT`; si al encender no está bloqueado, se cierra.
+- **Alargar** (build 94, petición del usuario: «como permite el de Xiaomi»): `Estilo.estirar` (1 a 3) escala las
+  cifras solo en vertical alrededor del centro del reloj. El estilo del reloj es global: al cambiar de foto solo se
+  reinicia el encuadre (`ox`, `oy`), nunca el reloj.
 - No va en la build del POCO.
 - **Probado por ADB en el Redmi (build 92)**: la primera vez el recorte falló porque el modelo se estaba
   descargando (ahora hay «Volver a recortar»; además las fotos HDR se pasan a ARGB_8888 sRGB). Al apagar y encender

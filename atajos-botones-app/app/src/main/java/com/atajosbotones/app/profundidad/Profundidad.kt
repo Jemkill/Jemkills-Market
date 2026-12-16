@@ -49,6 +49,8 @@ object Profundidad {
         /** 0 fina, 1 ligera, 2 normal, 3 gruesa. */
         val grosor: Int = 1,
         val fecha: Boolean = true,
+        /** Cuánto se alargan las cifras hacia arriba y abajo, como el reloj de HyperOS (1 = normal). */
+        val estirar: Float = 1f,
     )
 
     private fun sp(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -59,6 +61,7 @@ object Profundidad {
         return Estilo(
             p.getFloat("ox", d.ox), p.getFloat("oy", d.oy), p.getFloat("altura", d.altura), p.getFloat("tamano", d.tamano),
             p.getInt("color", d.color), p.getInt("grosor", d.grosor), p.getBoolean("fecha", d.fecha),
+            p.getFloat("estirar", d.estirar),
         )
     }
 
@@ -66,6 +69,7 @@ object Profundidad {
         sp(c).edit()
             .putFloat("ox", e.ox).putFloat("oy", e.oy).putFloat("altura", e.altura).putFloat("tamano", e.tamano)
             .putInt("color", e.color).putInt("grosor", e.grosor).putBoolean("fecha", e.fecha)
+            .putFloat("estirar", e.estirar)
             .apply()
     }
 

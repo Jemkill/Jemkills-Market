@@ -128,8 +128,9 @@ class EditorProfundidadActivity : Pantalla() {
                 "Sin reloj ni recorte: es la que se ve un instante antes de que salga la de Catapult",
             ) { ponerFondoSistema() }
 
-            seccion("Reloj")
+            seccion("Reloj (se mantiene aunque cambies la foto)")
             deslizador("Tamaño", e.tamano, 0.18f, 0.5f) { guardar { copy(tamano = it) } }
+            deslizador("Alargar", e.estirar, 1f, 3f) { guardar { copy(estirar = it) } }
             deslizador("Altura", e.altura, 0.1f, 0.7f) { guardar { copy(altura = it) } }
             fila("Letra", letras[e.grosor.coerceIn(0, 3)]) {
                 AlertDialog.Builder(this)
