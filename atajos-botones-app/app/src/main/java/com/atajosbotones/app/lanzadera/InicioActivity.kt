@@ -207,7 +207,9 @@ class InicioActivity : Activity() {
 
     /** Con el cajón abierto del todo, la franja de accesibilidad sobre la barra de estado (ver [FranjaSuperior]). */
     private fun ponerFranjaSuperior() {
-        if (reanudada && desCajon.progreso >= 1f && desCentro.progreso <= 0f && desNotif.progreso <= 0f) FranjaSuperior.mostrar(this, margenArriba)
+        // Se queda mientras el cajón esté abierto, aunque baje un panel: quitarla en mitad del deslizamiento
+        // cortaría el gesto que lo está bajando.
+        if (reanudada && desCajon.progreso >= 1f) FranjaSuperior.mostrar(this, margenArriba)
         else FranjaSuperior.quitar()
     }
 
@@ -229,7 +231,6 @@ class InicioActivity : Activity() {
 
     /** La franja de arriba empieza a bajar un panel encima del cajón. */
     fun abrirPanelDesdeArriba(x: Float): Deslizable? {
-        android.util.Log.d("FranjaSuperior", "abrir: cajon=${desCajon.abierto} centro=${desCentro.abierto} notif=${desNotif.abierto} carpeta=${carpeta != null}")
         if (!desCajon.abierto || desCentro.abierto || desNotif.abierto || carpeta != null) return null
         menu?.cerrar()
         val d = panelSegunLado(x)
