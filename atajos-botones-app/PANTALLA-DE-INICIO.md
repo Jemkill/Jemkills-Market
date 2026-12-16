@@ -139,6 +139,14 @@ En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerr
   (SF Pro), Nunito (SF Pro Rounded), Source Serif 4 (New York), Oswald (alta y estrecha, la más parecida al reloj
   alto de iOS 26 junto con «Alargar») y Big Shoulders Stencil. `Fuentes.kt`; «Fuente» y «Grosor» (fina 100 a negra
   900) en el editor; la fecha va en la misma familia a 600. Unos 2,8 MB más en el APK.
+- **Alargar sin deformar** (build 96, el usuario pidió más fuentes «que se adapten mejor al alargarse»): 9 fuentes
+  más con eje de ancho `wdth` (Roboto Flex 25-151, Mona Sans 75, Instrument Sans 75, Archivo 62, Encode Sans 75,
+  Bricolage Grotesque 75, Anybody 50, Saira 50, Roboto Serif 50; el número es el `wdth` mínimo, sacado del `fvar`
+  de cada archivo), unos 8,2 MB. Con ellas «Alargar» (`VistaProfundidad.medirReloj`) dibuja a tamaño ×k con el
+  `wdth` que deja el mismo ancho (interpolando entre el normal y el mínimo); si no basta, lo que falta se estira.
+  A todas se les baja el grosor al alargar (÷k^0,6 con ancho, ÷k^0,5 sin él). Las fuentes se copian una vez a
+  `noBackupFilesDir/fuentes/` y se abren con `Typeface.Builder(File)` (desde los assets se copiaban enteras en
+  memoria cada vez).
 - No va en la build del POCO.
 - **Probado por ADB en el Redmi (build 92)**: la primera vez el recorte falló porque el modelo se estaba
   descargando (ahora hay «Volver a recortar»; además las fotos HDR se pasan a ARGB_8888 sRGB). Al apagar y encender
