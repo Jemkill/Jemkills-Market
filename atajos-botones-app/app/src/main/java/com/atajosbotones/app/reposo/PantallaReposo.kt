@@ -60,7 +60,20 @@ fun PantallaReposo() {
 
     val pedirCalendario = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { si ->
         calendarioConcedido = si
-        if (si) guardar(a.copy(calendario = true))
+    }
+
+    var fotos by remember { mutableStateOf(PrefsReposo.fotos(contexto)) }
+    val elegirFotos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        uris.forEach {
+            try {
+                contexto.contentResolver.takePersistableUriPermission(it, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+        }
+        val todas = (fotos + uris.map { it.toString() }).distinct()
+        fotos = todas
+        PrefsReposo.guardarFotos(contexto, todas)
     }
 
     Column(
@@ -69,8 +82,10 @@ fun PantallaReposo() {
     ) {
         Tarjeta("Reposo") {
             TextoSecundario(
-                "Como el modo StandBy del iPhone: con el móvil cargando, en horizontal, quieto y bloqueado, se " +
-                    "enciende un reloj grande. Un toque lo quita y pide desbloquear; desenchufar o girar el móvil, también.",
+                "Como StandBy del iPhone: con el móvil cargando, en horizontal, quieto y bloqueado, se enciende a " +
+                    "pantalla completa. Desliza a un lado para pasar entre widgets, fotos y reloj, y arriba o abajo para " +
+                    "cambiar de widget o de estilo de reloj. Mantén pulsado para salir (pide desbloquear); desenchufar o " +
+                    "girar el móvil también lo quita.",
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Usar el modo reposo", Modifier.weight(1f))
@@ -79,26 +94,61 @@ fun PantallaReposo() {
             Button(onClick = { Reposo.abrir(contexto, prueba = true) }) { Text("Probar ahora") }
         }
 
-        Tarjeta("Diseño") {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Diseno.entries.forEach { d ->
-                    FilterChip(selected = a.diseno == d, onClick = { guardar(a.copy(diseno = d)) }, label = { Text(d.nombre) })
-                }
-            }
-            TextoSecundario(a.diseno.explicacion)
+        Tarjeta("Color") {
+            TextoSecundario("Del reloj, el segundero y los títulos de los widgets.")
+            Muestras(a.color) { guardar(a.copy(color = it)) }
         }
 
-        Tarjeta("Colores") {
-            Text("Reloj", style = MaterialTheme.typography.labelLarge)
-            Muestras(a.colorReloj) { guardar(a.copy(colorReloj = it)) }
-            Text("Textos", style = MaterialTheme.typography.labelLarge)
-            Muestras(a.colorAcento) { guardar(a.copy(colorAcento = it)) }
-            Interruptor(
-                "Modo noche",
-                "De 23:00 a 7:00, todo en rojo tenue y con el brillo al mínimo para no deslumbrar.",
-                a.modoNoche,
-            ) { guardar(a.copy(modoNoche = it)) }
-            Interruptor("Segundos", null, a.segundos) { guardar(a.copy(segundos = it)) }
+        Tarjeta("Modo noche") {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ModoNoche.entries.forEach { m ->
+                    FilterChip(selected = a.noche == m, onClick = { guardar(a.copy(noche = m)) }, label = { Text(m.nombre) })
+                }
+            }
+            TextoSecundario(a.noche.explicacion + " Todo pasa a rojo tenue y el brillo baja al mínimo.")
+        }
+
+        Tarjeta("Widgets") {
+            TextoSecundario("Dos pilas, una a cada lado; cada una se desliza arriba y abajo. Toca para poner o quitar (en el orden en que los tocas).")
+            Text("Izquierda", style = MaterialTheme.typography.labelLarge)
+            Pila(a.pilaIzq) { guardar(a.copy(pilaIzq = it)) }
+            Text("Derecha", style = MaterialTheme.typography.labelLarge)
+            Pila(a.pilaDer) { guardar(a.copy(pilaDer = it)) }
+            if (!calendarioConcedido) {
+                TextoSecundario("Calendario y Agenda necesitan leer tu calendario.")
+                Button(onClick = { pedirCalendario.launch(Manifest.permission.READ_CALENDAR) }) { Text("Permitir el calendario") }
+            }
+            TextoSecundario("El Tiempo sale de los widgets de Catapult (Widgets › Tiempo) y Música, del acceso a notificaciones.")
+        }
+
+        Tarjeta("Fotos") {
+            TextoSecundario(
+                if (fotos.isEmpty()) "Elige las fotos que quieres ver; Catapult solo puede abrir esas."
+                else "${fotos.size} fotos. Toca la pantalla o desliza arriba para pasar a la siguiente.",
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { elegirFotos.launch(arrayOf("image/*")) }) { Text(if (fotos.isEmpty()) "Elegir fotos" else "Añadir más") }
+                if (fotos.isNotEmpty()) {
+                    androidx.compose.material3.OutlinedButton(onClick = {
+                        fotos.forEach {
+                            try {
+                                contexto.contentResolver.releasePersistableUriPermission(
+                                    android.net.Uri.parse(it), android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                                )
+                            } catch (_: Exception) {
+                            }
+                        }
+                        fotos = emptyList()
+                        PrefsReposo.guardarFotos(contexto, emptyList())
+                    }) { Text("Quitarlas") }
+                }
+            }
+            Text("Cambiar cada", style = MaterialTheme.typography.labelLarge)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(30 to "30 s", 60 to "1 min", 300 to "5 min", 900 to "15 min").forEach { (seg, nombre) ->
+                    FilterChip(selected = a.cadaFoto == seg, onClick = { guardar(a.copy(cadaFoto = seg)) }, label = { Text(nombre) })
+                }
+            }
         }
 
         Tarjeta("Mascotas pixel art") {
@@ -107,30 +157,36 @@ fun PantallaReposo() {
                     FilterChip(selected = a.mascota == m, onClick = { guardar(a.copy(mascota = m)) }, label = { Text(m.nombre) })
                 }
             }
-            TextoSecundario("Pasean por la parte de abajo. Como el móvil está cargando, no gastan batería.")
+            TextoSecundario("Pasean por abajo en los widgets y el reloj. Como el móvil está cargando, no gastan batería.")
         }
 
-        Tarjeta("Qué se muestra") {
-            Interruptor("Próxima alarma", "La de cualquier app de reloj.", a.alarma) { guardar(a.copy(alarma = it)) }
+        Tarjeta("Notificaciones") {
             Interruptor(
-                "Agenda",
-                if (calendarioConcedido) "Eventos de hoy y mañana de todos tus calendarios." else "Pide el permiso del calendario.",
-                a.calendario && calendarioConcedido,
-            ) { si ->
-                if (si && !calendarioConcedido) pedirCalendario.launch(Manifest.permission.READ_CALENDAR)
-                else guardar(a.copy(calendario = si))
-            }
-            Interruptor(
-                "Notificaciones",
-                if (accesoNotificaciones) "Las que tienes pendientes, agrupadas por app."
+                "Enseñar las que llegan",
+                if (accesoNotificaciones) "A pantalla completa, con el icono de la app; toca para abrirla. Lo que dicen se ve igual que en la pantalla de bloqueo (Pantalla de bloqueo › Enseñar lo que dicen)."
                 else "Usa el acceso a notificaciones de Shh: actívalo en Permisos.",
                 a.notificaciones,
             ) { guardar(a.copy(notificaciones = it)) }
-            Interruptor(
-                "Ocultar el contenido",
-                "Solo la app y cuántas hay («WhatsApp · 3»): la pantalla se ve sin desbloquear.",
-                a.ocultarContenido,
-            ) { guardar(a.copy(ocultarContenido = it)) }
+        }
+    }
+}
+
+@Composable
+private fun Pila(lista: List<WidgetReposo>, alCambiar: (List<WidgetReposo>) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        WidgetReposo.entries.forEach { w ->
+            val i = lista.indexOf(w)
+            FilterChip(
+                selected = i >= 0,
+                onClick = {
+                    if (i >= 0) {
+                        if (lista.size > 1) alCambiar(lista - w)
+                    } else {
+                        alCambiar(lista + w)
+                    }
+                },
+                label = { Text(if (i >= 0) "${i + 1}. ${w.nombre}" else w.nombre) },
+            )
         }
     }
 }

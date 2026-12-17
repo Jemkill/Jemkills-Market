@@ -1,80 +1,166 @@
 package com.atajosbotones.app.reposo
 
-import android.Manifest
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
-import android.app.AlarmManager
-import android.app.Notification
+import android.app.KeyguardManager
 import android.content.Context
-import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.ImageDecoder
 import android.graphics.Paint
-import android.graphics.Typeface
-import android.provider.CalendarContract
+import android.graphics.RectF
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.net.Uri
+import android.text.TextPaint
 import android.text.TextUtils
-import android.text.format.DateFormat
+import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
-import androidx.core.content.ContextCompat
-import com.atajosbotones.app.shh.servicio.FiltroNotificacionesService
+import android.view.ViewConfiguration
+import android.view.animation.PathInterpolator
+import com.atajosbotones.app.profundidad.NotifBloqueo
 import java.util.Calendar
-import java.util.Locale
 import java.util.concurrent.Executors
+import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-/** Una línea de la columna de información. */
-private data class Linea(val texto: String, val titulo: Boolean = false)
-
-/** Lo que se lee de fuera (alarma, agenda, notificaciones); se refresca en segundo plano. */
-private data class Datos(
-    val alarma: String? = null,
-    val eventos: List<String> = emptyList(),
-    val notificaciones: List<String> = emptyList(),
-    val totalNotificaciones: Int = 0,
-)
-
 /**
- * Pantalla de reposo dibujada a mano en un Canvas: reloj, fecha, batería, alarma, agenda, notificaciones
- * y las mascotas pixel art paseando por abajo.
- *
- * Contra las marcas en la pantalla OLED, todo se desplaza unos píxeles cada minuto. De noche (23–7 h,
- * si está activado) todo pasa a rojo tenue.
+ * StandBy como en iOS, dibujado a mano en un Canvas (el móvil tiene poca memoria):
+ * - tres pantallas que se pasan deslizando a un lado: widgets, fotos y reloj;
+ * - en la de widgets, dos pilas que se deslizan arriba y abajo por separado;
+ * - en la del reloj, cinco estilos que se cambian deslizando arriba y abajo;
+ * - las notificaciones nuevas salen a pantalla completa (lo que dicen, solo si te ha reconocido);
+ * - modo noche: todo en rojo tenue con poca luz;
+ * - mantener pulsado pide desbloquear y sale.
  */
 @SuppressLint("ViewConstructor")
-class VistaReposo(contexto: Context, private val a: AjustesReposo) : View(contexto) {
+class VistaReposo(
+    contexto: Context,
+    private val a: AjustesReposo,
+    private val salir: () -> Unit,
+    private val abrirAviso: (AvisoReposo) -> Unit,
+    private val alCambiarNoche: () -> Unit,
+) : View(contexto), SensorEventListener {
+
+    private enum class Zona { IZQ, DER, FOTOS, RELOJ }
+    private enum class Gesto { NINGUNO, LATERAL, VERTICAL }
+
+    private val pintor = PintorReposo(contexto, a.color)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val pPixel = Paint() // sin suavizado: los píxeles, cuadrados
+    private val pPixel = Paint()
+    private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val hilo = Executors.newSingleThreadExecutor()
-    @Volatile private var datos = Datos()
-    private var ultimaLectura = 0L
     private val inicio = System.currentTimeMillis()
     private val sprites = Sprite.de(a.mascota)
+
+    @Volatile private var datos = DatosReposo()
+    private var ultimaLectura = 0L
+    private var vistos: MutableSet<String>? = null
+    private var aviso: AvisoReposo? = null
+    private var avisoHasta = 0L
+
+    private var pos = PrefsReposo.posicion(contexto)
+    private val paginas = PaginaReposo.entries
+    private val estilos = EstiloReloj.entries
+    private val fotos: List<Uri> = PrefsReposo.fotos(contexto).map { Uri.parse(it) }
+    private val cacheFotos = HashMap<Int, Bitmap?>()
+    private val cargando = HashSet<Int>()
+    private var fotoDesde = System.currentTimeMillis()
+
     private var animando = false
+    private var anim: ValueAnimator? = null
+    private var desplX = 0f
+    private var desplY = 0f
+    private var zonaY = Zona.RELOJ
+    private var indicadoresHasta = 0L
+    private val pilaMovida = HashMap<Zona, Long>()
 
-    private val fina = Typeface.create("sans-serif-thin", Typeface.NORMAL)
-    private val ligera = Typeface.create("sans-serif-light", Typeface.NORMAL)
-    private val estrecha = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-    private val mono = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+    // --- Gestos ---
+    private val umbral = ViewConfiguration.get(contexto).scaledTouchSlop.toFloat()
+    private var x0 = 0f
+    private var y0 = 0f
+    private var gesto = Gesto.NINGUNO
+    private var zonaToque = Zona.RELOJ
+    private var vt: VelocityTracker? = null
+    private var largaHecha = false
+    private var ignorar = false
+    private val pulsacionLarga = Runnable {
+        largaHecha = true
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        salir()
+    }
 
-    private val siguienteFotograma = object : Runnable {
+    // --- Modo noche ---
+    var noche = false
+        private set
+    private var oscuroDesde = 0L
+    private var claroDesde = 0L
+    private val sensores = contexto.getSystemService(SensorManager::class.java)
+    private val filtroRojo = Paint().apply {
+        colorFilter = ColorMatrixColorFilter(
+            ColorMatrix(
+                floatArrayOf(
+                    0.27f, 0.53f, 0.1f, 0f, 0f,
+                    0.02f, 0.04f, 0.01f, 0f, 0f,
+                    0f, 0f, 0f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
+            ),
+        )
+    }
+
+    private val tic = object : Runnable {
         override fun run() {
             if (!animando) return
+            leerDatos()
+            comprobarNocheHorario()
+            if (paginaActual() == PaginaReposo.FOTOS && fotos.size > 1 && anim == null && gesto == Gesto.NINGUNO &&
+                System.currentTimeMillis() - fotoDesde > a.cadaFoto * 1000L
+            ) {
+                cambiarVertical(Zona.FOTOS, +1)
+            }
             invalidate()
-            // Con mascotas, ~12 imágenes por segundo; sin ellas basta con una por segundo.
-            postDelayed(this, if (sprites.isEmpty()) 1_000L else 83L)
+            postDelayed(this, intervalo())
+        }
+    }
+
+    /** Lo justo: rápido con animaciones (cifras flotantes, mascotas, segundero); si no, una vez por segundo. */
+    private fun intervalo(): Long {
+        val pag = paginaActual()
+        return when {
+            pag == PaginaReposo.RELOJ && pos.estilo == EstiloReloj.FLOTANTE -> 40L
+            sprites.isNotEmpty() && pag != PaginaReposo.FOTOS -> 83L
+            pag == PaginaReposo.RELOJ && pos.estilo == EstiloReloj.ANALOGICO -> 100L
+            pag == PaginaReposo.WIDGETS && (a.pilaIzq.getOrNull(pos.izq) == WidgetReposo.RELOJ || a.pilaDer.getOrNull(pos.der) == WidgetReposo.RELOJ) -> 100L
+            else -> 1_000L
         }
     }
 
     fun empezar() {
         if (animando) return
         animando = true
-        leerDatos()
-        post(siguienteFotograma)
+        if (a.noche == ModoNoche.AUTO) {
+            sensores?.getDefaultSensor(Sensor.TYPE_LIGHT)?.let { sensores.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
+        }
+        comprobarNocheHorario()
+        post(tic)
     }
 
     fun parar() {
         animando = false
-        removeCallbacks(siguienteFotograma)
+        removeCallbacks(tic)
+        sensores?.unregisterListener(this)
+        PrefsReposo.guardarPosicion(context, pos)
     }
 
     override fun onDetachedFromWindow() {
@@ -83,298 +169,523 @@ class VistaReposo(contexto: Context, private val a: AjustesReposo) : View(contex
         super.onDetachedFromWindow()
     }
 
-    /** ¿Es de noche y se quiere el rojo tenue? */
-    fun esNoche(): Boolean {
-        if (!a.modoNoche) return false
-        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        return h >= 23 || h < 7
+    // ------------------------------------------------------------------ noche
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    override fun onSensorChanged(e: SensorEvent) {
+        val lux = e.values.firstOrNull() ?: return
+        val ahora = System.currentTimeMillis()
+        // Con margen para que no parpadee: 8 s a oscuras para entrar y 4 s con luz para salir.
+        if (lux < 4f) {
+            claroDesde = 0
+            if (oscuroDesde == 0L) oscuroDesde = ahora
+            if (!noche && ahora - oscuroDesde > 8_000) ponerNoche(true)
+        } else if (lux > 12f) {
+            oscuroDesde = 0
+            if (claroDesde == 0L) claroDesde = ahora
+            if (noche && ahora - claroDesde > 4_000) ponerNoche(false)
+        }
+    }
+
+    private fun comprobarNocheHorario() {
+        when (a.noche) {
+            ModoNoche.HORARIO -> {
+                val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+                val es = h >= 23 || h < 7
+                if (es != noche) ponerNoche(es)
+            }
+            ModoNoche.NUNCA -> if (noche) ponerNoche(false)
+            ModoNoche.AUTO -> Unit
+        }
+    }
+
+    private fun ponerNoche(si: Boolean) {
+        noche = si
+        if (si) setLayerType(LAYER_TYPE_HARDWARE, filtroRojo) else setLayerType(LAYER_TYPE_NONE, null)
+        alCambiarNoche()
+        invalidate()
     }
 
     // ------------------------------------------------------------------ datos
 
     private fun leerDatos() {
         val ahora = System.currentTimeMillis()
-        if (ahora - ultimaLectura < 5_000) return
+        if (ahora - ultimaLectura < 1_500 || hilo.isShutdown) return
         ultimaLectura = ahora
-        if (hilo.isShutdown) return
         hilo.execute {
-            datos = Datos(
-                alarma = if (a.alarma) proximaAlarma() else null,
-                eventos = if (a.calendario) eventos() else emptyList(),
-            ).let { d ->
-                if (!a.notificaciones) d else {
-                    val (lineas, total) = notificaciones()
-                    d.copy(notificaciones = lineas, totalNotificaciones = total)
-                }
+            val d = LectorReposo.leer(context, a.notificaciones)
+            post { alLeer(d) }
+        }
+    }
+
+    private fun alLeer(d: DatosReposo) {
+        datos = d
+        val claves = d.avisos.map { it.clave }
+        val antes = vistos
+        if (antes == null) {
+            // Las que ya estaban al abrir no saltan.
+            vistos = claves.toMutableSet()
+        } else {
+            val nueva = d.avisos.firstOrNull { it.clave !in antes }
+            antes.addAll(claves)
+            if (nueva != null) {
+                aviso = nueva
+                avisoHasta = System.currentTimeMillis() + 8_000
             }
         }
+        invalidate()
     }
 
-    private fun hora(ms: Long): String = DateFormat.getTimeFormat(context).format(ms)
-
-    private fun cuando(ms: Long): String {
-        val hoy = Calendar.getInstance()
-        val dia = Calendar.getInstance().apply { timeInMillis = ms }
-        val dias = dia.get(Calendar.DAY_OF_YEAR) - hoy.get(Calendar.DAY_OF_YEAR) +
-            365 * (dia.get(Calendar.YEAR) - hoy.get(Calendar.YEAR))
-        return when (dias) {
-            0 -> hora(ms)
-            1 -> "mañana ${hora(ms)}"
-            else -> DateFormat.format("EEE", dia).toString() + " " + hora(ms)
-        }
+    private fun verContenido(): Boolean = when (NotifBloqueo.contenido(context)) {
+        NotifBloqueo.SIEMPRE -> true
+        NotifBloqueo.NUNCA -> false
+        else -> context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false
     }
 
-    private fun proximaAlarma(): String? = try {
-        context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime?.let { "⏰ " + cuando(it) }
-    } catch (_: Exception) {
-        null
-    }
+    // ------------------------------------------------------------------ fotos
 
-    private fun eventos(): List<String> {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
-            return emptyList()
-        }
-        val ahora = System.currentTimeMillis()
-        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon()
-            .appendPath(ahora.toString())
-            .appendPath((ahora + 36 * 3_600_000L).toString())
-            .build()
-        return try {
-            context.contentResolver.query(
-                uri,
-                arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY),
-                null, null,
-                "${CalendarContract.Instances.ALL_DAY} DESC, ${CalendarContract.Instances.BEGIN} ASC",
-            )?.use { cur ->
-                val lista = mutableListOf<String>()
-                while (cur.moveToNext() && lista.size < 3) {
-                    val titulo = cur.getString(0)?.takeIf { it.isNotBlank() } ?: "(sin título)"
-                    val todoElDia = cur.getInt(2) == 1
-                    lista += if (todoElDia) "Hoy · $titulo" else "${cuando(max(cur.getLong(1), ahora))} · $titulo"
+    private fun foto(i: Int): Bitmap? {
+        if (fotos.isEmpty()) return null
+        val k = ((i % fotos.size) + fotos.size) % fotos.size
+        if (cacheFotos.containsKey(k)) return cacheFotos[k]
+        if (k in cargando || hilo.isShutdown) return null
+        cargando += k
+        val w = max(width, 1)
+        val h = max(height, 1)
+        hilo.execute {
+            val bm = try {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, fotos[k])) { dec, info, _ ->
+                    val esc = max(w.toFloat() / info.size.width, h.toFloat() / info.size.height).coerceAtMost(1f)
+                    dec.setTargetSize((info.size.width * esc).toInt().coerceAtLeast(1), (info.size.height * esc).toInt().coerceAtLeast(1))
+                    dec.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 }
-                lista
-            } ?: emptyList()
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
-
-    /** Líneas por app (las más recientes primero) y el total. */
-    private fun notificaciones(): Pair<List<String>, Int> {
-        val pm = context.packageManager
-        val utiles = FiltroNotificacionesService.activas().filter { s ->
-            val n = s.notification
-            s.isClearable && !s.isOngoing && s.packageName != context.packageName &&
-                n.flags and Notification.FLAG_GROUP_SUMMARY == 0
-        }.sortedByDescending { it.postTime }
-        val porApp = utiles.groupBy { it.packageName }
-        val lineas = porApp.entries.take(4).map { (paquete, lista) ->
-            val nombre = try {
-                pm.getApplicationLabel(pm.getApplicationInfo(paquete, 0)).toString()
             } catch (_: Exception) {
-                paquete
+                null
             }
-            val ultima = lista.first().notification
-            val secreta = ultima.visibility == Notification.VISIBILITY_SECRET
-            if (a.ocultarContenido || secreta) {
-                "$nombre · ${lista.size}"
-            } else {
-                val t = ultima.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-                val x = ultima.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
-                listOf(nombre, t, x).filter { it.isNotBlank() }.joinToString(" · ")
+            post {
+                cargando -= k
+                // Solo se guardan la actual y sus vecinas.
+                val actual = ((pos.foto % fotos.size) + fotos.size) % fotos.size
+                cacheFotos.keys.filter { abs(it - actual) > 1 && abs(it - actual) < fotos.size - 1 }.forEach { cacheFotos.remove(it) }
+                cacheFotos[k] = bm
+                invalidate()
             }
         }
-        return lineas to utiles.size
-    }
-
-    // ------------------------------------------------------------------ colores
-
-    private val noche get() = esNoche()
-
-    private fun cReloj() = if (noche) 0xFFB71C1C.toInt() else a.colorReloj
-    private fun cAcento() = if (noche) 0xFF8E1B1B.toInt() else a.colorAcento
-    private fun cSuave() = if (noche) 0xFF5A1010.toInt() else mezclar(a.colorAcento, 0.6f)
-
-    private fun mezclar(color: Int, f: Float) = Color.argb(
-        255,
-        (Color.red(color) * f).toInt(),
-        (Color.green(color) * f).toInt(),
-        (Color.blue(color) * f).toInt(),
-    )
-
-    /** De noche, los colores de las mascotas pasan a tonos de rojo según su brillo. */
-    private val tinte: (Int) -> Int = { c ->
-        if (!noche) c else {
-            val luz = (Color.red(c) * 0.3f + Color.green(c) * 0.59f + Color.blue(c) * 0.11f) / 255f
-            Color.argb(255, (60 + 140 * luz).toInt(), (10 * luz).toInt(), (10 * luz).toInt())
-        }
+        return null
     }
 
     // ------------------------------------------------------------------ dibujo
 
+    private fun paginaActual() = paginas[paginas.indexOf(pos.pagina).coerceAtLeast(0)]
+
     override fun onDraw(c: Canvas) {
         c.drawColor(Color.BLACK)
-        leerDatos()
         val w = width.toFloat()
         val h = height.toFloat()
+        val ahora = System.currentTimeMillis()
+        pintor.botones.clear()
+        val actual = paginas.indexOf(pos.pagina)
+        for (i in actual - 1..actual + 1) {
+            if (i !in paginas.indices) continue
+            val x = (i - actual) * w + desplX
+            if (x <= -w || x >= w) continue
+            c.save()
+            c.translate(x, 0f)
+            c.clipRect(0f, 0f, w, h)
+            pagina(c, paginas[i], w, h, ahora, x)
+            c.restore()
+        }
+        if (gesto == Gesto.LATERAL || desplX != 0f || ahora < indicadoresHasta) {
+            puntosPagina(c, w, h, actual)
+        }
+        avisos(c, w, h, ahora)
+    }
 
-        // Desplazamiento contra las marcas: cambia cada minuto, recorriendo 9 posiciones.
+    /** Desplazamiento contra las marcas en la pantalla: cambia cada minuto, recorriendo 9 posiciones. */
+    private fun antiMarcas(c: Canvas, w: Float, h: Float) {
         val paso = ((System.currentTimeMillis() / 60_000) % 9).toInt()
-        val margen = min(w, h) * 0.015f
-        c.save()
+        val margen = min(w, h) * 0.012f
         c.translate((paso % 3 - 1) * margen, (paso / 3 - 1) * margen)
-
-        val ahoraTexto = textoHora()
-        when (a.diseno) {
-            Diseno.CLASICO -> clasico(c, w, h, ahoraTexto)
-            Diseno.CENTRADO -> centrado(c, w, h, ahoraTexto)
-            Diseno.MINIMO -> minimo(c, w, h, ahoraTexto)
-            Diseno.PIXEL -> pixel(c, w, h, ahoraTexto)
-        }
-        c.restore()
-
-        val anchoPaseo = if (a.diseno == Diseno.CLASICO) w * 0.6f else w
-        mascotas(c, anchoPaseo, h)
     }
 
-    private fun textoHora(): String {
-        val f = if (DateFormat.is24HourFormat(context)) {
-            if (a.segundos) "HH:mm:ss" else "HH:mm"
-        } else {
-            if (a.segundos) "h:mm:ss" else "h:mm"
-        }
-        return DateFormat.format(f, System.currentTimeMillis()).toString()
-    }
-
-    private fun fecha(): String =
-        DateFormat.format("EEEE, d 'de' MMMM", System.currentTimeMillis()).toString()
-            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
-
-    private fun bateria(): String {
-        val n = Reposo.nivelBateria(context)
-        return if (n >= 0) "⚡ $n %" else "⚡"
-    }
-
-    /** Ajusta el tamaño de letra para que [texto] quepa en [ancho] sin pasar de [maximo]. */
-    private fun ajustar(texto: String, ancho: Float, maximo: Float): Float {
-        p.textSize = maximo
-        val medido = p.measureText(texto)
-        return if (medido > ancho) maximo * ancho / medido else maximo
-    }
-
-    private fun texto(c: Canvas, t: String, x: Float, y: Float, tam: Float, color: Int, tipo: Typeface, alinear: Paint.Align = Paint.Align.LEFT, ancho: Float = Float.MAX_VALUE) {
-        p.typeface = tipo
-        p.textSize = tam
-        p.color = color
-        p.textAlign = alinear
-        val recortado = if (ancho < Float.MAX_VALUE) {
-            TextUtils.ellipsize(t, android.text.TextPaint(p), ancho, TextUtils.TruncateAt.END).toString()
-        } else {
-            t
-        }
-        c.drawText(recortado, x, y, p)
-    }
-
-    private fun lineasInfo(): List<Linea> {
-        val d = datos
-        val l = mutableListOf<Linea>()
-        if (a.alarma && d.alarma != null) {
-            l += Linea("Alarma", titulo = true)
-            l += Linea(d.alarma)
-        }
-        if (a.calendario && d.eventos.isNotEmpty()) {
-            l += Linea("Agenda", titulo = true)
-            d.eventos.forEach { l += Linea(it) }
-        }
-        if (a.notificaciones && d.notificaciones.isNotEmpty()) {
-            l += Linea("Notificaciones", titulo = true)
-            d.notificaciones.forEach { l += Linea(it) }
-        }
-        return l
-    }
-
-    private fun clasico(c: Canvas, w: Float, h: Float, hora: String) {
-        val izq = w * 0.05f
-        val anchoReloj = w * 0.55f
-        p.typeface = fina
-        val tam = ajustar(hora, anchoReloj, h * 0.42f)
-        texto(c, hora, izq, h * 0.55f, tam, cReloj(), fina)
-        texto(c, fecha(), izq + tam * 0.04f, h * 0.55f + h * 0.1f, h * 0.06f, cAcento(), ligera, ancho = anchoReloj)
-        texto(c, bateria(), izq + tam * 0.04f, h * 0.55f + h * 0.18f, h * 0.045f, cSuave(), ligera)
-
-        // Columna derecha.
-        val x = w * 0.64f
-        val anchoCol = w * 0.33f
-        var y = h * 0.16f
-        val lineas = lineasInfo()
-        if (lineas.isEmpty()) {
-            texto(c, "Todo tranquilo", x, h * 0.5f, h * 0.05f, cSuave(), ligera, ancho = anchoCol)
-        }
-        for (l in lineas) {
-            if (y > h * 0.92f) break
-            if (l.titulo) {
-                y += h * 0.03f
-                texto(c, l.texto.uppercase(Locale.getDefault()), x, y, h * 0.04f, cReloj(), estrecha, ancho = anchoCol)
-                y += h * 0.065f
-            } else {
-                texto(c, l.texto, x, y, h * 0.05f, cAcento(), ligera, ancho = anchoCol)
-                y += h * 0.075f
+    private fun pagina(c: Canvas, pag: PaginaReposo, w: Float, h: Float, ahora: Long, x: Float) {
+        when (pag) {
+            PaginaReposo.WIDGETS -> {
+                c.save()
+                antiMarcas(c, w, h)
+                val antes = pintor.botones.size
+                pila(c, Zona.IZQ, a.pilaIzq, pos.izq, rectPila(Zona.IZQ, w, h), ahora)
+                pila(c, Zona.DER, a.pilaDer, pos.der, rectPila(Zona.DER, w, h), ahora)
+                // Los botones de la música, en coordenadas de pantalla.
+                val paso = ((System.currentTimeMillis() / 60_000) % 9).toInt()
+                val margen = min(w, h) * 0.012f
+                for (k in antes until pintor.botones.size) pintor.botones[k].first.offset(x + (paso % 3 - 1) * margen, (paso / 3 - 1) * margen)
+                c.restore()
+                mascotas(c, w, h)
+            }
+            PaginaReposo.FOTOS -> paginaFotos(c, w, h, ahora)
+            PaginaReposo.RELOJ -> {
+                val i = estilos.indexOf(pos.estilo)
+                val dy = if (zonaY == Zona.RELOJ) desplY else 0f
+                for (k in i - 1..i + 1) {
+                    if (k !in estilos.indices) continue
+                    val y = (k - i) * h + dy
+                    if (y <= -h || y >= h) continue
+                    c.save()
+                    c.translate(0f, y)
+                    if (estilos[k] != EstiloReloj.SOLAR) antiMarcas(c, w, h)
+                    pintor.reloj(c, estilos[k], w, h, datos, ahora)
+                    c.restore()
+                }
+                mascotas(c, w, h)
+                if (zonaY == Zona.RELOJ && (desplY != 0f || ahora < (pilaMovida[Zona.RELOJ] ?: 0L))) {
+                    puntosVerticales(c, w - w * 0.015f, h / 2, estilos.size, i)
+                }
             }
         }
     }
 
-    private fun resumen(): String {
-        val d = datos
-        return listOfNotNull(
-            d.alarma.takeIf { a.alarma },
-            d.eventos.firstOrNull()?.takeIf { a.calendario },
-            if (a.notificaciones && d.totalNotificaciones > 0) "🔔 ${d.totalNotificaciones}" else null,
-            bateria(),
-        ).joinToString("    ")
+    private fun rectPila(z: Zona, w: Float, h: Float): RectF =
+        if (z == Zona.IZQ) RectF(w * 0.035f, h * 0.05f, w * 0.485f, h * 0.95f)
+        else RectF(w * 0.515f, h * 0.05f, w * 0.965f, h * 0.95f)
+
+    private fun pila(c: Canvas, z: Zona, lista: List<WidgetReposo>, i: Int, r: RectF, ahora: Long) {
+        if (lista.isEmpty()) return
+        val idx = i.coerceIn(0, lista.size - 1)
+        val dy = if (zonaY == z) desplY else 0f
+        val alto = r.height() + r.height() * 0.1f
+        c.save()
+        c.clipRect(r.left - r.width() * 0.05f, r.top - r.height() * 0.04f, r.right + r.width() * 0.05f, r.bottom + r.height() * 0.04f)
+        for (k in idx - 1..idx + 1) {
+            if (k !in lista.indices) continue
+            val y = (k - idx) * alto + dy
+            if (abs(y) >= alto) continue
+            c.save()
+            c.translate(0f, y)
+            // El que entra o sale se va apagando, como en iOS.
+            val antes = pintor.botones.size
+            pintor.widget(c, lista[k], r, datos, ahora)
+            if (k != idx || dy != 0f) while (pintor.botones.size > antes) pintor.botones.removeAt(pintor.botones.size - 1)
+            c.restore()
+        }
+        c.restore()
+        if (lista.size > 1 && (zonaY == z && desplY != 0f || ahora < (pilaMovida[z] ?: 0L) || ahora < indicadoresHasta)) {
+            val x = if (z == Zona.IZQ) r.left - r.width() * 0.04f else r.right + r.width() * 0.04f
+            puntosVerticales(c, x, r.centerY(), lista.size, idx)
+        }
     }
 
-    private fun centrado(c: Canvas, w: Float, h: Float, hora: String) {
-        p.typeface = estrecha
-        val tam = ajustar(hora, w * 0.8f, h * 0.45f)
-        texto(c, hora, w / 2, h * 0.52f, tam, cReloj(), estrecha, Paint.Align.CENTER)
-        texto(c, fecha(), w / 2, h * 0.64f, h * 0.065f, cAcento(), ligera, Paint.Align.CENTER, w * 0.9f)
-        texto(c, resumen(), w / 2, h * 0.75f, h * 0.05f, cSuave(), ligera, Paint.Align.CENTER, w * 0.9f)
+    private fun puntosVerticales(c: Canvas, x: Float, cy: Float, n: Int, actual: Int) {
+        val rad = height * 0.007f
+        val paso = rad * 3.2f
+        val y0 = cy - (n - 1) * paso / 2
+        p.style = Paint.Style.FILL
+        p.shader = null
+        for (k in 0 until n) {
+            p.color = if (k == actual) Color.WHITE else 0x55FFFFFF
+            c.drawCircle(x, y0 + k * paso, rad, p)
+        }
     }
 
-    private fun minimo(c: Canvas, w: Float, h: Float, hora: String) {
-        p.typeface = fina
-        val tam = ajustar(hora, w * 0.92f, h * 0.7f)
-        texto(c, hora, w / 2, h * 0.5f + tam * 0.35f, tam, cReloj(), fina, Paint.Align.CENTER)
-        texto(c, bateria(), w - w * 0.03f, h * 0.08f, h * 0.04f, cSuave(), ligera, Paint.Align.RIGHT)
+    private fun puntosPagina(c: Canvas, w: Float, h: Float, actual: Int) {
+        val rad = h * 0.008f
+        val paso = rad * 3.4f
+        val x0 = w / 2 - (paginas.size - 1) * paso / 2
+        p.style = Paint.Style.FILL
+        p.shader = null
+        for (k in paginas.indices) {
+            p.color = if (k == actual) Color.WHITE else 0x55FFFFFF
+            c.drawCircle(x0 + k * paso, h * 0.965f, rad, p)
+        }
     }
 
-    private fun pixel(c: Canvas, w: Float, h: Float, hora: String) {
-        val columnas = CifrasPixel.ancho(hora)
-        val lado = min(w * 0.8f / columnas, h * 0.5f / 5)
-        val x = (w - columnas * lado) / 2
-        val y = h * 0.12f
-        pPixel.color = cReloj()
-        CifrasPixel.dibujar(c, pPixel, hora, x, y, lado)
-        texto(c, fecha().uppercase(Locale.getDefault()), w / 2, y + 5 * lado + h * 0.09f, h * 0.05f, cAcento(), mono, Paint.Align.CENTER, w * 0.9f)
-        texto(c, resumen(), w / 2, y + 5 * lado + h * 0.17f, h * 0.042f, cSuave(), mono, Paint.Align.CENTER, w * 0.9f)
+    private fun paginaFotos(c: Canvas, w: Float, h: Float, ahora: Long) {
+        if (fotos.isEmpty()) {
+            texto(c, "Fotos", w / 2, h * 0.45f, h * 0.09f, Color.WHITE, Paint.Align.CENTER, true)
+            texto(c, "Elige tus fotos en Catapult › Reposo", w / 2, h * 0.56f, h * 0.05f, 0xFF8E8E93.toInt(), Paint.Align.CENTER, false)
+            return
+        }
+        val dy = if (zonaY == Zona.FOTOS) desplY else 0f
+        for (k in pos.foto - 1..pos.foto + 1) {
+            val y = (k - pos.foto) * h + dy
+            if (abs(y) >= h) continue
+            val bm = foto(k) ?: continue
+            val esc = max(w / bm.width, h / bm.height)
+            val dw = bm.width * esc
+            val dh = bm.height * esc
+            c.drawBitmap(bm, null, RectF((w - dw) / 2, y + (h - dh) / 2, (w + dw) / 2, y + (h + dh) / 2), p.apply { shader = null; isFilterBitmap = true })
+        }
+        // Hora y fecha encima, con sombra para que se lean en cualquier foto.
+        tp.setShadowLayer(h * 0.02f, 0f, 0f, 0x99000000.toInt())
+        val fecha = android.text.format.DateFormat.format("EEEE d MMMM", ahora).toString().replaceFirstChar { it.titlecase() }
+        texto(c, fecha, w * 0.05f, h * 0.14f, h * 0.055f, 0xE6FFFFFF.toInt(), Paint.Align.LEFT, true)
+        texto(c, pintor.textoHora(ahora), w * 0.045f, h * 0.36f, h * 0.24f, Color.WHITE, Paint.Align.LEFT, true)
+        tp.clearShadowLayer()
     }
 
-    /** Las mascotas van y vienen por la franja de abajo, cada una a su ritmo. */
-    private fun mascotas(c: Canvas, anchoPaseo: Float, h: Float) {
+    private fun texto(c: Canvas, t: String, x: Float, y: Float, tam: Float, color: Int, alinear: Paint.Align, gruesa: Boolean, ancho: Float = width * 0.9f) {
+        tp.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, if (gruesa) 600 else 400, false)
+        tp.textSize = tam
+        tp.color = color
+        tp.textAlign = alinear
+        c.drawText(TextUtils.ellipsize(t, tp, ancho, TextUtils.TruncateAt.END).toString(), x, y, tp)
+    }
+
+    /** Las mascotas pixel art van y vienen por la franja de abajo, cada una a su ritmo. */
+    private fun mascotas(c: Canvas, w: Float, h: Float) {
         if (sprites.isEmpty()) return
         val segundos = (System.currentTimeMillis() - inicio) / 1000f
-        val lado = h * 0.012f
+        val lado = h * 0.009f
         sprites.forEachIndexed { i, s ->
             val anchoS = s.ancho * lado
-            val recorrido = max(1f, anchoPaseo - anchoS - lado * 4)
-            // Ida y vuelta: posición en un ciclo de 2·recorrido, desfasada para cada una.
+            val recorrido = max(1f, w - anchoS - lado * 4)
             val avance = (segundos * s.velocidad * lado + i * recorrido * 0.37f) % (2 * recorrido)
-            val haciaLaDerecha = avance < recorrido
-            val x = lado * 2 + if (haciaLaDerecha) avance else 2 * recorrido - avance
+            val derecha = avance < recorrido
+            val x = lado * 2 + if (derecha) avance else 2 * recorrido - avance
             val fotograma = ((segundos * 4).toInt() + i) % 2
             val salto = if (s.bota && fotograma == 0) lado * 2 else 0f
-            val y = h - s.alto * lado - h * 0.03f - salto
-            s.dibujar(c, pPixel, fotograma, x, y, lado, espejo = !haciaLaDerecha, tinte = tinte)
+            val y = h - s.alto * lado - h * 0.015f - salto
+            s.dibujar(c, pPixel, fotograma, x, y, lado, espejo = !derecha, tinte = { it })
+        }
+    }
+
+    /** Arriba, los iconos de las apps con notificaciones; y la que llega, a pantalla completa. */
+    private fun avisos(c: Canvas, w: Float, h: Float, ahora: Long) {
+        val av = aviso
+        if (av != null && ahora < avisoHasta) {
+            p.shader = null
+            p.style = Paint.Style.FILL
+            p.color = 0xF0000000.toInt()
+            c.drawRect(0f, 0f, w, h, p)
+            val lado = h * 0.26f
+            LectorReposo.icono(context, av.paquete)?.let { ic ->
+                ic.setBounds((w / 2 - lado / 2).toInt(), (h * 0.12f).toInt(), (w / 2 + lado / 2).toInt(), (h * 0.12f + lado).toInt())
+                ic.draw(c)
+            }
+            texto(c, av.app, w / 2, h * 0.52f, h * 0.075f, Color.WHITE, Paint.Align.CENTER, true)
+            if (verContenido()) {
+                if (av.titulo.isNotBlank()) texto(c, av.titulo, w / 2, h * 0.64f, h * 0.06f, Color.WHITE, Paint.Align.CENTER, true, w * 0.8f)
+                if (av.texto.isNotBlank()) texto(c, av.texto, w / 2, h * 0.74f, h * 0.05f, 0xFFAEAEB2.toInt(), Paint.Align.CENTER, false, w * 0.8f)
+            } else {
+                texto(c, "Notificación", w / 2, h * 0.64f, h * 0.055f, 0xFFAEAEB2.toInt(), Paint.Align.CENTER, false)
+            }
+            texto(c, "Toca para abrirla", w / 2, h * 0.92f, h * 0.04f, 0xFF636366.toInt(), Paint.Align.CENTER, false)
+            return
+        }
+        if (av != null) aviso = null
+        val apps = datos.avisos.map { it.paquete }.distinct().take(5)
+        if (apps.isEmpty()) return
+        val lado = h * 0.05f
+        val paso = lado * 1.3f
+        var x = w / 2 - (apps.size * paso - (paso - lado)) / 2
+        for (paquete in apps) {
+            LectorReposo.icono(context, paquete)?.let { ic ->
+                ic.setBounds(x.toInt(), (h * 0.02f).toInt(), (x + lado).toInt(), (h * 0.02f + lado).toInt())
+                ic.alpha = 200
+                ic.draw(c)
+                ic.alpha = 255
+            }
+            x += paso
+        }
+    }
+
+    // ------------------------------------------------------------------ gestos
+
+    private fun zonaEn(x: Float): Zona = when (paginaActual()) {
+        PaginaReposo.WIDGETS -> if (x < width / 2f) Zona.IZQ else Zona.DER
+        PaginaReposo.FOTOS -> Zona.FOTOS
+        PaginaReposo.RELOJ -> Zona.RELOJ
+    }
+
+    private fun cuantos(z: Zona) = when (z) {
+        Zona.IZQ -> a.pilaIzq.size
+        Zona.DER -> a.pilaDer.size
+        Zona.FOTOS -> fotos.size
+        Zona.RELOJ -> estilos.size
+    }
+
+    private fun indice(z: Zona) = when (z) {
+        Zona.IZQ -> pos.izq
+        Zona.DER -> pos.der
+        Zona.FOTOS -> pos.foto
+        Zona.RELOJ -> estilos.indexOf(pos.estilo)
+    }
+
+    private fun ponerIndice(z: Zona, i: Int) {
+        pos = when (z) {
+            Zona.IZQ -> pos.copy(izq = i)
+            Zona.DER -> pos.copy(der = i)
+            Zona.FOTOS -> pos.copy(foto = if (fotos.isEmpty()) 0 else ((i % fotos.size) + fotos.size) % fotos.size)
+            Zona.RELOJ -> pos.copy(estilo = estilos[i])
+        }
+        if (z == Zona.FOTOS) fotoDesde = System.currentTimeMillis()
+        pilaMovida[z] = System.currentTimeMillis() + 1_200
+        PrefsReposo.guardarPosicion(context, pos)
+    }
+
+    private fun altoZona(z: Zona): Float = when (z) {
+        Zona.IZQ, Zona.DER -> rectPila(z, width.toFloat(), height.toFloat()).height() * 1.1f
+        else -> height.toFloat()
+    }
+
+    /** ¿Se puede ir en esa dirección? Las fotos dan la vuelta; las pilas y los estilos, no. */
+    private fun puede(z: Zona, paso: Int): Boolean {
+        val n = cuantos(z)
+        if (n <= 1) return false
+        if (z == Zona.FOTOS) return true
+        return indice(z) + paso in 0 until n
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                ignorar = anim != null
+                x0 = ev.x
+                y0 = ev.y
+                gesto = Gesto.NINGUNO
+                largaHecha = false
+                zonaToque = zonaEn(ev.x)
+                vt?.recycle()
+                vt = VelocityTracker.obtain().also { it.addMovement(ev) }
+                if (!ignorar) postDelayed(pulsacionLarga, 700)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (ignorar || largaHecha) return true
+                vt?.addMovement(ev)
+                val dx = ev.x - x0
+                val dy = ev.y - y0
+                if (gesto == Gesto.NINGUNO && hypot(dx, dy) > umbral) {
+                    removeCallbacks(pulsacionLarga)
+                    gesto = if (abs(dx) > abs(dy)) Gesto.LATERAL else Gesto.VERTICAL
+                    zonaY = zonaToque
+                }
+                when (gesto) {
+                    Gesto.LATERAL -> {
+                        val i = paginas.indexOf(pos.pagina)
+                        val borde = i == 0 && dx > 0 || i == paginas.size - 1 && dx < 0
+                        desplX = if (borde) dx * 0.25f else dx
+                        invalidate()
+                    }
+                    Gesto.VERTICAL -> {
+                        val paso = if (dy < 0) 1 else -1
+                        desplY = if (puede(zonaToque, paso)) dy else dy * 0.2f
+                        invalidate()
+                    }
+                    Gesto.NINGUNO -> Unit
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(pulsacionLarga)
+                if (ignorar || largaHecha) return true
+                vt?.addMovement(ev)
+                vt?.computeCurrentVelocity(1000)
+                val vx = vt?.xVelocity ?: 0f
+                val vy = vt?.yVelocity ?: 0f
+                vt?.recycle()
+                vt = null
+                val rapido = resources.displayMetrics.density * 700
+                when (gesto) {
+                    Gesto.LATERAL -> {
+                        val i = paginas.indexOf(pos.pagina)
+                        val paso = when {
+                            desplX < -width * 0.2f || vx < -rapido -> 1
+                            desplX > width * 0.2f || vx > rapido -> -1
+                            else -> 0
+                        }
+                        val destino = (i + paso).coerceIn(0, paginas.size - 1)
+                        animarLateral(destino)
+                    }
+                    Gesto.VERTICAL -> {
+                        val alto = altoZona(zonaToque)
+                        val paso = when {
+                            desplY < -alto * 0.15f || vy < -rapido -> 1
+                            desplY > alto * 0.15f || vy > rapido -> -1
+                            else -> 0
+                        }
+                        if (paso != 0 && puede(zonaToque, paso)) cambiarVertical(zonaToque, paso) else animarVertical(zonaToque, 0f) {}
+                    }
+                    Gesto.NINGUNO -> if (ev.actionMasked == MotionEvent.ACTION_UP) tocar(ev.x, ev.y)
+                }
+                gesto = Gesto.NINGUNO
+            }
+        }
+        return true
+    }
+
+    private fun tocar(x: Float, y: Float) {
+        val av = aviso
+        if (av != null && System.currentTimeMillis() < avisoHasta) {
+            aviso = null
+            abrirAviso(av)
+            return
+        }
+        pintor.botones.firstOrNull { it.first.contains(x, y) }?.let { (_, accion) ->
+            try {
+                accion()
+            } catch (_: Exception) {
+            }
+            ultimaLectura = 0
+            postDelayed({ leerDatos() }, 400)
+            return
+        }
+        if (paginaActual() == PaginaReposo.FOTOS && fotos.size > 1) {
+            cambiarVertical(Zona.FOTOS, +1)
+            return
+        }
+        indicadoresHasta = System.currentTimeMillis() + 1_500
+        invalidate()
+    }
+
+    private val curva = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+
+    private fun animarLateral(destino: Int) {
+        val i = paginas.indexOf(pos.pagina)
+        val fin = (i - destino) * width.toFloat()
+        anim?.cancel()
+        anim = ValueAnimator.ofFloat(desplX, fin).apply {
+            duration = 320
+            interpolator = curva
+            addUpdateListener { desplX = it.animatedValue as Float; invalidate() }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(an: Animator) {
+                    desplX = 0f
+                    anim = null
+                    if (destino != i) {
+                        pos = pos.copy(pagina = paginas[destino])
+                        PrefsReposo.guardarPosicion(context, pos)
+                        indicadoresHasta = System.currentTimeMillis() + 1_200
+                        fotoDesde = System.currentTimeMillis()
+                    }
+                    invalidate()
+                }
+            })
+            start()
+        }
+    }
+
+    private fun cambiarVertical(z: Zona, paso: Int) {
+        zonaY = z
+        animarVertical(z, -paso * altoZona(z)) { ponerIndice(z, indice(z) + paso) }
+    }
+
+    private fun animarVertical(z: Zona, fin: Float, alAcabar: () -> Unit) {
+        zonaY = z
+        anim?.cancel()
+        anim = ValueAnimator.ofFloat(desplY, fin).apply {
+            duration = 360
+            interpolator = curva
+            addUpdateListener { desplY = it.animatedValue as Float; invalidate() }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(an: Animator) {
+                    alAcabar()
+                    desplY = 0f
+                    anim = null
+                    invalidate()
+                }
+            })
+            start()
         }
     }
 }
