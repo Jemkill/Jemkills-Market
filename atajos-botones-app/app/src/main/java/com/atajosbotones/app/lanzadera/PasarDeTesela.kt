@@ -2,7 +2,7 @@ package com.atajosbotones.app.lanzadera
 
 import android.content.ComponentName
 import android.content.Context
-import com.atajosbotones.app.Funciones
+import com.atajosbotones.app.logica.Funciones
 import kotlinx.coroutines.launch
 
 /**
