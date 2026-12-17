@@ -233,7 +233,7 @@ del fondo: la catapulta (`ic_launcher_foreground`) en `system_accent1_50` sobre 
 (`Iconos.catapultYou`). Se rehace al cambiar los colores del fondo (`oyenteFondo` en `InicioActivity`). Interruptor en
 Ajustes › Iconos («Icono de Catapult con Material You», `Ajustes.CATAPULT_YOU`, de serie encendido); un icono elegido
 a mano manda. Fuera de la pantalla de inicio de Catapult (ajustes del sistema, multitarea) sigue naranja: una app no
-puede cambiar su icono del sistema. **Sin comprobar en pantalla** (el usuario lo mira).
+puede cambiar su icono del sistema. **Probado por el usuario (build 130): funciona**, también Material You en Reposo.
 
 ## Centro de control y paneles (builds 121-125, 2026-12-17)
 
