@@ -257,6 +257,10 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   Mistral y Cerebras leen los textos (`importar/IA.kt`, `Gemini.kt`); las reglas quedan de último recurso. Detalles en su README.
   **Probado en el móvil (build 10, 2026-12-14): saca las recetas perfectamente** con la cadena de IAs. Estética pixel
   art con la gata del usuario (`ui/Pixel.kt`, `ui/GatoCocinero.kt`). El usuario quiere subirla a una tienda en el futuro.
+  Build 15 (2026-12-17): «Guardados de TikTok» (`ui/PantallaTikTok.kt`, web de TikTok en WebView; Google no deja
+  iniciar sesión ahí, se entra por teléfono/SMS) **probado por el usuario: funciona y marca los ya importados**;
+  importar varios enlaces en segundo plano con servicio en primer plano. El WebView necesita `MATCH_PARENT` (con
+  WRAP_CONTENT, `100vh` vale 0 y TikTok sale en negro).
 - `lanzadera-app/` (app **Lanzadera**, `com.catapult.lanzadera`): **ya no existe**, se unió a Catapult el
   2026-12-16 (ver «Pantalla de inicio» arriba). Probada antes por ADB en el **Redmi 17 5G** (build 9, HyperOS 4,
   Android 17, inicio de 5 × 8): copia de la pantalla de HyperOS, bloqueo del panel, barra de Google y gesto del
