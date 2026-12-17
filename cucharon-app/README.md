@@ -71,6 +71,12 @@ vídeos públicos de recetas).
   acabar con la app cerrada avisa «¡N recetas listas!». El permiso de notificaciones se pide la primera vez
   que se importa. En Xiaomi puede hacer falta la batería en «Sin restricciones».
 
+## Tamaño de las tarjetas
+
+Con muchas recetas, el botón de cuadrícula de arriba elige el tamaño de las tarjetas del recetario: pequeñas
+(solo foto y título), medianas, grandes o lista (una fila por receta con la foto pequeña). También se cambia
+pellizcando la lista con dos dedos, como en la galería. Se guarda en `Ajustes` (`tamano`).
+
 ## Guardados de TikTok (`ui/PantallaTikTok.kt`)
 
 Icono de marcador en el recetario. Es la web de TikTok (versión de escritorio, porque la móvil no enseña los

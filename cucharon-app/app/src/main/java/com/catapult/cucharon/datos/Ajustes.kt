@@ -19,6 +19,14 @@ enum class MotorVoz(val texto: String) {
     VOSK("Vosk (siempre igual, sin depender de Google)"),
 }
 
+/** Tamaño de las tarjetas del recetario. Las de cuadrícula van de menor a mayor. */
+enum class Tamano(val texto: String, val anchoMinimo: Int) {
+    PEQUENA("Pequeñas", 84),
+    MEDIANA("Medianas", 116),
+    GRANDE("Grandes", 160),
+    LISTA("Lista", 0),
+}
+
 data class Preferencias(
     val audio: Modo = Modo.AUTO,
     val pantalla: Modo = Modo.AUTO,
@@ -29,6 +37,7 @@ data class Preferencias(
     val motorVoz: MotorVoz = MotorVoz.GOOGLE,
     /** Si falta la receta, buscar la misma en internet por su título. */
     val buscarInternet: Boolean = true,
+    val tamano: Tamano = Tamano.GRANDE,
 )
 
 object Ajustes {
@@ -47,6 +56,7 @@ object Ajustes {
             traducir = prefs.getBoolean("traducir", true),
             motorVoz = MotorVoz.entries.firstOrNull { it.name == prefs.getString("motorVoz", null) } ?: MotorVoz.GOOGLE,
             buscarInternet = prefs.getBoolean("buscarInternet", true),
+            tamano = Tamano.entries.firstOrNull { it.name == prefs.getString("tamano", null) } ?: Tamano.GRANDE,
         )
     }
 
@@ -60,6 +70,7 @@ object Ajustes {
             .putBoolean("traducir", nuevo.traducir)
             .putString("motorVoz", nuevo.motorVoz.name)
             .putBoolean("buscarInternet", nuevo.buscarInternet)
+            .putString("tamano", nuevo.tamano.name)
             .apply()
         _valor.value = nuevo
     }
