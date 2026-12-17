@@ -288,7 +288,11 @@ el tema y el desenfoque, y dar los permisos de contactos y archivos.
 (con Shizuku)» la apaga y la vuelve a encender, «rutina» y «atajo» listan las del usuario y el atajo LUMUS
 (linterna) funciona; tras ejecutar, el Buscador se cierra. Autocongelación con Brújula: a los 30 s de apagar la
 pantalla seguía sin congelar y a los 75 s estaba suspendida (`suspended=true`); al abrirla desde el Buscador se
-descongeló y se abrió. Sin probar: abrirla desde la pantalla de inicio y la vista «batería» en pantalla.
+descongeló y se abrió. «batería» (también por ADB): nivel, 15 ciclos y 8340 mAh de capacidad, gasto por app y despertares bien leídos.
+Arreglado en la build siguiente: salía «Sistema Android» (UID 1000) en los despertares, con «Forzar detención»; ahora
+se quitan los UID del sistema también ahí. Android pone la cuenta a cero al cargar, así que con el móvil enchufado
+el total sale ≈ 0: en vez de «0 mAh en total» se explica. Icono de batería en el resumen. Sin probar: abrir una app
+autocongelada desde la pantalla de inicio.
 
 **Probado por ADB en el Redmi (build 103)**: «pdf» encuentra los 269 PDF (también los de los datos de Telegram),
 «espacio» (libre, caché ≈ 7,7 GB, archivos, carpetas y apps que más ocupan), «videos grandes» (filtros bien

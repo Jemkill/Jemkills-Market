@@ -1285,7 +1285,14 @@ class SearchActivity : Activity() {
                 Tipo.AVISO,
                 (if (b.nivel >= 0) "${b.nivel} %" else "Batería") + if (b.cargando) " · cargando" else "",
                 linea2.ifEmpty { null },
-                icono = IconoDocumento("%"),
+                icono = iconoComando(
+                    getDrawable(R.drawable.ic_bateria)?.mutate(),
+                    when {
+                        b.cargando || b.nivel > 50 -> 0xFF34C759.toInt()
+                        b.nivel > 20 -> 0xFFFF9F0A.toInt()
+                        else -> 0xFFFF3B30.toInt()
+                    },
+                ),
             ),
             grande = false,
         ))
@@ -1299,7 +1306,11 @@ class SearchActivity : Activity() {
             return
         }
         cabecera("Lo que más gasta")
-        nota("Desde la última carga completa" + (b.gastado?.let { " · ${"%.0f".format(it)} mAh en total" } ?: "") + ". Toca una app para frenarla.")
+        val total = b.gastado?.takeIf { it >= 1 }
+        nota(
+            "Desde la última carga completa" + (total?.let { " · ${"%.0f".format(it)} mAh en total" } ?: "") + ". Toca una app para frenarla." +
+                if (total == null || b.cargando) " Android pone la cuenta a cero al cargar: con el móvil enchufado o recién cargado las cifras son pequeñas." else ""
+        )
         val ta = tarjeta()
         b.apps.take(12).forEachIndexed { i, a ->
             if (i > 0) ta.addView(separador())
@@ -1365,10 +1376,10 @@ class SearchActivity : Activity() {
     }
 
     /** El icono del comando, blanco sobre un cuadrado de color, como los de los ajustes. */
-    private fun iconoComando(d: Drawable?): Drawable {
+    private fun iconoComando(d: Drawable?, color: Int = 0xFFF57C00.toInt()): Drawable {
         if (d == null) return IconoCuadrado(paleta.acento, Glifo.Forma.CHECK)
         val fondo = android.graphics.drawable.GradientDrawable().apply {
-            setColor(0xFFF57C00.toInt())
+            setColor(color)
             cornerRadius = dp(9f).toFloat()
         }
         d.setTint(Color.WHITE)

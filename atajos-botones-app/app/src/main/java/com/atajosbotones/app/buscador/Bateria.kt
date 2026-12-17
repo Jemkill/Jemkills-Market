@@ -79,9 +79,11 @@ object Bateria {
             val ini = s.indexOf("Top Alarms:")
             if (ini >= 0) {
                 val bloque = s.substring(ini, minOf(s.length, ini + 20_000))
-                for (m in Regex("(\\d+) wakeups?, \\d+ alarms?: [^:\\s]+:([\\w.]+)").findAll(bloque)) {
+                for (m in Regex("(\\d+) wakeups?, \\d+ alarms?: ([^:\\s]+):([\\w.]+)").findAll(bloque)) {
                     val n = m.groupValues[1].toIntOrNull() ?: continue
-                    val p = m.groupValues[2]
+                    // «1000:android» y demás UID del sistema fuera: no se pueden frenar.
+                    if ((uid(m.groupValues[2]) ?: continue) < 10_000) continue
+                    val p = m.groupValues[3]
                     porPaquete.getOrPut(p) { App(p, 0.0) }.despertares += n
                 }
             }
