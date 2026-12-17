@@ -52,6 +52,16 @@ object Apps {
             }
             override fun onPackagesAvailable(p: Array<out String>, u: UserHandle, r: Boolean) = cargar()
             override fun onPackagesUnavailable(p: Array<out String>, u: UserHandle, r: Boolean) = cargar()
+            // Congelar/descongelar (`pm suspend`, autocongelación) cambia el icono (gris mientras está
+            // suspendida): sin esto se quedaba gris en el inicio y el Buscador aun descongelada.
+            override fun onPackagesSuspended(p: Array<out String>, u: UserHandle) {
+                p.forEach { Iconos.olvidarPaquete(it) }
+                cargar()
+            }
+            override fun onPackagesUnsuspended(p: Array<out String>, u: UserHandle) {
+                p.forEach { Iconos.olvidarPaquete(it) }
+                cargar()
+            }
             override fun onShortcutsChanged(p: String, s: MutableList<ShortcutInfo>, u: UserHandle) {
                 Iconos.olvidarAtajos(p)
                 avisar()
