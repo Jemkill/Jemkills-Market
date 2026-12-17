@@ -606,7 +606,7 @@
         <activity
             android:name=".tesela.ui.MainActivity"
             android:exported="false"
-            android:label="Tesela"
+            android:label="Widgets"
             android:launchMode="singleTop"
             android:theme="@style/Tema.Tesela" />
 

@@ -192,7 +192,7 @@ object Renderizador {
 
             if (!Agenda.tienePermiso(contexto)) {
                 rv.setViewVisibility(R.id.agenda_vacio, View.VISIBLE)
-                rv.setTextViewText(R.id.agenda_vacio, "Toca aquí para permitir que Tesela lea tu calendario")
+                rv.setTextViewText(R.id.agenda_vacio, "Toca aquí para permitir que Catapult lea tu calendario")
                 alTocar(R.id.raiz, ZONA_TODO) { Aperturas.app(it, MainActivity.SECCION_AJUSTES) }
                 return
             }
@@ -242,7 +242,7 @@ object Renderizador {
 
             if (!Agenda.tienePermiso(contexto)) {
                 rv.setViewVisibility(R.id.hoy_vacio, View.VISIBLE)
-                rv.setTextViewText(R.id.hoy_vacio, "Toca aquí para permitir que Tesela lea tu calendario")
+                rv.setTextViewText(R.id.hoy_vacio, "Toca aquí para permitir que Catapult lea tu calendario")
                 alTocar(R.id.raiz, ZONA_TODO) { Aperturas.app(it, MainActivity.SECCION_AJUSTES) }
                 return
             }

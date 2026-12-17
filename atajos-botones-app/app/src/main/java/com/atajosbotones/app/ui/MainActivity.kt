@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Menu
@@ -111,6 +112,7 @@ enum class Seccion(
     ATAJOS("Atajos", Icons.Filled.PlayArrow),
     RUTINAS("Rutinas", Icons.Filled.Refresh),
     ICONOS("Iconos", Icons.Filled.Face),
+    WIDGETS("Widgets", Icons.Filled.List, externa = true, extra = true),
     SHH("Shh", Icons.Filled.Notifications, extra = true),
     LED("LED", Icons.Filled.Star, extra = true),
     AURICULARES("Ecualizador", Icons.Filled.Favorite, extra = true),
@@ -133,6 +135,7 @@ private fun abrirExterna(contexto: Context, s: Seccion) {
         Seccion.INICIO -> com.atajosbotones.app.lanzadera.PreferenciasActivity::class.java
         Seccion.ESCUDO -> EscudoActivity::class.java
         Seccion.BLOQUEO -> com.atajosbotones.app.profundidad.EditorProfundidadActivity::class.java
+        Seccion.WIDGETS -> com.atajosbotones.app.tesela.ui.MainActivity::class.java
         Seccion.BUSCADOR -> AjustesActivity::class.java
         else -> return
     }
@@ -280,7 +283,7 @@ fun AppRaiz(destino: MutableState<String?>) {
                     Seccion.PERMISOS -> PantallaPermisos()
                     Seccion.AJUSTES -> PantallaAjustes()
                     // Se abren en su propia pantalla; aquí no se quedan nunca seleccionadas.
-                    Seccion.INICIO, Seccion.ESCUDO, Seccion.BUSCADOR, Seccion.BLOQUEO -> PantallaAtajos(
+                    Seccion.INICIO, Seccion.ESCUDO, Seccion.BUSCADOR, Seccion.BLOQUEO, Seccion.WIDGETS -> PantallaAtajos(
                         alEditar = { editando = it },
                         alVerPermisos = { seccion = Seccion.PERMISOS },
                     )

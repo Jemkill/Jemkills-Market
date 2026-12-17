@@ -22,7 +22,7 @@ detalle; esto es el resumen.
   `app/src/poco/AndroidManifest.xml` quita sus componentes y permisos. Si algo nuevo de esas cuatro
   funciones abre Shh, LED, Ecualizador, #ModoDiablo, Reposo o Buscador, hay que esconderlo con
   `Funciones.extras`. Detalles en el README («Build personalizada del POCO»).
-- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Iconos, Shh, LED, Ecualizador, #ModoDiablo, Reposo, Escudo,
+- **Menú lateral** (`ui/MainActivity.kt`, `enum Seccion`): Atajos, Rutinas, Iconos, Widgets, Shh, LED, Ecualizador, #ModoDiablo, Reposo, Escudo,
   Buscador, Permisos, Ajustes. Escudo y Buscador son actividades con Views (sin Compose) que se abren a pantalla completa.
 - **Un único servicio de accesibilidad** (`servicio/ServicioAtajos.kt`): botones de volumen, rutinas, el
   gesto del Buscador (`buscador/ModuloGesto.kt`). Se unificaron las apps para que la accesibilidad no se
@@ -107,7 +107,9 @@ detalle; esto es el resumen.
 3. **Tesela con la hora en 24 h**: hecho (los `TextClock` con `format12Hour="H:mm"` y las horas del tiempo y la
    agenda en `H:mm`). Falta ver la release de Tesela instalada en el móvil.
 4. **Tesela dentro de la pantalla de inicio de Catapult**: hecho (build 79, paquete `tesela/`, recursos
-   `tesela_*`, script `atajos-botones-app/scripts/portar-tesela.py`). **Probado por el usuario: funciona.**
+   `tesela_*`). **Probado por el usuario: funciona.** Desde el 2026-12-17 Tesela ya no es una app aparte
+   (`widgets-app/` borrada): menú lateral › «Widgets», y la pantalla de inicio cambia sola los widgets de la app
+   Tesela por los de Catapult (`lanzadera/PasarDeTesela.kt`).
 5. **Iconos de la pantalla de inicio desde la galería** (petición del usuario): hecho (build 79), **probado por
    el usuario: funciona**.
 6. **Pasar el launcher a un compañero**: con Shizuku Catapult se da sola la accesibilidad, el acceso a
@@ -257,5 +259,6 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   2026-12-16 (ver «Pantalla de inicio» arriba). Probada antes por ADB en el **Redmi 17 5G** (build 9, HyperOS 4,
   Android 17, inicio de 5 × 8): copia de la pantalla de HyperOS, bloqueo del panel, barra de Google y gesto del
   Buscador. (En notas antiguas pone «POCO» por error: el móvil conectado era el Redmi.)
-- `hercio-app/`, `widgets-app/` (Tesela): cada una con su workflow.
+- `hercio-app/`: con su workflow. (`widgets-app/`, la app Tesela, se borró el 2026-12-17: ahora solo está dentro
+  de Catapult.)
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.

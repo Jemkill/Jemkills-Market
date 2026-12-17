@@ -71,7 +71,7 @@ fun PantallaWidgets(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Text("Tesela", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("Widgets", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(
                 "Widgets de calendario y reloj con tus colores.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -84,7 +84,7 @@ fun PantallaWidgets(
                 Card(Modifier.fillMaxWidth()) {
                     Text(
                         "Aún no has colocado ningún widget. Mantén pulsado un hueco libre del escritorio → " +
-                            "«Widgets» → «Tesela», o usa «Añadir» en el catálogo de abajo.",
+                            "«Widgets» → «Catapult», o usa «Añadir» en el catálogo de abajo.",
                         modifier = Modifier.padding(16.dp),
                     )
                 }
@@ -186,7 +186,7 @@ fun PantallaTiempo(relleno: PaddingValues) {
                 Titulo("Cómo funciona")
                 Text(
                     "• Cada 30 minutos (con conexión) se consulta Open-Meteo, gratis y sin cuenta.\n" +
-                        "• En modo automático, la ubicación aproximada se toma al abrir Tesela; " +
+                        "• En modo automático, la ubicación aproximada se toma al abrir Widgets; " +
                         "no se usa el permiso de ubicación en segundo plano.\n" +
                         "• Al tocar el tiempo en un widget se abre el tiempo de Google.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -232,7 +232,7 @@ fun PantallaAjustes(refresco: Int, relleno: PaddingValues, onEditarPredeterminad
                 Titulo("Xiaomi / HyperOS")
                 Text(
                     "Para que el tiempo se actualice solo, activa «Inicio automático» y pon el ahorro de " +
-                        "batería de Tesela en «Sin restricciones». El reloj y la fecha funcionan siempre.",
+                        "batería de Catapult en «Sin restricciones». El reloj y la fecha funcionan siempre.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 OutlinedButton(onClick = {
@@ -253,7 +253,7 @@ fun PantallaAjustes(refresco: Int, relleno: PaddingValues, onEditarPredeterminad
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Titulo("Acerca de")
-                Text("Tesela ${BuildConfig.VERSION_NAME}")
+                Text("Catapult ${BuildConfig.VERSION_NAME}")
                 Text(
                     "Datos meteorológicos: Open-Meteo.com, licencia CC BY 4.0. Solo se envían coordenadas " +
                         "redondeadas (unos 1–2 km) o el nombre de la ciudad que busques. Sin cuentas ni analítica. " +
@@ -280,7 +280,7 @@ fun PantallaError(detalle: String, onContinuar: () -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Tesela se cerró la última vez", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("Los widgets se cerraron la última vez", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(
             "Copia el error y pégaselo a quien te ayuda con la app. No contiene datos personales, " +
                 "solo información técnica.",

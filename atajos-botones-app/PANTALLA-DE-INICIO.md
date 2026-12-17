@@ -285,18 +285,23 @@ preferencias `tesela_paletas` y `tesela_tiempo`. `TeselaApp` se cambió por `tes
 Sus 13 widgets salen como widgets **de Catapult** (mantener pulsado un hueco › Widgets) y su configuración en
 Ajustes de la pantalla de inicio › «Widgets (Tesela)» (`tesela.ui.MainActivity`, sin icono propio). Nueva
 dependencia: WorkManager. Fuera de la build del POCO (`src/poco/AndroidManifest.xml` los quita; la fila de
-ajustes va con `Funciones.extras`). Los widgets de la app Tesela que ya estén colocados no pasan solos: hay
-que poner los de Catapult y luego se puede desinstalar Tesela. **Ojo**: si se cambia algo en `widgets-app/`,
-volver a pasar el script (borra y rehace `tesela/`; los componentes del manifiesto se pegan a mano).
+ajustes va con `Funciones.extras`).
 **Probado por ADB (build 79)**: los 13 proveedores registrados y sin cierres. **El usuario colocó un widget de
 Tesela desde Catapult: funciona.**
 
 **Material You (build 112, 2026-12-17)**: `Paleta.dinamico` (1 automático, 2 claro, 3 oscuro) y
 `Paleta.resuelta()` saca los colores del sistema (`system_accent1/2`, `system_neutral1/2`); en el editor, temas
 rápidos «Material You», «You claro» y «You oscuro». `widgets/MaterialYou.kt` repinta los widgets al cambiar el
-fondo o el modo oscuro. **Está también en `widgets-app/`** (2026-12-17), así que `portar-tesela.py` ya no lo
-borra: las dos copias son iguales salvo la conversión del script (comprobado). **Probado por el usuario
-(build 114)**: funciona en el widget de Catapult; el que no cambiaba era un widget de la app Tesela aparte.
+fondo o el modo oscuro. **Probado por el usuario (build 114)**: funciona en el widget de Catapult; el que no
+cambiaba era un widget de la app Tesela aparte.
+
+**Tesela ya no es una app aparte (2026-12-17)**: el usuario la quiere «por completo como una parte de Catapult».
+`widgets-app/`, su workflow y `portar-tesela.py` se borraron (están en el historial de git); el código de
+`tesela/` es ahora el único. Apartado propio en el menú lateral, **«Widgets»** (como «Pantalla de bloqueo»), y los
+textos ya no dicen «Tesela». `lanzadera/PasarDeTesela.kt`: mientras la app Tesela siga instalada, al volver a la
+pantalla de inicio cambia sus widgets por el mismo de Catapult (misma casilla y tamaño, `bindAppWidgetIdIfAllowed`);
+los colores de la app Tesela no se pueden leer, así que salen con la paleta predeterminada. Luego se puede
+desinstalar Tesela.
 
 ## Iconos desde la galería (2026-12-16, build 79)
 

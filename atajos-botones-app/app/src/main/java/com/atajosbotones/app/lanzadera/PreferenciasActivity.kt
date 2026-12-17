@@ -126,10 +126,10 @@ class PreferenciasActivity : Pantalla() {
         nota("Para cambiar el icono de una sola app, mantenla pulsada › «Cambiar icono».")
 
         if (Funciones.extras) {
-            seccion("Widgets (Tesela)")
+            seccion("Widgets")
             fila(
                 "Widgets de calendario y reloj",
-                "Los de Tesela, ahora dentro de Catapult: colores, tiempo, agenda y ubicación. Se añaden como " +
+                "Colores, tiempo, agenda y ubicación (también en el menú lateral › Widgets). Se añaden como " +
                     "cualquier widget (mantén pulsado un hueco › Widgets › Catapult).",
                 R.drawable.ic_widgets,
             ) { startActivity(Intent(this, com.atajosbotones.app.tesela.ui.MainActivity::class.java)) }
