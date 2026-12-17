@@ -32,7 +32,9 @@ import kotlin.math.sin
  * Dibuja los widgets y los estilos del reloj de Reposo, al estilo de StandBy de iOS: grandes, sobre negro y sin
  * tarjetas. Diseños propios (sin las fuentes ni los iconos de Apple).
  */
-class PintorReposo(private val ctx: Context, private val acento: Int) {
+class PintorReposo(private val ctx: Context, private val a: AjustesReposo) {
+    private fun k(c: ColorReposo) = a.col(c)
+    private val acento = k(ColorReposo.TITULOS)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val base = Typeface.create("sans-serif", Typeface.NORMAL)
@@ -42,10 +44,10 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
     private val gruesa = Typeface.create(base, 700, false)
     private val negra = Typeface.create(base, 900, false)
 
-    private val gris = 0xFF8E8E93.toInt()
-    private val grisOscuro = 0xFF2C2C2E.toInt()
-    private val esfera = 0xFF1C1C1E.toInt()
-    private val blanco = Color.WHITE
+    private val gris = k(ColorReposo.SECUNDARIO)
+    private val grisOscuro = k(ColorReposo.PISTA)
+    private val esfera = k(ColorReposo.ESFERA)
+    private val blanco = k(ColorReposo.TEXTO)
 
     /** Zonas que se pueden tocar (controles de la música), en coordenadas de pantalla. */
     val botones = mutableListOf<Pair<RectF, () -> Unit>>()
@@ -111,14 +113,14 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
                 tp.typeface = media
                 tp.textSize = rad * 0.2f
                 val alto = tp.textSize * 0.36f
-                texto(c, n.toString(), x, y + alto, rad * 0.2f, blanco, media, Paint.Align.CENTER)
+                texto(c, n.toString(), x, y + alto, rad * 0.2f, k(ColorReposo.NUMEROS), media, Paint.Align.CENTER)
             }
         } else {
             p.strokeCap = Paint.Cap.ROUND
             for (i in 0 until 60) {
                 val a = i / 60.0 * 2 * PI
                 val largo = if (i % 5 == 0) 0.12f else 0.05f
-                p.color = if (i % 5 == 0) blanco else gris
+                p.color = if (i % 5 == 0) k(ColorReposo.NUMEROS) else k(ColorReposo.MARCAS_FINAS)
                 p.strokeWidth = if (i % 5 == 0) rad * 0.025f else rad * 0.01f
                 c.drawLine(
                     cx + sin(a).toFloat() * rad * (0.93f - largo), cy - cos(a).toFloat() * rad * (0.93f - largo),
@@ -131,11 +133,11 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
         val h = cal.get(Calendar.HOUR) + min / 60f
         p.style = Paint.Style.STROKE
         p.strokeCap = Paint.Cap.ROUND
-        aguja(c, cx, cy, h / 12f, rad * 0.5f, 0f, rad * 0.06f, blanco)
-        aguja(c, cx, cy, min / 60f, rad * 0.8f, 0f, rad * 0.045f, blanco)
-        if (segundero) aguja(c, cx, cy, seg / 60f, rad * 0.88f, rad * 0.16f, rad * 0.018f, acento)
+        aguja(c, cx, cy, h / 12f, rad * 0.5f, 0f, rad * 0.06f, k(ColorReposo.AGUJAS))
+        aguja(c, cx, cy, min / 60f, rad * 0.8f, 0f, rad * 0.045f, k(ColorReposo.AGUJAS))
+        if (segundero) aguja(c, cx, cy, seg / 60f, rad * 0.88f, rad * 0.16f, rad * 0.018f, k(ColorReposo.SEGUNDERO))
         p.style = Paint.Style.FILL
-        p.color = if (segundero) acento else blanco
+        p.color = if (segundero) k(ColorReposo.SEGUNDERO) else k(ColorReposo.AGUJAS)
         c.drawCircle(cx, cy, rad * 0.045f, p)
         p.color = esfera
         c.drawCircle(cx, cy, rad * 0.018f, p)
@@ -173,11 +175,11 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
             val esHoy = dia == hoy.get(Calendar.DAY_OF_MONTH)
             if (esHoy) {
                 p.style = Paint.Style.FILL
-                p.color = acento
+                p.color = k(ColorReposo.HOY)
                 c.drawCircle(x, y - u * 2.8f, min(col, fila) * 0.46f, p)
             }
             val finde = pos % 7 >= 5
-            texto(c, dia.toString(), x, y, u * 7.5f, if (esHoy) blanco else if (finde) gris else blanco, gruesa, Paint.Align.CENTER)
+            texto(c, dia.toString(), x, y, u * 7.5f, if (esHoy) k(ColorReposo.NUMERO_HOY) else if (finde) k(ColorReposo.FINDE) else blanco, gruesa, Paint.Align.CENTER)
         }
     }
 
@@ -185,7 +187,7 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
         val u = r.height() / 100f
         texto(c, may(DateFormat.format("EEEE", ahora).toString()), r.centerX(), r.top + u * 20, u * 10, acento, gruesa, Paint.Align.CENTER)
         val dia = DateFormat.format("d", ahora).toString()
-        texto(c, dia, r.centerX(), r.top + u * 72, ajustar(dia, fina, r.width() * 0.8f, u * 56), blanco, fina, Paint.Align.CENTER)
+        texto(c, dia, r.centerX(), r.top + u * 72, ajustar(dia, fina, r.width() * 0.8f, u * 56), k(ColorReposo.FECHA_GRANDE), fina, Paint.Align.CENTER)
         val siguiente = d.eventos.firstOrNull { !it.todoElDia && it.inicio > ahora && mismoDia(it.inicio, ahora) }
         val linea = siguiente?.let { "${hora(it.inicio)} · ${it.titulo}" } ?: "Sin más eventos hoy"
         texto(c, linea, r.centerX(), r.top + u * 90, u * 7, gris, normal, Paint.Align.CENTER, r.width() * 0.9f)
@@ -237,7 +239,7 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
             return
         }
         texto(c, d.lugar ?: "Mi ubicación", x, r.top + u * 12, u * 8, blanco, media, ancho = ancho * 0.6f)
-        texto(c, t.temperaturaTexto, x - u, r.top + u * 46, u * 34, blanco, fina)
+        texto(c, t.temperaturaTexto, x - u, r.top + u * 46, u * 34, k(ColorReposo.TEMPERATURA), fina)
         icono(c, CodigosTiempo.icono(t.codigo, t.esDeDia), RectF(r.right - u * 30, r.top + u * 4, r.right - u * 6, r.top + u * 28))
         texto(c, CodigosTiempo.descripcion(t.codigo), x, r.top + u * 57, u * 7, blanco, media, ancho = ancho)
         t.minMaxTexto?.let { texto(c, it, x, r.top + u * 66, u * 6.5f, gris, normal, ancho = ancho) }
@@ -313,7 +315,7 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
     /** 0 anterior, 1 pausa, 2 reproducir, 3 siguiente. */
     private fun controles(c: Canvas, cx: Float, cy: Float, t: Float, cual: Int) {
         p.style = Paint.Style.FILL
-        p.color = blanco
+        p.color = k(ColorReposo.CONTROLES)
         fun triangulo(x: Float, derecha: Boolean, tam: Float) {
             val path = Path()
             if (derecha) {
@@ -347,9 +349,10 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
         p.strokeWidth = rad * 0.2f
         p.color = grisOscuro
         c.drawCircle(cx, cy, rad, p)
-        p.color = if (nivel <= 20) 0xFFFF453A.toInt() else 0xFF30D158.toInt()
+        p.color = if (nivel <= 20) k(ColorReposo.BATERIA_BAJA) else k(ColorReposo.BATERIA)
         c.drawArc(RectF(cx - rad, cy - rad, cx + rad, cy + rad), -90f, 360f * nivel / 100f, false, p)
         p.style = Paint.Style.FILL
+        p.color = if (nivel <= 20 && !a.colores.containsKey(ColorReposo.RAYO)) k(ColorReposo.BATERIA_BAJA) else k(ColorReposo.RAYO)
         if (d.cargando) {
             // Rayo.
             val s = rad * 0.5f
@@ -385,7 +388,7 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
             return
         }
         val t = textoHora(a)
-        texto(c, t, x - u, r.top + u * 62, ajustar(t, fina, r.width() - u * 10, u * 40), blanco, fina)
+        texto(c, t, x - u, r.top + u * 62, ajustar(t, fina, r.width() - u * 10, u * 40), k(ColorReposo.ALARMA), fina)
         val dias = diasHasta(a, ahora)
         val cuando = when (dias) {
             0 -> "Hoy"
@@ -403,9 +406,9 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
     }
 
     /** Despertador pequeño (círculo con dos campanas). */
-    private fun relojito(c: Canvas, cx: Float, cy: Float, r: Float) {
+    private fun relojito(c: Canvas, cx: Float, cy: Float, r: Float, color: Int = acento) {
         p.shader = null
-        p.color = acento
+        p.color = color
         p.style = Paint.Style.STROKE
         p.strokeWidth = r * 0.28f
         p.strokeCap = Paint.Cap.ROUND
@@ -432,14 +435,14 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
     private fun digital(c: Canvas, w: Float, h: Float, d: DatosReposo, ahora: Long) {
         val t = textoHora(ahora)
         val tam = ajustar(t, gruesa, w * 0.92f, h * 0.95f)
-        texto(c, t, w / 2, h * 0.55f + tam * 0.36f, tam, acento, gruesa, Paint.Align.CENTER)
+        texto(c, t, w / 2, h * 0.55f + tam * 0.36f, tam, k(ColorReposo.DIGITAL), gruesa, Paint.Align.CENTER)
         val fecha = DateFormat.format("EEE d MMM", ahora).toString().replace(".", "").replaceFirstChar { it.titlecase(es) }
-        texto(c, fecha, w * 0.05f, h * 0.1f, h * 0.06f, acento, media)
+        texto(c, fecha, w * 0.05f, h * 0.1f, h * 0.06f, k(ColorReposo.DIGITAL_ARRIBA), media)
         d.alarma?.let {
-            texto(c, textoHora(it), w * 0.95f, h * 0.1f, h * 0.06f, acento, media, Paint.Align.RIGHT)
+            texto(c, textoHora(it), w * 0.95f, h * 0.1f, h * 0.06f, k(ColorReposo.DIGITAL_ARRIBA), media, Paint.Align.RIGHT)
             tp.typeface = media
             tp.textSize = h * 0.06f
-            relojito(c, w * 0.95f - tp.measureText(textoHora(it)) - h * 0.05f, h * 0.08f, h * 0.022f)
+            relojito(c, w * 0.95f - tp.measureText(textoHora(it)) - h * 0.05f, h * 0.08f, h * 0.022f, k(ColorReposo.DIGITAL_ARRIBA))
         }
     }
 
@@ -467,7 +470,7 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
         // Aquí, grande a la izquierda; las ciudades, con su esfera, a la derecha.
         val t = textoHora(ahora)
         texto(c, "Aquí", w * 0.05f, h * 0.22f, h * 0.07f, acento, gruesa)
-        texto(c, t, w * 0.045f, h * 0.55f, ajustar(t, fina, w * 0.4f, h * 0.36f), blanco, fina)
+        texto(c, t, w * 0.045f, h * 0.55f, ajustar(t, fina, w * 0.4f, h * 0.36f), k(ColorReposo.MUNDIAL), fina)
         texto(c, DateFormat.format("EEEE d", ahora).toString().replaceFirstChar { it.titlecase(es) }, w * 0.05f, h * 0.68f, h * 0.06f, gris, media)
         val aqui = TimeZone.getDefault().getOffset(ahora)
         val x0 = w * 0.5f
@@ -529,22 +532,22 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
             p.shader = RadialGradient(sx, sy, radio * 4, 0x66FFE9A8, 0x00FFE9A8, Shader.TileMode.CLAMP)
             c.drawCircle(sx, sy, radio * 4, p)
             p.shader = null
-            p.color = 0xFFFFF4D6.toInt()
+            p.color = k(ColorReposo.SOL)
         } else {
             p.shader = null
-            p.color = 0xFFE8ECF5.toInt()
+            p.color = k(ColorReposo.LUNA)
         }
         c.drawCircle(sx, sy, radio, p)
         p.shader = null
         val t = textoHora(ahora)
-        texto(c, DateFormat.format("EEEE d MMMM", ahora).toString().replaceFirstChar { it.titlecase(es) }, w * 0.05f, h * 0.55f, h * 0.065f, 0xCCFFFFFF.toInt(), media)
-        texto(c, t, w * 0.045f, h * 0.9f, ajustar(t, media, w * 0.55f, h * 0.36f), blanco, media)
+        texto(c, DateFormat.format("EEEE d MMMM", ahora).toString().replaceFirstChar { it.titlecase(es) }, w * 0.05f, h * 0.5f, h * 0.065f, k(ColorReposo.SOLAR) and 0x00FFFFFF or (0xCC shl 24), media)
+        texto(c, t, w * 0.045f, h * 0.83f, ajustar(t, media, w * 0.55f, h * 0.34f), k(ColorReposo.SOLAR), media)
     }
 
     /** Colores de cada cifra del estilo flotante, a partir del elegido. */
     private val colores: List<Int> = run {
         val hsv = FloatArray(3)
-        Color.colorToHSV(acento, hsv)
+        Color.colorToHSV(k(ColorReposo.FLOTANTE), hsv)
         val gris = hsv[1] < 0.15f
         List(5) { i ->
             if (gris) Color.HSVToColor(floatArrayOf((i * 72f) % 360f, 0.55f, 1f))
@@ -567,7 +570,7 @@ class PintorReposo(private val ctx: Context, private val acento: Int) {
             val giro = sin(seg * 0.9f + i * 0.7f) * 3f
             c.save()
             c.rotate(giro, x + ancho / 2, h / 2)
-            tp.color = if (ch == ':') blanco else colores[i % colores.size]
+            tp.color = if (ch == ':') k(ColorReposo.FLOTANTE_PUNTOS) else colores[i % colores.size]
             c.drawText(s, x, h / 2 + tam * 0.36f + dy, tp)
             c.restore()
             x += ancho

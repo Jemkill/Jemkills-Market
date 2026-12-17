@@ -55,7 +55,7 @@ class VistaReposo(
     private enum class Zona { IZQ, DER, FOTOS, RELOJ }
     private enum class Gesto { NINGUNO, LATERAL, VERTICAL }
 
-    private val pintor = PintorReposo(contexto, a.color)
+    private val pintor = PintorReposo(contexto, a)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pPixel = Paint()
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
@@ -280,7 +280,7 @@ class VistaReposo(
     private fun paginaActual() = paginas[paginas.indexOf(pos.pagina).coerceAtLeast(0)]
 
     override fun onDraw(c: Canvas) {
-        c.drawColor(Color.BLACK)
+        c.drawColor(a.col(ColorReposo.FONDO))
         val w = width.toFloat()
         val h = height.toFloat()
         val ahora = System.currentTimeMillis()
@@ -383,7 +383,7 @@ class VistaReposo(
         p.style = Paint.Style.FILL
         p.shader = null
         for (k in 0 until n) {
-            p.color = if (k == actual) Color.WHITE else 0x55FFFFFF
+            p.color = if (k == actual) a.col(ColorReposo.PUNTOS) else a.col(ColorReposo.PUNTOS) and 0x00FFFFFF or 0x55000000
             c.drawCircle(x, y0 + k * paso, rad, p)
         }
     }
@@ -395,15 +395,15 @@ class VistaReposo(
         p.style = Paint.Style.FILL
         p.shader = null
         for (k in paginas.indices) {
-            p.color = if (k == actual) Color.WHITE else 0x55FFFFFF
+            p.color = if (k == actual) a.col(ColorReposo.PUNTOS) else a.col(ColorReposo.PUNTOS) and 0x00FFFFFF or 0x55000000
             c.drawCircle(x0 + k * paso, h * 0.965f, rad, p)
         }
     }
 
     private fun paginaFotos(c: Canvas, w: Float, h: Float, ahora: Long) {
         if (fotos.isEmpty()) {
-            texto(c, "Fotos", w / 2, h * 0.45f, h * 0.09f, Color.WHITE, Paint.Align.CENTER, true)
-            texto(c, "Elige tus fotos en Catapult › Reposo", w / 2, h * 0.56f, h * 0.05f, 0xFF8E8E93.toInt(), Paint.Align.CENTER, false)
+            texto(c, "Fotos", w / 2, h * 0.45f, h * 0.09f, a.col(ColorReposo.TEXTO), Paint.Align.CENTER, true)
+            texto(c, "Elige tus fotos en Catapult › Reposo", w / 2, h * 0.56f, h * 0.05f, a.col(ColorReposo.SECUNDARIO), Paint.Align.CENTER, false)
             return
         }
         val dy = if (zonaY == Zona.FOTOS) desplY else 0f
@@ -419,8 +419,8 @@ class VistaReposo(
         // Hora y fecha encima, con sombra para que se lean en cualquier foto.
         tp.setShadowLayer(h * 0.02f, 0f, 0f, 0x99000000.toInt())
         val fecha = android.text.format.DateFormat.format("EEEE d MMMM", ahora).toString().replaceFirstChar { it.titlecase() }
-        texto(c, fecha, w * 0.05f, h * 0.14f, h * 0.055f, 0xE6FFFFFF.toInt(), Paint.Align.LEFT, true)
-        texto(c, pintor.textoHora(ahora), w * 0.045f, h * 0.36f, h * 0.24f, Color.WHITE, Paint.Align.LEFT, true)
+        texto(c, fecha, w * 0.05f, h * 0.14f, h * 0.055f, a.col(ColorReposo.FOTOS_HORA) and 0x00FFFFFF or 0xE6000000.toInt(), Paint.Align.LEFT, true)
+        texto(c, pintor.textoHora(ahora), w * 0.045f, h * 0.36f, h * 0.24f, a.col(ColorReposo.FOTOS_HORA), Paint.Align.LEFT, true)
         tp.clearShadowLayer()
     }
 
@@ -456,19 +456,19 @@ class VistaReposo(
         if (av != null && ahora < avisoHasta) {
             p.shader = null
             p.style = Paint.Style.FILL
-            p.color = 0xF0000000.toInt()
+            p.color = a.col(ColorReposo.AVISO_FONDO)
             c.drawRect(0f, 0f, w, h, p)
             val lado = h * 0.26f
             LectorReposo.icono(context, av.paquete)?.let { ic ->
                 ic.setBounds((w / 2 - lado / 2).toInt(), (h * 0.12f).toInt(), (w / 2 + lado / 2).toInt(), (h * 0.12f + lado).toInt())
                 ic.draw(c)
             }
-            texto(c, av.app, w / 2, h * 0.52f, h * 0.075f, Color.WHITE, Paint.Align.CENTER, true)
+            texto(c, av.app, w / 2, h * 0.52f, h * 0.075f, a.col(ColorReposo.AVISO_APP), Paint.Align.CENTER, true)
             if (verContenido()) {
-                if (av.titulo.isNotBlank()) texto(c, av.titulo, w / 2, h * 0.64f, h * 0.06f, Color.WHITE, Paint.Align.CENTER, true, w * 0.8f)
-                if (av.texto.isNotBlank()) texto(c, av.texto, w / 2, h * 0.74f, h * 0.05f, 0xFFAEAEB2.toInt(), Paint.Align.CENTER, false, w * 0.8f)
+                if (av.titulo.isNotBlank()) texto(c, av.titulo, w / 2, h * 0.64f, h * 0.06f, a.col(ColorReposo.TEXTO), Paint.Align.CENTER, true, w * 0.8f)
+                if (av.texto.isNotBlank()) texto(c, av.texto, w / 2, h * 0.74f, h * 0.05f, a.col(ColorReposo.SECUNDARIO), Paint.Align.CENTER, false, w * 0.8f)
             } else {
-                texto(c, "Notificación", w / 2, h * 0.64f, h * 0.055f, 0xFFAEAEB2.toInt(), Paint.Align.CENTER, false)
+                texto(c, "Notificación", w / 2, h * 0.64f, h * 0.055f, a.col(ColorReposo.SECUNDARIO), Paint.Align.CENTER, false)
             }
             texto(c, "Toca para abrirla", w / 2, h * 0.92f, h * 0.04f, 0xFF636366.toInt(), Paint.Align.CENTER, false)
             return

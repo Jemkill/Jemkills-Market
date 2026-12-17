@@ -58,9 +58,54 @@ val COLORES_REPOSO: List<Pair<String, Int>> = listOf(
     "Blanco" to 0xFFFFFFFF.toInt(),
 )
 
+/**
+ * Cada cosa que se pinta y su color. [principal]: si no se ha cambiado, sigue al color principal; si no, usa
+ * [defecto].
+ */
+enum class ColorReposo(val nombre: String, val grupo: String, val defecto: Int, val principal: Boolean = false) {
+    FONDO("Fondo", "General", 0xFF000000.toInt()),
+    TEXTO("Textos", "General", 0xFFFFFFFF.toInt()),
+    SECUNDARIO("Textos secundarios", "General", 0xFF8E8E93.toInt()),
+    TITULOS("Títulos", "General", 0, principal = true),
+    PUNTOS("Puntos de las páginas", "General", 0xFFFFFFFF.toInt()),
+
+    DIGITAL("Cifras del digital", "Reloj", 0, principal = true),
+    DIGITAL_ARRIBA("Fecha y alarma del digital", "Reloj", 0, principal = true),
+    FLOTANTE("Cifras flotantes (base)", "Reloj", 0, principal = true),
+    FLOTANTE_PUNTOS("Dos puntos del flotante", "Reloj", 0xFFFFFFFF.toInt()),
+    SOLAR("Hora del solar", "Reloj", 0xFFFFFFFF.toInt()),
+    SOL("Sol", "Reloj", 0xFFFFF4D6.toInt()),
+    LUNA("Luna", "Reloj", 0xFFE8ECF5.toInt()),
+    MUNDIAL("Hora del mundial", "Reloj", 0xFFFFFFFF.toInt()),
+
+    ESFERA("Esfera", "Relojes de agujas", 0xFF1C1C1E.toInt()),
+    NUMEROS("Números y marcas", "Relojes de agujas", 0xFFFFFFFF.toInt()),
+    MARCAS_FINAS("Marcas de los minutos", "Relojes de agujas", 0xFF8E8E93.toInt()),
+    AGUJAS("Horario y minutero", "Relojes de agujas", 0xFFFFFFFF.toInt()),
+    SEGUNDERO("Segundero", "Relojes de agujas", 0, principal = true),
+
+    HOY("Círculo de hoy", "Widgets", 0, principal = true),
+    NUMERO_HOY("Número de hoy", "Widgets", 0xFFFFFFFF.toInt()),
+    FINDE("Fines de semana", "Widgets", 0xFF8E8E93.toInt()),
+    FECHA_GRANDE("Número grande de la fecha", "Widgets", 0xFFFFFFFF.toInt()),
+    TEMPERATURA("Temperatura", "Widgets", 0xFFFFFFFF.toInt()),
+    ALARMA("Hora de la alarma", "Widgets", 0xFFFFFFFF.toInt()),
+    BATERIA("Anillo de la batería", "Widgets", 0xFF30D158.toInt()),
+    BATERIA_BAJA("Batería baja", "Widgets", 0xFFFF453A.toInt()),
+    RAYO("Rayo de carga", "Widgets", 0, principal = false),
+    PISTA("Fondo del anillo y la carátula", "Widgets", 0xFF2C2C2E.toInt()),
+    CONTROLES("Botones de la música", "Widgets", 0xFFFFFFFF.toInt()),
+
+    FOTOS_HORA("Hora sobre las fotos", "Fotos", 0xFFFFFFFF.toInt()),
+    AVISO_FONDO("Fondo de las notificaciones", "Notificaciones", 0xF0000000.toInt()),
+    AVISO_APP("Nombre de la app", "Notificaciones", 0xFFFFFFFF.toInt()),
+}
+
 data class AjustesReposo(
     val activo: Boolean = false,
     val color: Int = COLORES_REPOSO[0].second,
+    /** Los colores cambiados a mano; lo demás sigue al principal o a su color de serie. */
+    val colores: Map<ColorReposo, Int> = emptyMap(),
     val noche: ModoNoche = ModoNoche.AUTO,
     val notificaciones: Boolean = true,
     val mascota: Mascota = Mascota.GATO,
@@ -68,7 +113,14 @@ data class AjustesReposo(
     val pilaDer: List<WidgetReposo> = listOf(WidgetReposo.CALENDARIO, WidgetReposo.AGENDA, WidgetReposo.FECHA, WidgetReposo.ALARMA),
     /** Cada cuánto cambia la foto, en segundos. */
     val cadaFoto: Int = 60,
-)
+) {
+    fun col(k: ColorReposo): Int = colores[k] ?: when {
+        k.principal -> color
+        // El rayo, del color del anillo de la batería.
+        k == ColorReposo.RAYO -> col(ColorReposo.BATERIA)
+        else -> k.defecto
+    }
+}
 
 /** Dónde se quedó cada cosa: al volver, StandBy sale como se dejó. */
 data class PosicionReposo(
@@ -93,6 +145,7 @@ object PrefsReposo {
             activo = p.getBoolean("activo", d.activo),
             color = p.getInt("color", d.color),
             noche = ModoNoche.entries.firstOrNull { it.name == p.getString("noche", null) } ?: d.noche,
+            colores = ColorReposo.entries.mapNotNull { k -> if (p.contains("c_" + k.name)) k to p.getInt("c_" + k.name, 0) else null }.toMap(),
             notificaciones = p.getBoolean("notificaciones", d.notificaciones),
             mascota = Mascota.entries.firstOrNull { it.name == p.getString("mascota", null) } ?: d.mascota,
             pilaIzq = lista(p.getString("pila_izq", null), d.pilaIzq),
@@ -105,6 +158,7 @@ object PrefsReposo {
         putBoolean("activo", a.activo)
         putInt("color", a.color)
         putString("noche", a.noche.name)
+        ColorReposo.entries.forEach { k -> a.colores[k]?.let { putInt("c_" + k.name, it) } ?: remove("c_" + k.name) }
         putBoolean("notificaciones", a.notificaciones)
         putString("mascota", a.mascota.name)
         putString("pila_izq", a.pilaIzq.joinToString(",") { it.name })

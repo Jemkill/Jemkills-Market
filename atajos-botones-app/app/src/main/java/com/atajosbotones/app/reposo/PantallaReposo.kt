@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -94,9 +95,45 @@ fun PantallaReposo() {
             Button(onClick = { Reposo.abrir(contexto, prueba = true) }) { Text("Probar ahora") }
         }
 
-        Tarjeta("Color") {
-            TextoSecundario("Del reloj, el segundero y los títulos de los widgets.")
+        Tarjeta("Colores") {
+            Text("Color principal", style = MaterialTheme.typography.labelLarge)
+            TextoSecundario("Lo siguen el reloj digital, el segundero, los títulos y el círculo de hoy si no les pones otro.")
             Muestras(a.color) { guardar(a.copy(color = it)) }
+            var abierto by remember { mutableStateOf<ColorReposo?>(null) }
+            ColorReposo.entries.groupBy { it.grupo }.forEach { (grupo, lista) ->
+                Text(grupo, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                lista.forEach { k ->
+                    val propio = a.colores.containsKey(k)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { abierto = if (abierto == k) null else k }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(k.nombre)
+                            if (!propio) TextoSecundario(if (k.principal) "Como el principal" else "De serie")
+                        }
+                        Box(
+                            Modifier.size(30.dp).clip(CircleShape).background(Color(a.col(k)))
+                                .border(1.dp, Color.Gray, CircleShape),
+                        )
+                    }
+                    if (abierto == k) {
+                        com.atajosbotones.app.tema.SelectorColor(a.col(k)) { nuevo ->
+                            // El fondo de las notificaciones guarda su transparencia.
+                            val c = if (k == ColorReposo.AVISO_FONDO) (nuevo and 0x00FFFFFF) or 0xF0000000.toInt() else nuevo or 0xFF000000.toInt()
+                            guardar(a.copy(colores = a.colores + (k to c)))
+                        }
+                        if (propio) {
+                            androidx.compose.material3.TextButton(onClick = { guardar(a.copy(colores = a.colores - k)) }) {
+                                Text(if (k.principal) "Volver al principal" else "Volver al de serie")
+                            }
+                        }
+                    }
+                }
+            }
+            if (a.colores.isNotEmpty()) {
+                androidx.compose.material3.OutlinedButton(onClick = { guardar(a.copy(colores = emptyMap())) }) { Text("Restablecer todos los colores") }
+            }
         }
 
         Tarjeta("Modo noche") {
