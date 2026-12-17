@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.NotificationManager
 import android.bluetooth.BluetoothManager
 import android.content.ComponentName
+import kotlinx.coroutines.flow.first
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -200,7 +201,7 @@ object Mosaicos {
             "lectura" -> lectura
             "nfc" -> NfcAdapter.getDefaultAdapter(c)?.isEnabled
             "sincronizar" -> ContentResolver.getMasterSyncAutomatically()
-            else -> null
+            else -> propio(c, id)?.first
         }
     } catch (_: Exception) {
         null
@@ -214,10 +215,57 @@ object Mosaicos {
         }
         "datos" -> if (on == null) "Datos y redes" else if (on) "Datos móviles" else "Datos desactivados"
         "nfc" -> if (NfcAdapter.getDefaultAdapter(c) == null) "No disponible" else if (on == true) "Activado" else "Desactivado"
-        else -> if (id.startsWith("t:")) "Mosaico" else when (on) {
+        else -> if (id.startsWith("t:")) propio(c, id)?.second ?: externoDe(c, id) else when (on) {
             true -> "Activado"
             false -> "Desactivado"
             null -> "Abrir"
+        }
+    }
+
+    /**
+     * Los mosaicos de la propia Catapult (Escudo, Shh, #ModoDiablo…) se ven como los del sistema: encendido o
+     * apagado y qué hacen, leído directamente (no hace falta preguntar al mosaico). null: no es de Catapult.
+     */
+    private fun propio(c: Context, id: String): Pair<Boolean?, String>? {
+        if (!id.startsWith("t:")) return null
+        val cn = ComponentName.unflattenFromString(id.substring(2)) ?: return null
+        if (cn.packageName != c.packageName) return null
+        return when (cn.className.substringAfterLast('.')) {
+            "Mosaico" -> {
+                val on = com.atajosbotones.app.escudo.EscudoVpn.activo
+                on to if (on) "${com.atajosbotones.app.escudo.Registro.bloqueadas.get()} bloqueados" else "Desactivado"
+            }
+            "ModoTileService" -> {
+                // Shh guarda su estado en DataStore: ya está en memoria tras la primera lectura (es muy rápido).
+                val e = try {
+                    kotlinx.coroutines.runBlocking {
+                        kotlinx.coroutines.withTimeoutOrNull(200) {
+                            val repo = com.atajosbotones.app.shh.Shh.repo(c)
+                            val est = repo.estado.first()
+                            est.activo to if (est.activo) repo.db.perfiles().porId(est.perfilId)?.nombre else null
+                        }
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+                if (e == null) null to "Abrir"
+                else e.first to if (e.first) listOfNotNull("Activado", e.second).joinToString(" · ") else "Desactivado"
+            }
+            "MosaicoDiablo" -> {
+                val e = com.atajosbotones.app.diablo.ModoDiablo.estado.value
+                e.activo to if (e.activo) e.nombreJuego ?: "Activado" else "Desactivado"
+            }
+            else -> null to "Abrir"
+        }
+    }
+
+    /** Otras apps: de cuál es el mosaico (en vez de «Mosaico»). */
+    private fun externoDe(c: Context, id: String): String {
+        val pkg = ComponentName.unflattenFromString(id.substring(2))?.packageName ?: return "Abrir"
+        return try {
+            c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(pkg, 0)).toString()
+        } catch (_: Exception) {
+            "Abrir"
         }
     }
 
