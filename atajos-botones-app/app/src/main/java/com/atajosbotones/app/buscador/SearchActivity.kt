@@ -656,7 +656,9 @@ class SearchActivity : Activity() {
                     v.setOnClickListener {
                         val ficha = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${a.paquete}"))
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        if (!lanzar(ficha, v)) {
+                        // Directo a Play Store (si hay más tiendas, si no, saldría «Abrir con»).
+                        val conPlay = Intent(ficha).setPackage("com.android.vending")
+                        if (!lanzar(conPlay, v) && !lanzar(ficha, v)) {
                             lanzar(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${a.paquete}")), v)
                         }
                     }

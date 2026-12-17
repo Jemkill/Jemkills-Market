@@ -121,6 +121,11 @@ detalle; esto es el resumen.
    Tesela, zoom, y **apartado propio en el menú lateral** con un editor como el de iOS y dos botones de abajo
    configurables (funciones, apps o atajos). La build 99 está sin probar.
 
+8. **Ideas del usuario (2026-12-17, build 112)**: notificaciones en el bloqueo como en iOS (pila probada por ADB),
+   fondos de las carpetas (probado), Play Store en el Buscador (probado), Material You en los widgets de Tesela
+   (solo en `tesela/` de Catapult: **`portar-tesela.py` lo borraría**) y que deslizar por la lista de un widget no
+   baje los paneles (sin probar: no hay widgets con lista en el Redmi). Detalles en PANTALLA-DE-INICIO.md y README.
+
 **Móvil nuevo POCO C95 Pro** (2026-12-09): el usuario copia el Redmi por cable en el asistente y luego
 quiere que **Claude, desde el otro PC, quite el bloatware él solo por ADB**. Todo en `poco-c95/`: seguir las
 «Instrucciones para Claude» de su README (`limpiar.ps1 -SinPreguntas`, decisiones por el chat). La lista de

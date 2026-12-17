@@ -200,6 +200,36 @@ En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerr
   la pantalla sale (`BAL_ALLOW_ALLOWLISTED_COMPONENT`) con el gorro de la gata tapando el reloj; deslizar hacia
   arriba la quita. Sin probar: huella y PIN con el móvil bloqueado del todo (pasados los segundos de gracia).
 
+### Notificaciones como en iOS (build 112, 2026-12-17)
+
+`profundidad/NotificacionesBloqueo.kt` (`PilaNotificaciones`, opciones en `NotifBloqueo`): abajo, encima de los
+dos botones, hasta el 46 % del alto. Modos (editor › «⋯» › Notificaciones, prefs `notif_modo`): **Apiladas**
+(la última y detrás asoman hasta dos; tocar la pila la despliega con «Mostrar menos»), **Lista**, **Número**
+(una píldora «N notificaciones» que se despliega) y **Ninguna**. «Enseñar lo que dicen» (`notif_contenido`): sin
+él, solo la app y «Notificación». Tocar una pide desbloquear y la abre (con `MODE_BACKGROUND_ACTIVITY_START_ALLOWED`);
+deslizarla a un lado la quita. Las lee el lector de Shh. No salen las fijas, las de servicios, las de Catapult,
+las ocultas en el panel de la pantalla de inicio ni las secretas en el bloqueo (del canal o de la app; el valor
+«sin cambiar» del canal es `-1000`, oculto en el SDK). Fuera de las tarjetas los toques siguen a la pantalla de
+bloqueo. **Probado por ADB (build 112)**: la pila (se ve la segunda asomando) y desplegarla. Sin probar: tocar una
+para abrirla, deslizar para quitarla y los otros modos.
+
+## Fondos de las carpetas (build 112, 2026-12-17)
+
+Mantener una carpeta › «Fondo de la carpeta» (`lanzadera/FondoCarpeta.kt`): «Como las demás carpetas»,
+Automático (según el fondo, lo de antes), Cristal claro, Cristal oscuro, Un color… (selector de la pantalla de
+bloqueo y luego la transparencia), Material You o Sin fondo; «Usar este fondo en todas las carpetas» lo pone de
+serie y quita los propios. Con color o Material You, la carpeta abierta usa ese color (texto claro u oscuro según
+cuánta luz tiene). Prefs `carpeta_fondo` y `carpetafondo:<id>` («estilo;color;opacidad»). **Probado por ADB
+(build 112)**: Material You en la carpeta cerrada y abierta, y vuelta a «Como las demás».
+
+## Widgets con lista (build 112, 2026-12-17)
+
+Si el dedo empieza encima de algo que se desplaza dentro de un widget (lista, `ScrollView`, `StackView`…;
+`desplazableEnWidget` en `Gestos.kt`), deslizar hacia abajo ya no baja las notificaciones ni el centro de control,
+y hacia arriba solo abre el cajón cuando la lista ha llegado al final. Los widgets de Tesela no tienen listas
+(el «Hoy» del calendario es fijo), así que con ellos el gesto sigue igual. **Sin probar**: en el Redmi no hay
+ningún widget con lista colocado.
+
 ## Cómo llegar a Catapult siendo la pantalla de inicio (build 89)
 
 El cajón quitaba las actividades del propio paquete, así que con Catapult de pantalla de inicio no había forma de
@@ -256,6 +286,12 @@ que poner los de Catapult y luego se puede desinstalar Tesela. **Ojo**: si se ca
 volver a pasar el script (borra y rehace `tesela/`; los componentes del manifiesto se pegan a mano).
 **Probado por ADB (build 79)**: los 13 proveedores registrados y sin cierres. **El usuario colocó un widget de
 Tesela desde Catapult: funciona.**
+
+**Material You (build 112, 2026-12-17)**: `Paleta.dinamico` (1 automático, 2 claro, 3 oscuro) y
+`Paleta.resuelta()` saca los colores del sistema (`system_accent1/2`, `system_neutral1/2`); en el editor, temas
+rápidos «Material You», «You claro» y «You oscuro». `Tesela.seguirMaterialYou` repinta los widgets al cambiar el
+fondo o el modo oscuro. **Solo en la Tesela de Catapult**, no en `widgets-app/`: si se vuelve a pasar
+`portar-tesela.py`, **se pierde** (hay que pasarlo a `widgets-app/` antes). Sin probar en el móvil.
 
 ## Iconos desde la galería (2026-12-16, build 79)
 

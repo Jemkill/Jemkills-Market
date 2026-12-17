@@ -299,6 +299,17 @@ cuando ya está dibujado. Comprobado en la build 109 (congelar con «Congelarlas
 icono es el mismo antes, durante y después. Aun así `Apps` escucha `onPackagesSuspended/Unsuspended` y lo
 vuelve a dibujar, por si alguna app cambia de icono al suspenderla.
 
+### En Play Store (build 112, 2026-12-17)
+
+`buscador/PlayStore.kt`: con 3 letras o más sale «En Play Store» con 6 apps (icono, desarrollador, valoración y
+«Instalada» si ya está). Lee la página de búsqueda de `play.google.com` (no hay API pública): unos 200 kB
+comprimidos por búsqueda, leídos a trozos hasta tener 6 tarjetas. Dos formas de tarjeta: la de la lista
+(`DdYX5`, `wMUdtb`, `w2kbF`) y la grande de cuando el nombre coincide (`vWM94c`, `LbQbAe`); si Google cambia la
+página, ajustar las dos expresiones `TARJETA` y `DESTACADA`. Con wifi busca sola al dejar de escribir (700 ms);
+con datos móviles solo al tocar «Buscar aquí». Resultados e iconos en memoria. Tocar una abre su ficha en Play
+Store (`setPackage("com.android.vending")`, si no sale «Abrir con» cuando hay otra tienda). Se apaga con «Buscar
+en la web». **Probado por ADB (build 112)**: «linterna» y «whatsapp» (con la tarjeta grande y «Instalada»).
+
 **Probado por ADB en el Redmi (build 103)**: «pdf» encuentra los 269 PDF (también los de los datos de Telegram),
 «espacio» (libre, caché ≈ 7,7 GB, archivos, carpetas y apps que más ocupan), «videos grandes» (filtros bien
 entendidos; no había ninguno) e «Información» y «Extraer el APK» de una app (dos partes, en una carpeta). Sin
