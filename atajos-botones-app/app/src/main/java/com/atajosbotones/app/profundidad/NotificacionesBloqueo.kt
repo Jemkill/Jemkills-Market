@@ -157,8 +157,9 @@ class PilaNotificaciones(
         try {
             val r = NotificationListenerService.Ranking()
             if (ranking?.getRanking(s.key, r) == true) {
-                val o = r.channel?.lockscreenVisibility ?: android.app.NotificationManager.VISIBILITY_NO_OVERRIDE
-                if (o != android.app.NotificationManager.VISIBILITY_NO_OVERRIDE) return o
+                // -1000: el canal no cambia la visibilidad (NotificationManager.VISIBILITY_NO_OVERRIDE, oculta en el SDK).
+                val o = r.channel?.lockscreenVisibility ?: -1000
+                if (o != -1000) return o
             }
         } catch (_: Exception) {
         }
