@@ -3,7 +3,9 @@
 Repositorio con varias apps Android. Todas se compilan **solo en GitHub Actions** (no hay SDK de Android en
 el PC). Cada push a `main` que toca la carpeta de una app lanza su workflow y publica una *Release* con el APK.
 `gh` no está instalado: el estado de las compilaciones y las releases se mira en el navegador (Actions /
-Releases del repositorio `Jemkill/mi-dieta-app`).
+Releases del repositorio `Jemkill/mi-dieta-app`). **El repositorio es público desde el 2026-12-17** (lo pidió el
+usuario al acabarse los minutos gratis de Actions de un repositorio privado): no subir nunca claves, tokens ni datos
+personales; las claves van en los *secrets* de GitHub.
 
 Idioma: todo (código, textos de la app, commits, README) en **español**.
 
