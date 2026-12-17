@@ -112,11 +112,18 @@ object Mosaicos {
 
     fun todos(c: Context): List<Mosaico> = fijos + externos(c)
 
-    /** El icono: el propio o, en los de otras apps, el de su mosaico. */
+    /**
+     * El icono: el propio o, en los de otras apps, el de su mosaico. Se lee el recurso tal cual de la app: con
+     * `loadIcon()` HyperOS le pone el fondo de su tema de iconos (o devuelve el de la app si el mosaico no declara
+     * uno) y, al pintarlo de un color, salía un cuadrado blanco. Sin icono propio, el genérico de mosaico.
+     */
     fun dibujo(c: Context, m: Mosaico): Drawable? {
         val cn = m.externo ?: return c.getDrawable(m.icono)
         return try {
-            c.packageManager.getServiceInfo(cn, 0).loadIcon(c.packageManager)
+            val pm = c.packageManager
+            val si = pm.getServiceInfo(cn, android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS)
+            if (si.icon == 0) null
+            else pm.getResourcesForApplication(si.applicationInfo).getDrawable(si.icon, null)?.mutate()
         } catch (_: Exception) {
             null
         } ?: c.getDrawable(m.icono)
