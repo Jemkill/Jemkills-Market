@@ -49,7 +49,8 @@ class Mosaico : TileService() {
         val t = qsTile ?: return
         val on = EscudoVpn.activo
         t.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        t.subtitle = if (on) "${Registro.bloqueadas.get()} bloqueados" else "Apagado"
+        val n = Registro.bloqueadas.get()
+        t.subtitle = if (on) (if (n == 1L) "1 bloqueado" else "$n bloqueados") else "Apagado"
         t.updateTile()
     }
 }

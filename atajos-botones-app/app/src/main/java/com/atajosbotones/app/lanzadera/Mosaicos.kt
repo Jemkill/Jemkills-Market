@@ -233,7 +233,8 @@ object Mosaicos {
         return when (cn.className.substringAfterLast('.')) {
             "Mosaico" -> {
                 val on = com.atajosbotones.app.escudo.EscudoVpn.activo
-                on to if (on) "${com.atajosbotones.app.escudo.Registro.bloqueadas.get()} bloqueados" else "Desactivado"
+                val n = com.atajosbotones.app.escudo.Registro.bloqueadas.get()
+                on to if (on) (if (n == 1L) "1 bloqueado" else "$n bloqueados") else "Desactivado"
             }
             "ModoTileService" -> {
                 // Shh guarda su estado en DataStore: ya está en memoria tras la primera lectura (es muy rápido).
