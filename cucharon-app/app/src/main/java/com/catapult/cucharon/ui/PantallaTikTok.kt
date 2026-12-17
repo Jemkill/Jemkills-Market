@@ -99,6 +99,7 @@ fun PantallaTikTok() {
         val ids = { claves: Set<String> -> JSONArray(claves.filter { it.startsWith("tiktok:") }.map { it.removePrefix("tiktok:") }).toString() }
         val marcar = JS_MARCAR.replace("%IMPORTADOS%", ids(yaImportados)).replace("%COLA%", ids(enCola))
         while (true) {
+            w.evaluateJavascript(JS_ALTO, null)
             w.evaluateJavascript(marcar, null)
             w.evaluateJavascript(JS_ENLACES) { r ->
                 visibles = runCatching {
@@ -213,12 +214,14 @@ fun PantallaTikTok() {
                             }
 
                             override fun onPageStarted(view: WebView, u: String, favicon: Bitmap?) { url = u }
+                            override fun onPageFinished(view: WebView, u: String) { view.evaluateJavascript(JS_ALTO, null) }
                             override fun doUpdateVisitedHistory(view: WebView, u: String, isReload: Boolean) { url = u }
                         }
                         webChromeClient = object : android.webkit.WebChromeClient() {
                             override fun onProgressChanged(view: WebView, p: Int) { cargando = p }
                         }
-                        loadUrl(INICIO)
+                        // Cargar ya colocado en pantalla: si no, la web cree que mide 0 de alto.
+                        post { loadUrl(INICIO) }
                         web = this
                     }
                 },
@@ -254,6 +257,25 @@ private const val INICIO = "https://www.tiktok.com/login"
 private const val PERFIL = "https://www.tiktok.com/profile"
 private const val AGENTE_ESCRITORIO =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+/**
+ * En el WebView, la web de TikTok a veces calcula «100vh» como 0 y esconde todo menos la cabecera (pasaba en
+ * la página de inicio de sesión del Redmi). Si es así, se fija la altura a la de la ventana.
+ */
+private const val JS_ALTO = """
+(function(){
+  var p = document.createElement('div');
+  p.style.cssText = 'position:absolute;height:100vh;width:1px;visibility:hidden';
+  document.body && document.body.appendChild(p);
+  var cero = p.offsetHeight < 10;
+  p.remove();
+  var s = document.getElementById('chupchup-alto');
+  if (cero && innerHeight > 0) {
+    if (!s) { s = document.createElement('style'); s.id = 'chupchup-alto'; document.head.appendChild(s); }
+    s.textContent = 'html,body{height:' + innerHeight + 'px !important;}';
+  } else if (s && !cero) { s.remove(); }
+})()
+"""
 
 /** Enlaces de vídeo de la página, sin repetir y en orden, como JSON. */
 private const val JS_ENLACES = """
