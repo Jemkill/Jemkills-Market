@@ -276,13 +276,19 @@ el tema y el desenfoque, y dar los permisos de contactos y archivos.
 - **«batería»** (`buscador/Bateria.kt`): nivel, ciclos y salud si el móvil los da (`EXTRA_CYCLE_COUNT` de Android
   14, o `/sys/class/power_supply/battery/` con Shizuku), y lo que gasta cada app desde la última carga
   (`dumpsys batterystats`, sección «Estimated power use», `UID u0aNNN: mAh`) con las veces que despertó el móvil
-  (`dumpsys alarm`, «Top Alarms»). Tocar una app: forzar detención, autocongelar o sus ajustes. **Los formatos de
-  los dumpsys no están comprobados en el Redmi** (el móvil no estaba conectado al hacerlo): si sale vacío, mirar
-  la salida real y ajustar las expresiones regulares.
+  (`dumpsys alarm`, «Top Alarms»). Tocar una app: forzar detención, autocongelar o sus ajustes. Formatos
+  comprobados en el Redmi (HyperOS): «Capacity: N, Computed drain: X», `UID u0aNNN: mAh` y
+  `N wakeups, N alarms: u0aNNN:paquete` coinciden con las expresiones regulares.
 - **Comandos** (`logica/ComandosBuscador.kt`, por `EnlacesBuscador.comandos`): escribir «linterna», «wifi»,
   «avión», «no molestar», «silencio», «girar»… (las funciones de los botones de la pantalla de bloqueo,
   `profundidad/Botones.funciones`) o el nombre de una rutina o un atajo, y tocarlo en «Comandos» lo ejecuta con
   el motor de las rutinas.
+
+**Probado por ADB en el Redmi (build 105, 2026-12-17)**: el comando «Linterna» la enciende y la apaga, «Wi-Fi
+(con Shizuku)» la apaga y la vuelve a encender, «rutina» y «atajo» listan las del usuario y el atajo LUMUS
+(linterna) funciona; tras ejecutar, el Buscador se cierra. Autocongelación con Brújula: a los 30 s de apagar la
+pantalla seguía sin congelar y a los 75 s estaba suspendida (`suspended=true`); al abrirla desde el Buscador se
+descongeló y se abrió. Sin probar: abrirla desde la pantalla de inicio y la vista «batería» en pantalla.
 
 **Probado por ADB en el Redmi (build 103)**: «pdf» encuentra los 269 PDF (también los de los datos de Telegram),
 «espacio» (libre, caché ≈ 7,7 GB, archivos, carpetas y apps que más ocupan), «videos grandes» (filtros bien

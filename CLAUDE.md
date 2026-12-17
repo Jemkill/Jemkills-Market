@@ -72,7 +72,7 @@ detalle; esto es el resumen.
   `buscador/Enlaces.kt` (`EnlacesBuscador`, lo rellena `lanzadera/Lanzadera.kt`). **Con Shizuku (build 103)**:
   busca en todo el almacenamiento (también `Android/data`), filtros en el texto («pdf ayer», «> 100 mb»),
   «espacio» (borrar cachés, lo que más ocupa) y más acciones de las apps (extraer APK, congelar…). **Probado por el usuario (build 104): funciona
-  perfecto.** **Build 105, sin probar**: autocongelación de apps al apagar la pantalla (`pm suspend`),
+  perfecto.** **Build 105, probada por ADB (2026-12-17): funciona**: autocongelación de apps al apagar la pantalla (`pm suspend`),
   «batería» (qué gasta cada app) y comandos («linterna», «wifi», rutinas, atajos). Ver README.
 - **Pantalla de inicio** (`lanzadera/`, antes la app aparte *Lanzadera*; unida a Catapult el 2026-12-16 para
   tener una sola app): launcher al estilo Pixel/HyperOS con cajón, centro de control, carpetas, widgets,
