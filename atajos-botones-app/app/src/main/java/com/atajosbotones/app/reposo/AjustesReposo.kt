@@ -104,6 +104,10 @@ enum class ColorReposo(val nombre: String, val grupo: String, val defecto: Int, 
 data class AjustesReposo(
     val activo: Boolean = false,
     val color: Int = COLORES_REPOSO[0].second,
+    /** Colores del fondo de pantalla, como el resto de Catapult (Android 12+). */
+    val materialYou: Boolean = android.os.Build.VERSION.SDK_INT >= 31,
+    /** Los de Material You ya leídos del sistema (no se guardan). */
+    val you: Map<ColorReposo, Int> = emptyMap(),
     /** Los colores cambiados a mano; lo demás sigue al principal o a su color de serie. */
     val colores: Map<ColorReposo, Int> = emptyMap(),
     val noche: ModoNoche = ModoNoche.AUTO,
@@ -114,8 +118,8 @@ data class AjustesReposo(
     /** Cada cuánto cambia la foto, en segundos. */
     val cadaFoto: Int = 60,
 ) {
-    fun col(k: ColorReposo): Int = colores[k] ?: when {
-        k.principal -> color
+    fun col(k: ColorReposo): Int = colores[k] ?: you[k] ?: when {
+        k.principal -> you[ColorReposo.TITULOS] ?: color
         // El rayo, del color del anillo de la batería.
         k == ColorReposo.RAYO -> col(ColorReposo.BATERIA)
         else -> k.defecto
@@ -141,22 +145,41 @@ object PrefsReposo {
     fun leer(c: Context): AjustesReposo {
         val p = p(c)
         val d = AjustesReposo()
-        return AjustesReposo(
+        return conYou(c, AjustesReposo(
             activo = p.getBoolean("activo", d.activo),
             color = p.getInt("color", d.color),
             noche = ModoNoche.entries.firstOrNull { it.name == p.getString("noche", null) } ?: d.noche,
+            materialYou = p.getBoolean("material_you", d.materialYou),
             colores = ColorReposo.entries.mapNotNull { k -> if (p.contains("c_" + k.name)) k to p.getInt("c_" + k.name, 0) else null }.toMap(),
             notificaciones = p.getBoolean("notificaciones", d.notificaciones),
             mascota = Mascota.entries.firstOrNull { it.name == p.getString("mascota", null) } ?: d.mascota,
             pilaIzq = lista(p.getString("pila_izq", null), d.pilaIzq),
             pilaDer = lista(p.getString("pila_der", null), d.pilaDer),
             cadaFoto = p.getInt("cada_foto", d.cadaFoto),
+        ))
+    }
+
+    /** Con Material You, el principal (cifras, segundero, títulos, hoy), la esfera y los fondos salen del sistema. */
+    private fun conYou(c: Context, a: AjustesReposo): AjustesReposo {
+        if (!a.materialYou || android.os.Build.VERSION.SDK_INT < 31) return a
+        fun s(id: Int) = c.getColor(id)
+        return a.copy(
+            you = mapOf(
+                ColorReposo.TITULOS to s(android.R.color.system_accent1_200),
+                ColorReposo.ESFERA to s(android.R.color.system_neutral2_900),
+                ColorReposo.PISTA to s(android.R.color.system_neutral2_800),
+                ColorReposo.MARCAS_FINAS to s(android.R.color.system_neutral2_400),
+                ColorReposo.SECUNDARIO to s(android.R.color.system_neutral2_300),
+                ColorReposo.BATERIA to s(android.R.color.system_accent2_200),
+                ColorReposo.FLOTANTE_PUNTOS to s(android.R.color.system_accent1_50),
+            ),
         )
     }
 
     fun guardar(c: Context, a: AjustesReposo) = p(c).edit {
         putBoolean("activo", a.activo)
         putInt("color", a.color)
+        putBoolean("material_you", a.materialYou)
         putString("noche", a.noche.name)
         ColorReposo.entries.forEach { k -> a.colores[k]?.let { putInt("c_" + k.name, it) } ?: remove("c_" + k.name) }
         putBoolean("notificaciones", a.notificaciones)

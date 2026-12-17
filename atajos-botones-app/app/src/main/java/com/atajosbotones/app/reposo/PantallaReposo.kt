@@ -96,9 +96,18 @@ fun PantallaReposo() {
         }
 
         Tarjeta("Colores") {
-            Text("Color principal", style = MaterialTheme.typography.labelLarge)
-            TextoSecundario("Lo siguen el reloj digital, el segundero, los títulos y el círculo de hoy si no les pones otro.")
-            Muestras(a.color) { guardar(a.copy(color = it)) }
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                Interruptor(
+                    "Material You",
+                    "Los colores de tu fondo de pantalla, como el resto de Catapult. Lo que cambies abajo manda.",
+                    a.materialYou,
+                ) { guardar(a.copy(materialYou = it)); a = PrefsReposo.leer(contexto) }
+            }
+            if (!a.materialYou) {
+                Text("Color principal", style = MaterialTheme.typography.labelLarge)
+                TextoSecundario("Lo siguen el reloj digital, el segundero, los títulos y el círculo de hoy si no les pones otro.")
+                Muestras(a.color) { guardar(a.copy(color = it)) }
+            }
             var abierto by remember { mutableStateOf<ColorReposo?>(null) }
             ColorReposo.entries.groupBy { it.grupo }.forEach { (grupo, lista) ->
                 Text(grupo, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))

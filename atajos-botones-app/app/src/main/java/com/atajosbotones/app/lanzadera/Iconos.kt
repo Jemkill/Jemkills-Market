@@ -152,6 +152,13 @@ object Iconos {
             }
             ?: return null
 
+        // Catapult, con los colores del fondo de pantalla (Material You).
+        if (e.cn.packageName == app.packageName && e.cn.className.endsWith(".ui.MainActivity") &&
+            Build.VERSION.SDK_INT >= 31 && Ajustes.b(app, Ajustes.CATAPULT_YOU)
+        ) {
+            catapultYou()?.let { return it }
+        }
+
         // 2. Paquete de iconos.
         val paquete = PaqueteIconos.elegido(app)
         if (paquete != null) {
@@ -162,6 +169,25 @@ object Iconos {
         // 3. Iconos temáticos (Android 13+), 4. icono normal en círculo.
         val tematico = Build.VERSION.SDK_INT >= 33 && Ajustes.b(app, Ajustes.TEMATICOS)
         return redondo(original, tematico)
+    }
+
+    /** La catapulta clara sobre el color principal del fondo de pantalla. */
+    private fun catapultYou(): Bitmap? {
+        if (Build.VERSION.SDK_INT < 31) return null
+        val dibujo = androidx.core.content.ContextCompat.getDrawable(app, com.atajosbotones.app.R.drawable.ic_launcher_foreground)?.mutate()
+            ?: return null
+        val s = lado
+        val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val lienzo = Canvas(b)
+        val pincel = Paint(Paint.ANTI_ALIAS_FLAG)
+        pincel.color = app.getColor(android.R.color.system_accent1_600)
+        lienzo.drawCircle(s / 2f, s / 2f, s / 2f, pincel)
+        dibujo.setTint(app.getColor(android.R.color.system_accent1_50))
+        // Como las capas de un icono adaptativo: 108 de las que se ven 72.
+        val m = s / 4
+        dibujo.setBounds(-m, -m, s + m, s + m)
+        dibujo.draw(lienzo)
+        return b
     }
 
     /**

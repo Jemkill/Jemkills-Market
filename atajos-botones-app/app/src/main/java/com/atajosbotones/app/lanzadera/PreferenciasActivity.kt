@@ -112,6 +112,13 @@ class PreferenciasActivity : Pantalla() {
                 Ajustes.TEMATICOS,
             ) { Iconos.olvidarTodo() }
         }
+        if (Build.VERSION.SDK_INT >= 31) {
+            interruptor(
+                "Icono de Catapult con Material You",
+                "La catapulta con los colores de tu fondo de pantalla",
+                Ajustes.CATAPULT_YOU,
+            ) { Iconos.olvidarPaquete(packageName); Ajustes.cambios++ }
+        }
         val propios = Ajustes.sp(this).all.keys.count { it.startsWith(Ajustes.ICONO) }
         if (propios > 0) {
             fila("Restablecer iconos cambiados", "$propios app(s) con icono elegido a mano") {

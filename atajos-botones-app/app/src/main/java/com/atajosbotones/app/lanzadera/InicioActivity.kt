@@ -111,6 +111,9 @@ class InicioActivity : Activity() {
     private val oyenteFondo = WallpaperManager.OnColorsChangedListener { _, cual ->
         if (cual and WallpaperManager.FLAG_SYSTEM != 0) {
             textoOscuro = Colores.fondoClaro(this)
+            // El icono de Catapult sigue los colores del fondo.
+            Iconos.olvidarPaquete(packageName)
+            reconstruir()
             pintarInicio()
             actualizarBarras()
         }

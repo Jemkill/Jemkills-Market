@@ -23,6 +23,7 @@ object Ajustes {
     const val NOMBRES_CAJON = "nombres_cajon"
     const val ICONO_CAJON = "icono_cajon"
     const val TEMATICOS = "tematicos"
+    const val CATAPULT_YOU = "catapult_you"
     const val PAQUETE_ICONOS = "paquete_iconos"
     const val DESLIZAR_ABAJO = "deslizar_abajo" // 0 centro de control · 1 buscador · 2 notificaciones
     const val VISTAZO_ALARMA = "vistazo_alarma"
@@ -66,6 +67,7 @@ object Ajustes {
         NOMBRES_INICIO to true,
         NOMBRES_CAJON to true,
         TEMATICOS to false,
+        CATAPULT_YOU to true,
         VISTAZO_ALARMA to true,
         VISTAZO_CARGA to true,
         VISTAZO_TIEMPO to true,
