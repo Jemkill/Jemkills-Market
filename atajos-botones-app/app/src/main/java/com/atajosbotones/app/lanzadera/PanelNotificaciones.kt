@@ -636,14 +636,22 @@ class PanelNotificaciones(private val act: Activity, private val des: () -> Desl
         setOnClickListener { accion() }
     }
 
-    override fun onInterceptTouchEvent(ev: MotionEvent) = arrastre.interceptar(ev)
+    /** Deslizar a la izquierda pasa al centro de control (está a la derecha, como en HyperOS). */
+    val lateral = CambioLateral(this, izquierda = true, des)
+
+    override fun onInterceptTouchEvent(ev: MotionEvent) = lateral.interceptar(ev) or arrastre.interceptar(ev)
 
     @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(ev: MotionEvent) = arrastre.tocar(ev)
+    override fun onTouchEvent(ev: MotionEvent) = lateral.tocar(ev) or arrastre.tocar(ev)
 
     /** Una tarjeta que se quita deslizándola a un lado (si la notificación se puede quitar). */
     @SuppressLint("ViewConstructor")
     private inner class Tarjeta(private val sbn: StatusBarNotification) : LinearLayout(act) {
+        init {
+            // Deslizarla a un lado la quita: ahí no se cambia de panel.
+            if (sbn.isClearable) tag = SIN_LATERAL
+        }
+
         private val umbral = ViewConfiguration.get(act).scaledTouchSlop
         private var x0 = 0f
         private var y0 = 0f

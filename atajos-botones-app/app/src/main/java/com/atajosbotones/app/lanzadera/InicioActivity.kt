@@ -447,6 +447,8 @@ class InicioActivity : Activity() {
         desCajon.fijar(0f)
         desCentro.fijar(0f)
         desNotif.fijar(0f)
+        notificaciones.lateral.otro = { centro to desCentro }
+        centro.lateral.otro = { notificaciones to desNotif }
 
         raiz.setOnApplyWindowInsetsListener { _, ins ->
             val arriba: Int

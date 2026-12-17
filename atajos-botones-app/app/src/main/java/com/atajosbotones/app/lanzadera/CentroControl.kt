@@ -263,15 +263,22 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
         auto.setColorFilter(if (on) col.textoOn else col.texto)
     }
 
-    override fun onInterceptTouchEvent(ev: MotionEvent) = arrastre.interceptar(ev)
+    /** Deslizar a la derecha pasa a las notificaciones (están a la izquierda, como en HyperOS). */
+    val lateral = CambioLateral(this, izquierda = false, des)
+
+    override fun onInterceptTouchEvent(ev: MotionEvent) = lateral.interceptar(ev) or arrastre.interceptar(ev)
 
     @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(ev: MotionEvent) = arrastre.tocar(ev)
+    override fun onTouchEvent(ev: MotionEvent) = lateral.tocar(ev) or arrastre.tocar(ev)
 
     // ------------------------------------------------------------------ deslizador
 
     /** Barra gruesa y redondeada con el icono dentro, como las de brillo y volumen de un Pixel. */
     private inner class Deslizador(icono: Int) : View(act) {
+        init {
+            tag = SIN_LATERAL
+        }
+
         var valor = 0.5f
             set(v) {
                 field = v.coerceIn(0f, 1f)

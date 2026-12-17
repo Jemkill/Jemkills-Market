@@ -41,6 +41,8 @@ class PanelesActivity : Activity() {
         desNotif = Deslizable(notificaciones, desdeArriba = true, alto = alto) { alMover() }
         desCentro.fijar(0f)
         desNotif.fijar(0f)
+        notificaciones.lateral.otro = { centro to desCentro }
+        centro.lateral.otro = { notificaciones to desNotif }
         desCentro.alCerrar = { terminar() }
         desNotif.alCerrar = { terminar() }
         raiz.setOnApplyWindowInsetsListener { _, ins ->

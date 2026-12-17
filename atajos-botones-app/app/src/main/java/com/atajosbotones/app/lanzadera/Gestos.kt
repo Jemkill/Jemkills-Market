@@ -187,3 +187,137 @@ fun desplazableEnWidget(raiz: View, x: Float, y: Float): View? {
     }
     return buscar(raiz, false)
 }
+
+/** Marca para las vistas que ya usan el deslizamiento lateral (quitar una notificación, las barras de brillo y volumen). */
+const val SIN_LATERAL = "sin_lateral"
+
+/** Si en (x, y) de pantalla hay una vista marcada con [SIN_LATERAL]. */
+private fun bloqueaLateral(raiz: View, x: Float, y: Float): Boolean {
+    val pos = IntArray(2)
+    fun buscar(v: View): Boolean {
+        if (!v.isShown) return false
+        v.getLocationOnScreen(pos)
+        if (x < pos[0] || y < pos[1] || x >= pos[0] + v.width || y >= pos[1] + v.height) return false
+        if (v.tag == SIN_LATERAL) return true
+        if (v is android.view.ViewGroup) for (i in v.childCount - 1 downTo 0) if (buscar(v.getChildAt(i))) return true
+        return false
+    }
+    return buscar(raiz)
+}
+
+/**
+ * Deslizar a un lado con un panel abierto pasa al otro, como en HyperOS: las notificaciones están a la izquierda
+ * y el centro de control a la derecha. El panel sigue al dedo y el otro entra por el lado.
+ */
+class CambioLateral(
+    private val panel: View,
+    /** true: es el de la izquierda (notificaciones), y se pasa al otro deslizando hacia la izquierda. */
+    private val izquierda: Boolean,
+    private val des: () -> Deslizable,
+) {
+    /** El otro panel y su [Deslizable] (lo pone quien monta los dos); null: no se cambia. */
+    var otro: (() -> Pair<View, Deslizable>)? = null
+    private val umbral = ViewConfiguration.get(panel.context).scaledTouchSlop
+    private var x0 = 0f
+    private var y0 = 0f
+    private var vt: VelocityTracker? = null
+    private var bloqueado = false
+    private var destino: Pair<View, Deslizable>? = null
+    var activo = false
+        private set
+
+    fun interceptar(ev: MotionEvent): Boolean {
+        procesar(ev)
+        return activo
+    }
+
+    fun tocar(ev: MotionEvent): Boolean {
+        procesar(ev)
+        return activo
+    }
+
+    /** En coordenadas de pantalla: el panel se mueve con el dedo. */
+    private fun anotar(ev: MotionEvent) {
+        val copia = MotionEvent.obtain(ev)
+        copia.setLocation(ev.rawX, ev.rawY)
+        vt?.addMovement(copia)
+        copia.recycle()
+    }
+
+    private fun ancho() = panel.width.takeIf { it > 0 } ?: panel.resources.displayMetrics.widthPixels
+
+    private fun procesar(ev: MotionEvent) {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                x0 = ev.rawX
+                y0 = ev.rawY
+                activo = false
+                bloqueado = otro == null || des().progreso < 1f || bloqueaLateral(panel, ev.rawX, ev.rawY)
+                vt?.recycle()
+                vt = VelocityTracker.obtain()
+                anotar(ev)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                anotar(ev)
+                val dx = ev.rawX - x0
+                val dy = ev.rawY - y0
+                if (!activo && !bloqueado) {
+                    if (abs(dy) > umbral && abs(dy) >= abs(dx)) {
+                        bloqueado = true // es un deslizamiento vertical (cerrar, desplazar la lista)
+                    } else if (abs(dx) > umbral * 2 && abs(dx) > abs(dy) * 1.5f && (if (izquierda) dx < 0 else dx > 0)) {
+                        activo = true
+                        x0 += sign(dx) * umbral * 2
+                        empezar()
+                    }
+                }
+                if (activo) mover(ev.rawX - x0)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (activo) {
+                    anotar(ev)
+                    vt?.computeCurrentVelocity(1000)
+                    soltar(ev.actionMasked == MotionEvent.ACTION_CANCEL, vt?.xVelocity ?: 0f)
+                }
+                activo = false
+                vt?.recycle()
+                vt = null
+            }
+        }
+    }
+
+    private fun empezar() {
+        val o = otro?.invoke() ?: return
+        destino = o
+        o.second.fijar(1f)
+        o.first.translationX = if (izquierda) ancho().toFloat() else -ancho().toFloat()
+        panel.parent?.requestDisallowInterceptTouchEvent(true)
+    }
+
+    private fun mover(dx: Float) {
+        val w = ancho().toFloat()
+        val d = if (izquierda) dx.coerceIn(-w, 0f) else dx.coerceIn(0f, w)
+        panel.translationX = d
+        destino?.first?.translationX = d + if (izquierda) w else -w
+    }
+
+    private fun soltar(cancelado: Boolean, vx: Float) {
+        val o = destino ?: return
+        destino = null
+        val w = ancho().toFloat()
+        val rapido = abs(vx) > panel.resources.displayMetrics.density * 600 && (if (izquierda) vx < 0 else vx > 0)
+        val pasar = !cancelado && (rapido || abs(panel.translationX) > w * 0.35f)
+        val curva = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+        panel.animate().translationX(if (!pasar) 0f else if (izquierda) -w else w).setDuration(220).setInterpolator(curva).start()
+        o.first.animate().translationX(if (pasar) 0f else if (izquierda) w else -w).setDuration(220).setInterpolator(curva)
+            .withEndAction {
+                if (pasar) {
+                    des().cerrar(animado = false)
+                    panel.translationX = 0f
+                    o.second.abrir() // ya está abierto: solo avisa (refresca su contenido)
+                } else {
+                    o.second.fijar(0f)
+                    o.first.translationX = 0f
+                }
+            }.start()
+    }
+}
