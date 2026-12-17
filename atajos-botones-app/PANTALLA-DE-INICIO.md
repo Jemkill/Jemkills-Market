@@ -226,6 +226,15 @@ serie y quita los propios. Con color o Material You, la carpeta abierta usa ese 
 cuánta luz tiene). Prefs `carpeta_fondo` y `carpetafondo:<id>` («estilo;color;opacidad»). **Probado por ADB
 (build 112)**: Material You en la carpeta cerrada y abierta, y vuelta a «Como las demás».
 
+## Icono de Catapult con Material You (build 130, 2026-12-17)
+
+En la pantalla de inicio, el icono de Catapult (solo `.ui.MainActivity`, no el del Buscador) se pinta con los colores
+del fondo: la catapulta (`ic_launcher_foreground`) en `system_accent1_50` sobre un círculo `system_accent1_600`
+(`Iconos.catapultYou`). Se rehace al cambiar los colores del fondo (`oyenteFondo` en `InicioActivity`). Interruptor en
+Ajustes › Iconos («Icono de Catapult con Material You», `Ajustes.CATAPULT_YOU`, de serie encendido); un icono elegido
+a mano manda. Fuera de la pantalla de inicio de Catapult (ajustes del sistema, multitarea) sigue naranja: una app no
+puede cambiar su icono del sistema. **Sin comprobar en pantalla** (el usuario lo mira).
+
 ## Centro de control y paneles (builds 121-125, 2026-12-17)
 
 - **Iconos de los mosaicos de otras apps**: salían como un cuadrado blanco porque `loadIcon()` en HyperOS les pone

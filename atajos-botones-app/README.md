@@ -547,6 +547,9 @@ Sección **Reposo** (paquete `reposo/`, rehecha el 2026-12-17 para parecerse lo 
 - **Colores**: un color principal y el de cada parte (`ColorReposo`: fondo, textos, títulos, cifras de cada estilo,
   esfera, agujas, segundero, círculo de hoy, batería, controles, hora de las fotos, avisos…), con el selector de
   colores de Catapult. Cada uno sigue al principal o al de serie hasta que se cambia (preferencias `c_<NOMBRE>`).
+  Interruptor **Material You** (de serie en Android 12+, preferencia `material_you`): el principal, la esfera, los
+  fondos de los anillos, los textos secundarios y la batería salen del fondo de pantalla (`PrefsReposo.conYou`, no se
+  guardan); los cambiados a mano mandan.
 - **Mascotas pixel art** (`Sprites.kt`, originales): pasean por abajo en los widgets y el reloj.
 - **Salir**: mantener pulsado pide desbloquear (como en iOS) o el botón Atrás. Todo se desplaza unos píxeles cada
   minuto contra las marcas.
