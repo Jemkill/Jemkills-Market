@@ -23,7 +23,15 @@ import com.atajosbotones.app.tesela.datos.COLORES_SUGERIDOS
  * devuelve el color inicial.
  */
 object SelectorColor {
-    fun mostrar(a: Activity, titulo: String, inicial: Int, alCambiar: (Int) -> Unit, alTerminar: () -> Unit) {
+    fun mostrar(
+        a: Activity,
+        titulo: String,
+        inicial: Int,
+        alCambiar: (Int) -> Unit,
+        alTerminar: () -> Unit,
+        /** Solo al pulsar «Aceptar», con el color elegido. */
+        alAceptar: ((Int) -> Unit)? = null,
+    ) {
         val b = AlertDialog.Builder(a)
         val ctx = b.context
         val hsv = FloatArray(3).also { Color.colorToHSV(inicial, it) }
@@ -123,7 +131,7 @@ object SelectorColor {
 
         val d = b.setTitle(titulo)
             .setView(raiz)
-            .setPositiveButton("Aceptar", null)
+            .setPositiveButton("Aceptar") { _, _ -> alAceptar?.invoke(color) }
             .setNegativeButton("Cancelar") { _, _ -> alCambiar(inicial) }
             .setOnCancelListener { alCambiar(inicial) }
             .setOnDismissListener { alTerminar() }

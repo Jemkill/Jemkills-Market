@@ -57,6 +57,8 @@ class AtajosApp : Application() {
             // Buscador: comandos (funciones, rutinas y atajos) y autocongelación al apagar la pantalla.
             com.atajosbotones.app.logica.ComandosBuscador.conectar(this)
             com.atajosbotones.app.buscador.Autocongelar.iniciar(this)
+            // Widgets de Tesela con Material You: repintarlos al cambiar el fondo o el modo oscuro.
+            com.atajosbotones.app.tesela.Tesela.seguirMaterialYou(this)
         }
         // La Barra de navegación propia se quitó (2026-12-11): fuera sus opciones guardadas.
         deleteSharedPreferences("barra")

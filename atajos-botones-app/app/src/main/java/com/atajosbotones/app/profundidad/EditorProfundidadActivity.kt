@@ -562,6 +562,25 @@ class EditorProfundidadActivity : Activity() {
         } else {
             nota(c, "Primero elige una foto.")
         }
+        etiqueta(c, "Notificaciones")
+        val modos = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val actual = NotifBloqueo.modo(this)
+        NotifBloqueo.NOMBRES.forEachIndexed { i, n ->
+            modos.addView(pildora(n, i == actual) {
+                NotifBloqueo.ponerModo(this, i)
+                abrir("mas")
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
+        }
+        c.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(modos)
+        })
+        interruptor(c, "Enseñar lo que dicen", NotifBloqueo.contenido(this)) { si -> NotifBloqueo.ponerContenido(this, si) }
+        nota(
+            c,
+            "Como en iOS: abajo, encima de los botones. Apiladas se ve la última y, al tocarla, todas; tocar una pide " +
+                "desbloquear y la abre; deslizarla a un lado la quita. Sin «Enseñar lo que dicen» solo sale de qué app es.",
+        )
         nota(
             c,
             "La pantalla de bloqueo de HyperOS sigue debajo: el PIN y la huella son los suyos. Las llamadas, las " +

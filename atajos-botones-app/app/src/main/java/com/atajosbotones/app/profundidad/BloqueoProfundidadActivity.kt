@@ -34,6 +34,7 @@ class BloqueoProfundidadActivity : Activity() {
     }
 
     private lateinit var vista: VistaProfundidad
+    private var pila: PilaNotificaciones? = null
     private var y0 = 0f
     private var pidiendo = false
     private val acciones = arrayOf(Botones.NADA, Botones.NADA)
@@ -56,6 +57,7 @@ class BloqueoProfundidadActivity : Activity() {
                 Intent.ACTION_USER_PRESENT -> finish()
                 Intent.ACTION_SCREEN_ON -> {
                     vista.invalidate()
+                    pila?.refrescar()
                     vista.postDelayed({ if (!bloqueado()) finish() }, 600)
                 }
             }
@@ -82,7 +84,23 @@ class BloqueoProfundidadActivity : Activity() {
         vista.sujeto = s
         vista.estilo = Profundidad.estilo(this)
         ponerBotones()
-        setContentView(vista)
+        // Las notificaciones, como en iOS: abajo, encima de los botones, sin tapar el reloj.
+        val raiz = android.widget.FrameLayout(this)
+        raiz.addView(vista)
+        val dm = resources.displayMetrics
+        val ancho = minOf(dm.widthPixels, dm.heightPixels)
+        val alto = maxOf(dm.widthPixels, dm.heightPixels)
+        pila = PilaNotificaciones(this) { despues -> desbloquear(despues) }.apply {
+            maxAlto = (alto * 0.46f).toInt()
+        }
+        raiz.addView(pila, android.widget.FrameLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.BOTTOM,
+        ).apply {
+            val m = (ancho * 0.04f).toInt()
+            setMargins(m, 0, m, (alto * 0.095f + ancho * 0.068f + ancho * 0.05f).toInt())
+        })
+        setContentView(raiz)
         try {
             getSystemService(CameraManager::class.java)?.registerTorchCallback(alLinterna, principal)
         } catch (_: Exception) {

@@ -86,11 +86,15 @@ class CarpetaVista(c: Context, val pieza: Pieza, private val enDock: Boolean) : 
         invalidate()
     }
 
-    fun colores(texto: Int, sombra: Boolean, fondoClaro: Boolean) {
+    /** Sin fondo (estilo «Sin fondo» de [FondoCarpeta]): solo las apps. */
+    private var sinFondo = false
+
+    /** [pintura]: el color del fondo según [FondoCarpeta] (null: sin fondo). */
+    fun colores(texto: Int, sombra: Boolean, pintura: Int?) {
         letra.color = texto
         if (sombra) letra.setShadowLayer(context.dpf(2f), 0f, context.dpf(0.5f), 0x8A000000.toInt()) else letra.clearShadowLayer()
-        // Cristal claro sobre fondos oscuros y oscuro sobre fondos claros, como en HyperOS.
-        fondo.color = if (fondoClaro) 0x24000000 else 0x4DFFFFFF
+        sinFondo = pintura == null
+        fondo.color = pintura ?: 0
         invalidate()
     }
 
@@ -146,7 +150,7 @@ class CarpetaVista(c: Context, val pieza: Pieza, private val enDock: Boolean) : 
         val x = (width - t) / 2f
         val y = if (conEtiqueta) relleno.toFloat() else (height - t) / 2f
         panel.set(x, y, x + t, y + t)
-        canvas.drawRoundRect(panel, t * 0.28f, t * 0.28f, fondo)
+        if (!sinFondo) canvas.drawRoundRect(panel, t * 0.28f, t * 0.28f, fondo)
         val pad = t * 0.13f
         val gap = t * 0.05f
         val mini = (t - pad * 2 - gap * 2) / 3f
@@ -167,7 +171,7 @@ class CarpetaVista(c: Context, val pieza: Pieza, private val enDock: Boolean) : 
     private fun dibujarGrande(canvas: Canvas) {
         panel.set(margen.toFloat(), margen.toFloat(), (width - margen).toFloat(), (height - margen - altoTexto()).toFloat())
         val radio = context.dpf(24f)
-        canvas.drawRoundRect(panel, radio, radio, fondo)
+        if (!sinFondo) canvas.drawRoundRect(panel, radio, radio, fondo)
         val cw = panel.width() / pieza.w
         val ch = panel.height() / pieza.h
         val lado = minOf(tamIcono.toFloat(), minOf(cw, ch) * 0.78f)
@@ -214,6 +218,13 @@ class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, 
     var alCerrar: () -> Unit = {}
     private var cerrada = false
 
+    // Con un fondo de color o Material You, la carpeta abierta también lo lleva (y el texto, el que se lea).
+    private val fondoTarjeta = FondoCarpeta.de(act, carpetaId).tarjeta(act) ?: col.fondo
+    private val oscura = androidx.core.graphics.ColorUtils.calculateLuminance(fondoTarjeta) < 0.45
+    private val texto = if (fondoTarjeta == col.fondo) col.texto else if (oscura) Color.WHITE else 0xFF1C1B1F.toInt()
+    private val textoSec = if (fondoTarjeta == col.fondo) col.textoSec else (texto and 0xFFFFFF) or 0x99000000.toInt()
+    private val campo = if (fondoTarjeta == col.fondo) col.campo else if (oscura) 0x33FFFFFF else 0x1F000000
+
     private val nombre = EditText(act)
     private val filas = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
     private val tarjeta = LinearLayout(act)
@@ -226,7 +237,7 @@ class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, 
         tarjeta.apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                setColor(col.fondo)
+                setColor(fondoTarjeta)
                 cornerRadius = act.dpf(32f)
             }
             setPadding(act.dp(12), act.dp(18), act.dp(12), act.dp(14))
@@ -235,8 +246,8 @@ class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, 
         nombre.apply {
             setText(Carpetas.nombre(act, carpetaId))
             hint = "Carpeta"
-            setTextColor(col.texto)
-            setHintTextColor(col.textoSec)
+            setTextColor(texto)
+            setHintTextColor(textoSec)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             gravity = Gravity.CENTER
             background = null
@@ -293,7 +304,7 @@ class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, 
     }
 
     private fun icono(e: Elemento): IconoVista = IconoVista(act).apply {
-        colorTexto(col.texto, false)
+        colorTexto(texto, false)
         mostrar(e, act.nombre(e))
         setOnClickListener {
             Apps.abrirElemento(act, e, this)
@@ -314,11 +325,11 @@ class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, 
         }
         val circulo = ImageView(act).apply {
             setImageResource(R.drawable.ic_anadir)
-            setColorFilter(col.texto)
+            setColorFilter(texto)
             scaleType = ImageView.ScaleType.CENTER
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(col.campo)
+                setColor(campo)
             }
         }
         caja.addView(circulo, LayoutParams(act.dp(52), act.dp(52), Gravity.CENTER_HORIZONTAL))

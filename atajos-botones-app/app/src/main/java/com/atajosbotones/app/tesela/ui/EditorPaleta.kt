@@ -131,10 +131,11 @@ fun EditorWidget(
             Titulo("Colores")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Capa.entries.forEach { c ->
+                    val vistaC = paleta.resuelta(contexto)
                     val color = when (c) {
-                        Capa.FONDO -> paleta.fondo
-                        Capa.TEXTO -> paleta.texto
-                        Capa.ACENTO -> paleta.acento
+                        Capa.FONDO -> vistaC.fondo
+                        Capa.TEXTO -> vistaC.texto
+                        Capa.ACENTO -> vistaC.acento
                     }
                     FilterChip(
                         selected = capa == c,
@@ -144,16 +145,27 @@ fun EditorWidget(
                     )
                 }
             }
+            val vista = paleta.resuelta(contexto)
             val colorActual = when (capa) {
-                Capa.FONDO -> paleta.fondo
-                Capa.TEXTO -> paleta.texto
-                Capa.ACENTO -> paleta.acento
+                Capa.FONDO -> vista.fondo
+                Capa.TEXTO -> vista.texto
+                Capa.ACENTO -> vista.acento
+            }
+            if (paleta.dinamico != 0) {
+                Text(
+                    "Con Material You los colores salen del fondo de pantalla y cambian con él. Si eliges uno a mano, " +
+                        "se queda fijo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             SelectorColor(colorActual) { nuevo ->
+                // Elegir un color a mano deja de seguir al fondo (partiendo de los colores que se ven ahora).
+                val base = paleta.resuelta(contexto).copy(dinamico = 0)
                 paleta = when (capa) {
-                    Capa.FONDO -> paleta.copy(fondo = nuevo)
-                    Capa.TEXTO -> paleta.copy(texto = nuevo)
-                    Capa.ACENTO -> paleta.copy(acento = nuevo)
+                    Capa.FONDO -> base.copy(fondo = nuevo)
+                    Capa.TEXTO -> base.copy(texto = nuevo)
+                    Capa.ACENTO -> base.copy(acento = nuevo)
                 }
             }
 
@@ -190,6 +202,7 @@ fun Titulo(texto: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FichaTema(tema: TemaRapido, seleccionado: Boolean, onClick: () -> Unit) {
+    val p = tema.paleta.resuelta(LocalContext.current)
     OutlinedCard(
         onClick = onClick,
         border = BorderStroke(
@@ -203,13 +216,13 @@ private fun FichaTema(tema: TemaRapido, seleccionado: Boolean, onClick: () -> Un
                     .size(width = 64.dp, height = 40.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color(0xFF9E9E9E))
-                    .background(Color(tema.paleta.fondo).copy(alpha = tema.paleta.opacidad / 100f)),
+                    .background(Color(p.fondo).copy(alpha = p.opacidad / 100f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("12", color = Color(tema.paleta.texto), fontWeight = FontWeight.Medium)
+                    Text("12", color = Color(p.texto), fontWeight = FontWeight.Medium)
                     Spacer(Modifier.width(4.dp))
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(Color(tema.paleta.acento)))
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(Color(p.acento)))
                 }
             }
             Spacer(Modifier.height(6.dp))

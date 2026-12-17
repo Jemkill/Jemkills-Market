@@ -162,3 +162,28 @@ class Deslizable(
         }
     }
 }
+
+/**
+ * Si el dedo (coordenadas de pantalla) está sobre algo que se desplaza dentro de un widget (la lista de un
+ * calendario, un correo, una nota…), lo devuelve. Así deslizar por esa lista la mueve a ella en vez de bajar
+ * las notificaciones o el centro de control.
+ */
+fun desplazableEnWidget(raiz: View, x: Float, y: Float): View? {
+    val pos = IntArray(2)
+    fun debajo(v: View): Boolean {
+        if (!v.isShown) return false
+        v.getLocationOnScreen(pos)
+        return x >= pos[0] && x < pos[0] + v.width && y >= pos[1] && y < pos[1] + v.height
+    }
+    fun desplazable(v: View) = v is android.widget.AbsListView || v is android.widget.ScrollView ||
+        v is android.widget.AdapterViewAnimator || v.canScrollVertically(1) || v.canScrollVertically(-1)
+    fun buscar(v: View, enWidget: Boolean): View? {
+        if (!debajo(v)) return null
+        val dentro = enWidget || v is android.appwidget.AppWidgetHostView
+        if (v is android.view.ViewGroup) {
+            for (i in v.childCount - 1 downTo 0) buscar(v.getChildAt(i), dentro)?.let { return it }
+        }
+        return if (dentro && v !is android.appwidget.AppWidgetHostView && desplazable(v)) v else null
+    }
+    return buscar(raiz, false)
+}

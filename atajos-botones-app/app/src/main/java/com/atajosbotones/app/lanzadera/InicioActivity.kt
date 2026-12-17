@@ -591,7 +591,7 @@ class InicioActivity : Activity() {
         is Elemento.Carpeta -> CarpetaVista(this, p, enDock).apply {
             conEtiqueta = r.conEtiquetas
             tamIcono = r.tamIcono
-            colores(r.colorTexto, r.sombra, textoOscuro)
+            colores(r.colorTexto, r.sombra, FondoCarpeta.de(this@InicioActivity, e.id).pintura(this@InicioActivity, textoOscuro))
             poner(Carpetas.nombre(this@InicioActivity, e.id), Carpetas.apps(this@InicioActivity, e.id))
             alTocar = { app -> if (app != null) Apps.abrirElemento(this@InicioActivity, app, this) else abrirCarpeta(e.id) }
         }
@@ -836,6 +836,7 @@ class InicioActivity : Activity() {
             is Elemento.Carpeta -> {
                 m.opcion(R.drawable.ic_carpeta, "Abrir") { abrirCarpeta(e.id) }
                 m.opcion(R.drawable.ic_editar, "Cambiar nombre") { abrirCarpeta(e.id, renombrar = true) }
+                m.opcion(R.drawable.ic_pincel, "Fondo de la carpeta") { elegirFondoCarpeta(e.id) }
                 if (r === rejilla) m.opcion(R.drawable.ic_tamano, "Cambiar tamaño") { cambiarTamano(p) }
                 m.opcion(R.drawable.ic_inicio, "Deshacer carpeta") { deshacerCarpeta(r, p, e) }
                 m.opcion(R.drawable.ic_quitar, "Quitar carpeta") { quitar(r, p) }
@@ -859,6 +860,53 @@ class InicioActivity : Activity() {
     }
 
     // ------------------------------------------------------------------ carpetas
+
+    /**
+     * Fondo de una carpeta: el de todas o uno propio (cristal, un color con su transparencia, Material You o
+     * nada). Al final se puede usar el elegido en todas las carpetas.
+     */
+    private fun elegirFondoCarpeta(id: String) {
+        val actual = FondoCarpeta.de(this, id)
+        val propio = FondoCarpeta.propio(this, id) != null
+        val opciones = listOf("Como las demás carpetas") + FondoCarpeta.NOMBRES + "Usar este fondo en todas las carpetas"
+        val marcada = if (!propio) 0 else actual.estilo + 1
+        fun aplicar(f: FondoCarpeta?) {
+            FondoCarpeta.guardarPropio(this, id, f)
+            reconstruir()
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Fondo de la carpeta")
+            .setSingleChoiceItems(opciones.toTypedArray(), marcada) { d, i ->
+                d.dismiss()
+                when {
+                    i == 0 -> aplicar(null)
+                    i == opciones.size - 1 -> {
+                        FondoCarpeta.guardarGlobal(this, actual)
+                        reconstruir()
+                        Toast.makeText(this, "Todas las carpetas con este fondo", Toast.LENGTH_SHORT).show()
+                    }
+                    i - 1 == FondoCarpeta.COLOR -> {
+                        com.atajosbotones.app.profundidad.SelectorColor.mostrar(
+                            this, "Color de la carpeta", actual.color,
+                            alCambiar = {},
+                            alTerminar = {},
+                            alAceptar = { color ->
+                                val niveles = listOf(100, 80, 60, 40, 25)
+                                AlertDialog.Builder(this)
+                                    .setTitle("Transparencia")
+                                    .setItems(arrayOf("Opaco", "80 %", "60 %", "40 %", "25 %")) { _, k ->
+                                        aplicar(FondoCarpeta(FondoCarpeta.COLOR, color, niveles[k]))
+                                    }
+                                    .show()
+                            },
+                        )
+                    }
+                    else -> aplicar(FondoCarpeta(i - 1, actual.color, actual.opacidad))
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
 
     fun abrirCarpeta(id: String, renombrar: Boolean = false) {
         menu?.cerrar()
@@ -1488,6 +1536,9 @@ class InicioActivity : Activity() {
         private var objetivo: Deslizable? = null
         private var desdeArribaCajon = false
 
+        /** Lista de un widget bajo el dedo: deslizar por ella la mueve a ella, no baja ningún panel. */
+        private var listaWidget: View? = null
+
         /** Dos dedos en la pantalla de inicio: pellizcar (no se abre nada más con ese toque). */
         private var pellizco = false
         private var factor = 1f
@@ -1541,7 +1592,12 @@ class InicioActivity : Activity() {
 
         private val arrastre = Arrastre(
             context,
-            puedeEmpezar = { !pellizco && menu?.mostrando != true && carpeta == null && marco == null },
+            puedeEmpezar = { dy ->
+                !pellizco && menu?.mostrando != true && carpeta == null && marco == null &&
+                    // Sobre la lista de un widget: hacia abajo nunca (sería bajar los paneles por accidente);
+                    // hacia arriba, el cajón solo si la lista ya no baja más.
+                    listaWidget.let { l -> l == null || (dy < 0 && !l.canScrollVertically(1)) }
+            },
             empezar = { dy ->
                 objetivo = if (desdeArribaCajon) {
                     if (dy > 0) {
@@ -1578,6 +1634,7 @@ class InicioActivity : Activity() {
                 toqueY = ev.rawY
                 pellizco = false
                 desdeArribaCajon = arribaDelCajon(ev.rawY)
+                listaWidget = if (panelAbierto() || desdeArribaCajon) null else desplazableEnWidget(this, ev.rawX, ev.rawY)
             }
             // Una app del cajón que se está arrastrando hasta la pantalla de inicio.
             if (deCajon != null && moverArrastreCajon(ev)) return true

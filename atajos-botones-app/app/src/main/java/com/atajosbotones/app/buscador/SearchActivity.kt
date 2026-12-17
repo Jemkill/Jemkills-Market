@@ -133,6 +133,14 @@ class SearchActivity : Activity() {
     private var todosComandos: List<Pair<EnlacesBuscador.Comando, String>> = emptyList()
     private val etiquetas = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    // Play Store: resultados de la consulta actual (null: aún no se ha buscado), si se está buscando y la
+    // consulta que se pidió a mano con datos móviles (con wifi se busca sola al dejar de escribir).
+    private var play: List<PlayStore.App>? = null
+    private var playBuscando = false
+    private var playPedido: String? = null
+    private val red = Executors.newSingleThreadExecutor()
+    private val buscarPlay = Runnable { lanzarPlay() }
+
     private val texto get() = entrada.text.toString().trim()
 
     // ---------------------------------------------------------------- ciclo de vida
@@ -205,6 +213,8 @@ class SearchActivity : Activity() {
     override fun onDestroy() {
         Diagnostico.anotar(this, "onDestroy")
         hilo.shutdownNow()
+        red.shutdownNow()
+        principal.removeCallbacks(buscarPlay)
         super.onDestroy()
     }
 
@@ -413,6 +423,12 @@ class SearchActivity : Activity() {
         if (!quiereBateria) bateria = null
         espacio = if (quiereEspacio && System.currentTimeMillis() - espacioCuando < 60_000L) espacioGuardado else null
         if (!quiereCongeladas) congeladas = null
+        play = if (quierePlay(t)) PlayStore.enMemoria(t) else null
+        playBuscando = false
+        principal.removeCallbacks(buscarPlay)
+        if (quierePlay(t) && play == null && (PlayStore.redLibre(this) || playPedido == t)) {
+            principal.postDelayed(buscarPlay, 700) // al dejar de escribir
+        }
         pintar()
         if (t.isEmpty()) return
         val quiereContactos = Prefs.b(this, Prefs.BUSCAR_CONTACTOS) && Motor.permisoContactos(this)
@@ -574,9 +590,93 @@ class SearchActivity : Activity() {
             }
         }
 
+        if (quierePlay(t)) pintarPlay(t)
+
         if (Prefs.b(this, Prefs.BUSCAR_WEB)) {
             cabecera("Buscar en la web")
             lista.addView(filas(Motor.resultadosWeb(t)))
+        }
+    }
+
+    // ---------------------------------------------------------------- Play Store
+
+    /** Con «Buscar en la web» encendido y al menos 3 letras (no con «espacio», «batería»…). */
+    private fun quierePlay(t: String): Boolean {
+        if (t.length < 3 || !Prefs.b(this, Prefs.BUSCAR_WEB)) return false
+        val q = normalizar(t)
+        return q !in PALABRAS_ESPACIO && q !in PALABRAS_CONGELADAS && q !in PALABRAS_BATERIA && !q.startsWith("espacio ")
+    }
+
+    private fun lanzarPlay() {
+        val t = texto
+        if (!quierePlay(t) || red.isShutdown) return
+        val gen = generacion
+        playBuscando = true
+        pintar()
+        red.execute {
+            val r = PlayStore.buscar(t) ?: emptyList()
+            // Los iconos de una vez (son pequeños) y luego se pinta todo junto.
+            r.forEach { a -> a.icono?.let { if (gen == generacion) PlayStore.icono(it) } }
+            principal.post {
+                if (gen == generacion && !isFinishing) {
+                    play = r
+                    playBuscando = false
+                    pintar()
+                }
+            }
+        }
+    }
+
+    private fun pintarPlay(t: String) {
+        val apps = play
+        when {
+            apps != null && apps.isNotEmpty() -> {
+                cabecera("En Play Store")
+                val tarjeta = tarjeta()
+                apps.forEachIndexed { i, a ->
+                    if (i > 0) tarjeta.addView(separador())
+                    val instalada = try {
+                        packageManager.getPackageInfo(a.paquete, 0)
+                        true
+                    } catch (_: Exception) {
+                        false
+                    }
+                    val sub = listOfNotNull(a.desarrollador, a.valoracion?.let { "$it ★" }, if (instalada) "Instalada" else null)
+                        .joinToString(" · ")
+                    val icono = a.icono?.let { PlayStore.iconoEnMemoria(it) }?.let { b ->
+                        androidx.core.graphics.drawable.RoundedBitmapDrawableFactory.create(resources, b).apply {
+                            cornerRadius = b.width * 0.22f
+                            setAntiAlias(true)
+                        }
+                    } ?: android.graphics.drawable.GradientDrawable().apply {
+                        setColor(paleta.secundario and 0x33FFFFFF)
+                        cornerRadius = dp(9).toFloat()
+                    }
+                    val v = fila(Resultado(Tipo.AVISO, a.nombre, sub, icono = icono), grande = false)
+                    v.setOnClickListener {
+                        val ficha = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${a.paquete}"))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        if (!lanzar(ficha, v)) {
+                            lanzar(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${a.paquete}")), v)
+                        }
+                    }
+                    tarjeta.addView(v)
+                }
+                lista.addView(tarjeta)
+            }
+            playBuscando -> {
+                cabecera("En Play Store")
+                nota("Buscando en Play Store…")
+            }
+            apps == null && playPedido != t && !PlayStore.redLibre(this) -> {
+                cabecera("En Play Store")
+                lista.addView(tarjeta().apply {
+                    addView(filaAviso("Buscar «$t» aquí", "Con datos móviles: unos 200 kB por búsqueda") {
+                        playPedido = t
+                        lanzarPlay()
+                    })
+                })
+            }
         }
     }
 
