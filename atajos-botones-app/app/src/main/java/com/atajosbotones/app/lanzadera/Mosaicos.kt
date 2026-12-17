@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.bluetooth.BluetoothManager
 import android.content.ComponentName
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -456,6 +457,7 @@ object Mosaicos {
      */
     private fun tocarExterno(a: Activity, id: String): Boolean {
         val cn = ComponentName.unflattenFromString(id.removePrefix("t:")) ?: return false
+        tocarPropio(a, cn)?.let { return it }
         if (!Consola.listo(a)) {
             Toast.makeText(a, "Los mosaicos de otras apps necesitan Shizuku", Toast.LENGTH_SHORT).show()
             return abrirApp(a, cn.packageName)
@@ -469,6 +471,69 @@ object Mosaicos {
         )
         // Casi todos abren algo (una app o un diálogo): se cierra el centro de control.
         return true
+    }
+
+    /**
+     * Los mosaicos de la propia Catapult hacen lo mismo que su `onClick`, pero directamente: con `click-tile`
+     * HyperOS no hace nada si el mosaico no está en su propio panel (`isBound: false`, visto en el Redmi).
+     * null: no es de Catapult (o no se sabe hacer aquí) y va por `click-tile`.
+     */
+    private fun tocarPropio(a: Activity, cn: ComponentName): Boolean? {
+        if (cn.packageName != a.packageName) return null
+        val app = a.applicationContext
+        return when (val clase = cn.className.substringAfterLast('.')) {
+            "ModoTileService" -> {
+                (app as com.atajosbotones.app.AtajosApp).alcance.launch { com.atajosbotones.app.shh.logica.ControlModo.alternar(app) }
+                false
+            }
+            "Mosaico" -> {
+                val escudo = Intent(a, com.atajosbotones.app.escudo.EscudoActivity::class.java)
+                when {
+                    com.atajosbotones.app.escudo.EscudoVpn.activo -> com.atajosbotones.app.escudo.EscudoVpn.parar(app)
+                    // Hay que conceder el permiso de VPN desde una pantalla.
+                    android.net.VpnService.prepare(a) != null -> return abrir(a, escudo)
+                    else -> try {
+                        com.atajosbotones.app.escudo.EscudoVpn.iniciar(app)
+                    } catch (_: Exception) {
+                        return abrir(a, escudo)
+                    }
+                }
+                false
+            }
+            "MosaicoDiablo" -> {
+                val e = com.atajosbotones.app.diablo.ModoDiablo.estado.value
+                when {
+                    e.trabajando -> false
+                    !e.activo && !Consola.listo(a) -> abrir(
+                        a,
+                        Intent(a, com.atajosbotones.app.ui.MainActivity::class.java)
+                            .putExtra(com.atajosbotones.app.ui.MainActivity.EXTRA_ABRIR, com.atajosbotones.app.diablo.ModoDiablo.DESTINO),
+                    )
+                    else -> {
+                        com.atajosbotones.app.diablo.ModoDiablo.alternar(app)
+                        false
+                    }
+                }
+            }
+            "SearchTileService" -> abrir(a, Intent(a, com.atajosbotones.app.buscador.SearchActivity::class.java))
+            "TileAtajo1", "TileAtajo2", "TileAtajo3" -> {
+                val indice = clase.last() - '1'
+                (app as com.atajosbotones.app.AtajosApp).alcance.launch {
+                    val mapeo = (app as com.atajosbotones.app.AtajosApp).preferencias.tileAsignado(indice)
+                    val i = if (mapeo != null) com.atajosbotones.app.ui.EjecutarActivity.intent(app, mapeo)
+                    else Intent(app, com.atajosbotones.app.ui.MainActivity::class.java)
+                        .putExtra(com.atajosbotones.app.ui.MainActivity.EXTRA_ABRIR, com.atajosbotones.app.ui.MainActivity.DESTINO_AJUSTES)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        try {
+                            a.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+                true
+            }
+            else -> null
+        }
     }
 
     fun pedirNoMolestar(a: Activity): Boolean {
