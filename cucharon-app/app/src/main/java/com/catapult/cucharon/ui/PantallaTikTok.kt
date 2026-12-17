@@ -152,7 +152,16 @@ fun PantallaTikTok() {
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
                 Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    if (estadoAbierto != null) {
+                    val conGoogle = "accounts.google.com" in url || "facebook.com" in url || "appleid.apple.com" in url
+                    if (conGoogle) {
+                        Text(
+                            "Google (y a veces Facebook o Apple) no deja iniciar sesión dentro de otras apps. Vuelve y " +
+                                "elige «Usar teléfono, correo o nombre de usuario»: con el teléfono te llega un código " +
+                                "por SMS, sin contraseña.",
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+                        )
+                        TextButton(onClick = { web?.loadUrl(INICIO) }) { Text("Volver al inicio de sesión de TikTok") }
+                    } else if (estadoAbierto != null) {
                         Text(estadoAbierto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                     } else {
                         Text(
