@@ -2,6 +2,7 @@ package com.catapult.cucharon.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -204,6 +205,9 @@ fun PantallaTikTok() {
                 modifier = Modifier.fillMaxSize(),
                 factory = { c ->
                     WebView(c).apply {
+                        // Sin esto, AndroidView pone WRAP_CONTENT y Chromium calcula «100vh» como 0: la web de
+                        // TikTok (que mide todo con vh) sale en negro salvo la cabecera.
+                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                         CookieManager.getInstance().setAcceptCookie(true)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                         settings.javaScriptEnabled = true
