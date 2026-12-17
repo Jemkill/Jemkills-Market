@@ -54,9 +54,10 @@ detalle; esto es el resumen.
   se hizo por ADB en Pokémon GO y Champions (valores exactos no apuntados; el editor lee los actuales).
   **Probado en el móvil (build 53): funciona** con Pokémon Champions (personalizado, 60 %, 30 fps).
   Detalles en el README.
-- **Reposo** (`reposo/`): como el StandBy de iOS. Cargando + horizontal + quieto + bloqueado → reloj a pantalla
-  completa encima del bloqueo, con alarma, agenda y notificaciones, 4 diseños, colores, modo noche rojo y
-  mascotas pixel art **originales** (no personajes de nadie). Detalles en el README. **Sin probar en el móvil.**
+- **Reposo** (`reposo/`): como StandBy de iOS (rehecho el 2026-12-17): cargando + horizontal + quieto + bloqueado →
+  tres páginas (widgets en dos pilas, fotos elegidas, reloj con cinco estilos), notificaciones a pantalla completa,
+  modo noche rojo con el sensor de luz, colores de cada parte y las mascotas pixel art **originales** (el usuario
+  quiso conservarlas). Probado por ADB (build 128) salvo fotos, avisos, noche y apertura automática. Ver README.
 - **Tema** (`tema/`): Ajustes › Apariencia (`TemaApp`: modo, Material You o color propio, negro puro), usado
   por `TemaAtajos`. `Paleta`/`EditorPaleta` vienen de Tesela y los usa el widget de los AirPods.
 - **Iconos** (`iconos/`): iconos con imagen propia (galería, encuadre, forma, nombre) que abren una app o un

@@ -522,6 +522,71 @@ Fila «Herramientas avanzadas» en Escudo (`escudomas/`, fuera de `escudo/` para
 
 ## Reposo (como el StandBy de iOS)
 
+Sección **Reposo** (paquete `reposo/`, rehecha el 2026-12-17 para parecerse lo más posible a StandBy): con el móvil
+**cargando, en horizontal, quieto y bloqueado**, se enciende a pantalla completa encima del bloqueo.
+
+- **Detección** (`Reposo.kt`): receptor de carga en tiempo de ejecución; solo mientras carga y con la opción
+  encendida se escucha el acelerómetro, con un `WakeLock` parcial. «Horizontal» = gravedad en el eje X, 2,5 s
+  quieto. La pantalla se abre desde el servicio de accesibilidad. Desenchufar o girar el móvil la cierra.
+- **Pantalla** (`ReposoActivity` + `VistaReposo`, Canvas sin Compose; dibujo en `PintorReposo`, datos en
+  `DatosReposo`): tres páginas que se pasan deslizando a un lado, como en iOS:
+  - **Widgets**: dos pilas (izquierda y derecha) que se deslizan arriba y abajo por separado: Reloj de agujas,
+    Calendario, Fecha, Agenda (`CalendarContract`, con el color de cada calendario), Tiempo (el de los widgets de
+    Catapult, `AlmacenTiempo`), Música (sesión multimedia de la notificación, con botones), Batería (anillo y hora
+    a la que se llena, `computeChargeTimeRemaining`) y Alarma. Qué va en cada pila se elige en Catapult.
+  - **Fotos**: las que elige el usuario con el selector del sistema (permiso persistente, no lee la galería), con
+    la hora encima; cambian solas, al tocar o al deslizar.
+  - **Reloj**: cinco estilos que se cambian deslizando arriba y abajo: Digital, Analógico, Mundial (Londres, Nueva
+    York, Tokio y Sídney), Solar (el cielo cambia con la hora) y Flotante (cifras de colores que se mecen).
+  - Recuerda la página, el widget de cada pila y el estilo (`PosicionReposo`).
+- **Notificaciones**: las nuevas salen a pantalla completa con el icono de la app; lo que dicen, según «Enseñar lo
+  que dicen» de la pantalla de bloqueo (`NotifBloqueo`). Tocar la abre tras desbloquear. Arriba, los iconos de las
+  apps con notificaciones pendientes.
+- **Modo noche**: todo en rojo tenue (filtro de color en la capa de la vista) y brillo al mínimo, con el sensor de
+  luz, de 23 a 7 o nunca.
+- **Colores**: un color principal y el de cada parte (`ColorReposo`: fondo, textos, títulos, cifras de cada estilo,
+  esfera, agujas, segundero, círculo de hoy, batería, controles, hora de las fotos, avisos…), con el selector de
+  colores de Catapult. Cada uno sigue al principal o al de serie hasta que se cambia (preferencias `c_<NOMBRE>`).
+- **Mascotas pixel art** (`Sprites.kt`, originales): pasean por abajo en los widgets y el reloj.
+- **Salir**: mantener pulsado pide desbloquear (como en iOS) o el botón Atrás. Todo se desplaza unos píxeles cada
+  minuto contra las marcas.
+- Opciones en SharedPreferences `reposo`. **Probado por ADB (builds 127-128)**: las tres páginas, las dos pilas con
+  todos los widgets, los cinco estilos, la mascota y el selector de colores. Falta: fotos, notificaciones, modo noche
+  y que se abra solo al cargar en horizontal.
+
+## #ModoDiablo › Ajustes por juego
+
+`diablo/AjustesJuegos.kt` (SharedPreferences `diablo_juegos`, Android 13+): para cada juego o app, modo
+(estándar, rendimiento, batería, personalizado), resolución (30–100 %, de 5 en 5) y límite de fps, con las
+mismas órdenes que antes se daban por ADB: `cmd game set --mode <m> --downscale <x> --fps <n> <app>` +
+`cmd game mode <m> <app>`; «Quitar» hace `cmd game reset`. Ojo: `cmd game set --mode` solo acepta el **número** del
+modo (1 estándar, 2 rendimiento, 3 batería, 4 personalizado; con el nombre da `NumberFormatException`) y los fps
+válidos son 30, 45, 60, 90 y 120. El editor enseña lo que tiene puesto ahora
+(`cmd game list-modes` / `list-configs`) y, si lo entiende, rellena los valores con ello.
+Android los guarda solo; Catapult los repone al arrancar Shizuku y al apagar el #ModoDiablo.
+**Arreglo**: el apagado del #ModoDiablo ponía siempre `cmd game mode standard <juego>`, lo que borraba la
+resolución y los fps puestos por ADB; ahora solo deshace el modo «rendimiento» si lo puso él
+(`modo_juego_tocado`), y si el juego tiene ajustes propios el encendido no los pisa. **Sin probar en el móvil.**
+
+## Escudo › Herramientas avanzadas (solo Catapult, con Shizuku)
+
+Fila «Herramientas avanzadas» en Escudo (`escudomas/`, fuera de `escudo/` para que Calladito siga compilando:
+`Enlaces.abrirHerramientas` es null en la app suelta y la fila no sale).
+
+- **Cortafuegos por app** (Android 13+): `cmd connectivity set-chain3-enabled true` +
+  `set-package-networking-enabled false <app>`. Sin VPN. Android lo olvida al reiniciar: `AtajosApp` lo
+  repone con `Shizuku.addBinderReceivedListenerSticky` en cuanto Shizuku arranca. Lista en SharedPreferences
+  `escudo_mas`.
+- **DNS privado del sistema** (`private_dns_mode=hostname`, `private_dns_specifier`): AdGuard, AdGuard
+  Familia, Mullvad con bloqueo u otro (NextDNS). Con el permiso de ADB de Catapult o, si no, por Shizuku.
+  «Apagado» lo deja en `opportunistic` (automático). Con el DNS privado puesto, la VPN de Escudo no ve las
+  consultas.
+- **Servicios de anuncios de Xiaomi** (MSA, systemAdSolution, analytics, daemon, hybrid, Facebook
+  preinstalado): interruptor con `pm disable-user` / `pm enable` (`pm install-existing` si se quitó por ADB).
+  Temas sigue funcionando sin ellos. **Sin probar en el móvil.**
+
+## Reposo (como el StandBy de iOS)
+
 Sección **Reposo** (paquete `reposo/`): con el móvil **cargando, en horizontal, quieto y bloqueado** (pantalla
 apagada o en la de bloqueo), se enciende a pantalla completa un reloj grande encima del bloqueo.
 
