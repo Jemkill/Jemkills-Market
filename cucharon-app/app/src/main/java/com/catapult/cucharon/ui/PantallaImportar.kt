@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.ContentPaste
@@ -64,6 +65,7 @@ fun PantallaImportar() {
     val estado by Importador.estado.collectAsState()
     var enlace by rememberSaveable { mutableStateOf("") }
     var pegandoTexto by remember { mutableStateOf(false) }
+    var pegandoVarios by remember { mutableStateOf(false) }
 
     val elegirVideo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) Importador.importarArchivo(ctx, uri, "video/*")
@@ -136,11 +138,16 @@ fun PantallaImportar() {
                     Icon(Icons.AutoMirrored.Filled.Notes, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text("Texto")
                 }
             }
+            OutlinedButton(onClick = { pegandoVarios = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+                Text("Varios enlaces a la vez")
+            }
             Text(
                 "Con una clave de IA gratis (Ajustes › IA gratis), Gemini ve el vídeo y saca la receta con sus " +
                     "cantidades; si se acaba su cupo, lo intentan las demás IAs y, si ninguna puede, el método sin IA. " +
                     "Si el autor enlaza la receta en su web, se saca de ahí, exacta. " +
-                    "Puedes compartir varios vídeos seguidos: se ponen en cola.",
+                    "Puedes compartir varios vídeos seguidos o pegarlos todos juntos: se ponen en cola y siguen " +
+                    "aunque bloquees el móvil.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -215,12 +222,70 @@ fun PantallaImportar() {
                 TextButton(enabled = texto.isNotBlank(), onClick = {
                     pegandoTexto = false
                     val url = Importador.enlaceDe(texto)
-                    // Si solo es un enlace, se importa como enlace.
-                    if (url != null && texto.trim().length < url.length + 40) Importador.importarEnlace(ctx, url)
+                    val varios = Importador.listaDeEnlaces(texto)
+                    // Si solo son enlaces, se importan como enlaces.
+                    if (varios.isNotEmpty()) Importador.importarVarios(ctx, varios)
+                    else if (url != null && texto.trim().length < url.length + 40) Importador.importarEnlace(ctx, url)
                     else Importador.importarTexto(texto)
                 }) { Text("Sacar la receta") }
             },
             dismissButton = { TextButton(onClick = { pegandoTexto = false }) { Text("Cancelar") } },
         )
     }
+
+    if (pegandoVarios) DialogoVarios(onCerrar = { pegandoVarios = false })
+}
+
+/** Pegar muchos enlaces de golpe (uno por línea, separados por espacios o como sea). */
+@Composable
+private fun DialogoVarios(onCerrar: () -> Unit) {
+    val ctx = LocalContext.current
+    var texto by remember { mutableStateOf(ParaClaude.pegado(ctx).orEmpty().takeIf { Importador.enlaceDe(it) != null }.orEmpty()) }
+    val urls = Importador.enlacesDe(texto)
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text("Importar varios") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    texto, { texto = it }, Modifier.fillMaxWidth().heightIn(min = 140.dp, max = 300.dp),
+                    placeholder = { Text("Pega aquí los enlaces de TikTok, YouTube, Instagram, webs…, uno por línea") },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            ParaClaude.pegado(ctx)?.let { p -> texto = if (texto.isBlank()) p else texto.trimEnd() + "\n" + p }
+                        }) { Icon(Icons.Default.ContentPaste, "Pegar") }
+                    },
+                )
+                Text(
+                    when (urls.size) {
+                        0 -> "Todavía no hay ningún enlace."
+                        1 -> "1 enlace."
+                        else -> "${urls.size} enlaces."
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Text(
+                    "Se sacan uno tras otro en segundo plano, aunque bloquees el móvil o cambies de app; la " +
+                        "notificación enseña cómo va. En Xiaomi, si se para con la pantalla apagada, pon la " +
+                        "batería de Chup Chup en «Sin restricciones».",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = {
+                    ctx.startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", ctx.packageName, null),
+                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }) { Text("Abrir los ajustes de la app") }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = urls.isNotEmpty(), onClick = {
+                Importador.importarVarios(ctx, urls)
+                onCerrar()
+            }) { Text(if (urls.size > 1) "Importar ${urls.size}" else "Importar") }
+        },
+        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
+    )
 }

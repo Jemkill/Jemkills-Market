@@ -79,6 +79,24 @@ object Importador {
     /** El primer enlace de un texto compartido («Mira este vídeo https://vm.tiktok.com/…»). */
     fun enlaceDe(texto: String): String? = enlace.find(texto)?.value?.trimEnd('.', ',', ')', '!')
 
+    /** Todos los enlaces de un texto, sin repetir y en orden. */
+    fun enlacesDe(texto: String): List<String> =
+        enlace.findAll(texto).map { it.value.trimEnd('.', ',', ')', '!') }.distinct().toList()
+
+    /**
+     * Si el texto es sobre todo una lista de enlaces (varios vídeos pegados o compartidos de golpe), esos
+     * enlaces; si no (una receta con algún enlace dentro), lista vacía.
+     */
+    fun listaDeEnlaces(texto: String): List<String> {
+        val todos = enlacesDe(texto)
+        if (todos.size < 2) return emptyList()
+        val resto = enlace.replace(texto, " ").trim()
+        return if (resto.length < 120 * todos.size) todos else emptyList()
+    }
+
+    /** Varios enlaces a la cola: se importan uno tras otro, también con el móvil bloqueado. */
+    fun importarVarios(contexto: Context, urls: List<String>) = urls.forEach { importarEnlace(contexto, it) }
+
     fun limpiar() {
         if (!_estado.value.activa) _estado.value = EstadoImportacion()
     }

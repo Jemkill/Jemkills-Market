@@ -62,6 +62,15 @@ de Gemini y no se haya pulsado «Ahora no» (también al actualizar desde una ve
 pega y prueba la clave. Se vuelve a abrir desde Ajustes › IA gratis › «Guía paso a paso». En el plan gratis Google puede usar lo enviado para mejorar sus modelos (son
 vídeos públicos de recetas).
 
+## Importar varios y en segundo plano (`importar/ServicioImportacion.kt`)
+
+- «Varios enlaces a la vez» (pantalla Importar) acepta enlaces pegados como sea; también se reconocen si se
+  comparten o pegan varios de golpe (`Importador.listaDeEnlaces`). Van a la cola de siempre.
+- Mientras hay cola, un servicio en primer plano (`dataSync`) con notificación de progreso y «Cancelar»
+  mantiene despiertos el procesador y el wifi (wake lock y wifi lock): sigue con el móvil bloqueado. Al
+  acabar con la app cerrada avisa «¡N recetas listas!». El permiso de notificaciones se pide la primera vez
+  que se importa. En Xiaomi puede hacer falta la batería en «Sin restricciones».
+
 ## Pixel art (`ui/Pixel.kt`, `ui/GatoCocinero.kt`)
 
 Toda la estética va a juego con el icono: sprites como listas de cadenas (una por fila, «.» transparente,
