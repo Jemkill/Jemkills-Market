@@ -43,9 +43,19 @@ object NotifBloqueo {
     fun modo(c: Context) = sp(c).getInt("notif_modo", PILA)
     fun ponerModo(c: Context, m: Int) = sp(c).edit().putInt("notif_modo", m).apply()
 
-    /** Enseñar lo que dicen (si no, solo la app y «Notificación», como «Ocultar contenido» de iOS). */
-    fun contenido(c: Context) = sp(c).getBoolean("notif_contenido", true)
-    fun ponerContenido(c: Context, si: Boolean) = sp(c).edit().putBoolean("notif_contenido", si).apply()
+    /**
+     * Cuándo se ve lo que dicen (si no, solo la app y «Notificación»), como «Mostrar previsualizaciones» de iOS:
+     * siempre, al reconocer la cara o la huella (el móvil está desbloqueado aunque siga la pantalla de bloqueo) o nunca.
+     */
+    const val SIEMPRE = 0
+    const val AL_RECONOCER = 1
+    const val NUNCA = 2
+    val NOMBRES_CONTENIDO = listOf("Siempre", "Al reconocerte", "Nunca")
+    fun contenido(c: Context) = sp(c).let {
+        if (it.contains("notif_ver")) it.getInt("notif_ver", AL_RECONOCER)
+        else if (!it.getBoolean("notif_contenido", true)) NUNCA else AL_RECONOCER
+    }
+    fun ponerContenido(c: Context, v: Int) = sp(c).edit().putInt("notif_ver", v).apply()
 }
 
 /**
@@ -92,6 +102,34 @@ class PilaNotificaciones(
         super.onMeasure(wSpec, MeasureSpec.makeMeasureSpec(minOf(maxAlto, if (alto > 0) alto else maxAlto), MeasureSpec.AT_MOST))
     }
 
+    private val km = act.getSystemService(android.app.KeyguardManager::class.java)
+    private val pantalla = act.getSystemService(android.os.PowerManager::class.java)
+
+    /** El móvil te ha reconocido (cara, huella o en los segundos de gracia tras apagar la pantalla). */
+    private fun reconocido() = km?.isDeviceLocked == false
+    private var mostrandoContenido: Boolean? = null
+
+    private fun verContenido() = when (NotifBloqueo.contenido(act)) {
+        NotifBloqueo.SIEMPRE -> true
+        NotifBloqueo.NUNCA -> false
+        else -> reconocido()
+    }
+
+    /**
+     * Android no avisa cuando la cara te reconoce sin quitar el bloqueo: mientras la pantalla está encendida y hay
+     * notificaciones, se mira dos veces por segundo (es una llamada barata) y se repinta solo si cambia.
+     */
+    private val vigilar = object : Runnable {
+        override fun run() {
+            // Con la pantalla apagada se para; al encenderla la pantalla de bloqueo llama a refrescar(), que la reanuda.
+            // Sin notificaciones tampoco: al llegar una, refrescar() la reanuda.
+            if (pantalla?.isInteractive == false || visibility != View.VISIBLE ||
+                NotifBloqueo.contenido(act) != NotifBloqueo.AL_RECONOCER
+            ) return
+            if (verContenido() != mostrandoContenido) refrescar() else postDelayed(this, 500)
+        }
+    }
+
     init {
         clipChildren = false
         clipToPadding = false
@@ -108,8 +146,10 @@ class PilaNotificaciones(
 
     override fun onDetachedFromWindow() {
         FiltroNotificacionesService.oyentes.remove(oyente)
+        removeCallbacks(vigilar)
         super.onDetachedFromWindow()
     }
+
 
     /** Fuera de las tarjetas, los toques siguen a la pantalla de bloqueo (deslizar para desbloquear…). */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -212,6 +252,9 @@ class PilaNotificaciones(
 
     fun refrescar() {
         lista.removeAllViews()
+        mostrandoContenido = verContenido()
+        removeCallbacks(vigilar)
+        if (isAttachedToWindow) postDelayed(vigilar, 500)
         val modo = NotifBloqueo.modo(act)
         val ns = if (modo == NotifBloqueo.NINGUNA) emptyList() else visibles()
         visibility = if (ns.isEmpty()) View.GONE else View.VISIBLE
@@ -297,7 +340,7 @@ class PilaNotificaciones(
 
     /** [alTocar] null: tocarla la abre (pide desbloquear). */
     private fun tarjeta(sbn: StatusBarNotification, mas: Int = 0, alTocar: (() -> Unit)? = null): View {
-        val conContenido = NotifBloqueo.contenido(act)
+        val conContenido = mostrandoContenido ?: verContenido()
         val f = Tarjeta(sbn).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL

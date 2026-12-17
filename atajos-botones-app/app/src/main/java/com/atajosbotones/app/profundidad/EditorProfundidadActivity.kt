@@ -575,11 +575,25 @@ class EditorProfundidadActivity : Activity() {
             isHorizontalScrollBarEnabled = false
             addView(modos)
         })
-        interruptor(c, "Enseñar lo que dicen", NotifBloqueo.contenido(this)) { si -> NotifBloqueo.ponerContenido(this, si) }
+        etiqueta(c, "Enseñar lo que dicen")
+        val ver = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val verActual = NotifBloqueo.contenido(this)
+        NotifBloqueo.NOMBRES_CONTENIDO.forEachIndexed { i, n ->
+            ver.addView(pildora(n, i == verActual) {
+                NotifBloqueo.ponerContenido(this, i)
+                abrir("mas")
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
+        }
+        c.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(ver)
+        })
         nota(
             c,
             "Como en iOS: abajo, encima de los botones. Apiladas se ve la última y, al tocarla, todas; tocar una pide " +
-                "desbloquear y la abre; deslizarla a un lado la quita. Sin «Enseñar lo que dicen» solo sale de qué app es.",
+                "desbloquear y la abre; deslizarla a un lado la quita. «Al reconocerte»: hasta que el móvil te reconoce " +
+                "con la cara o la huella solo sale de qué app es (también se ven en los segundos en que el móvil sigue " +
+                "desbloqueado tras apagar la pantalla).",
         )
         nota(
             c,
