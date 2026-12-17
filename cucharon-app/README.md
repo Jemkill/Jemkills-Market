@@ -71,6 +71,15 @@ vídeos públicos de recetas).
   acabar con la app cerrada avisa «¡N recetas listas!». El permiso de notificaciones se pide la primera vez
   que se importa. En Xiaomi puede hacer falta la batería en «Sin restricciones».
 
+## Guardados de TikTok (`ui/PantallaTikTok.kt`)
+
+Icono de marcador en el recetario. Es la web de TikTok (versión de escritorio, porque la móvil no enseña los
+Favoritos) en un WebView; la sesión queda en sus cookies y la contraseña se escribe en la página de TikTok,
+la app no la ve. Cada 2 s un script lee los enlaces `/video/` de la página y marca los que ya están en el
+recetario («✔ En Chup Chup», verde) o en la cola («⏳ En cola», naranja). Botones: «Este vídeo» (el abierto)
+y «Todos (N)» (los visibles que faltan). Los repetidos se reconocen por `Importador.claveVideo` (el número
+del vídeo de TikTok; si no, el enlace), y `importarVarios` siempre los salta.
+
 ## Pixel art (`ui/Pixel.kt`, `ui/GatoCocinero.kt`)
 
 Toda la estética va a juego con el icono: sprites como listas de cadenas (una por fila, «.» transparente,

@@ -242,6 +242,10 @@ private fun DialogoVarios(onCerrar: () -> Unit) {
     val ctx = LocalContext.current
     var texto by remember { mutableStateOf(ParaClaude.pegado(ctx).orEmpty().takeIf { Importador.enlaceDe(it) != null }.orEmpty()) }
     val urls = Importador.enlacesDe(texto)
+    val repetidos = remember(urls) {
+        val ya = Importador.clavesImportadas() + Importador.clavesEnCola()
+        urls.count { Importador.claveVideo(it) in ya }
+    }
     AlertDialog(
         onDismissRequest = onCerrar,
         title = { Text("Importar varios") },
@@ -261,7 +265,7 @@ private fun DialogoVarios(onCerrar: () -> Unit) {
                         0 -> "Todavía no hay ningún enlace."
                         1 -> "1 enlace."
                         else -> "${urls.size} enlaces."
-                    },
+                    } + if (repetidos > 0) " $repetidos ya ${if (repetidos == 1) "está" else "están"} en el recetario o en la cola: se saltan." else "",
                     style = MaterialTheme.typography.labelLarge,
                 )
                 Text(
@@ -281,10 +285,10 @@ private fun DialogoVarios(onCerrar: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(enabled = urls.isNotEmpty(), onClick = {
+            TextButton(enabled = urls.size > repetidos, onClick = {
                 Importador.importarVarios(ctx, urls)
                 onCerrar()
-            }) { Text(if (urls.size > 1) "Importar ${urls.size}" else "Importar") }
+            }) { Text(if (urls.size - repetidos > 1) "Importar ${urls.size - repetidos}" else "Importar") }
         },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
     )

@@ -28,6 +28,7 @@ sealed interface Destino {
     data object Importar : Destino
     data object Ajustes : Destino
     data object Categorias : Destino
+    data object TikTok : Destino
     data class Ver(val id: String) : Destino
     /** id nulo: receta nueva escrita a mano. */
     data class Editar(val id: String?) : Destino
@@ -115,6 +116,7 @@ private fun App() {
         Destino.Importar -> PantallaImportar()
         Destino.Ajustes -> PantallaAjustes()
         Destino.Categorias -> PantallaCategorias()
+        Destino.TikTok -> PantallaTikTok()
         is Destino.Ver -> PantallaReceta(d.id)
         is Destino.Editar -> PantallaEditar(d.id)
     }

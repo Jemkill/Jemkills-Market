@@ -26,6 +26,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Restaurant
@@ -106,6 +107,9 @@ fun PantallaLista() {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { Navegacion.ir(Destino.TikTok) }) {
+                        Icon(Icons.Default.Bookmarks, contentDescription = "Guardados de TikTok")
+                    }
                     IconButton(onClick = { Navegacion.ir(Destino.Editar(null)) }) {
                         Icon(Icons.Default.Edit, contentDescription = "Escribir una receta")
                     }

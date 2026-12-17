@@ -94,8 +94,31 @@ object Importador {
         return if (resto.length < 120 * todos.size) todos else emptyList()
     }
 
-    /** Varios enlaces a la cola: se importan uno tras otro, también con el móvil bloqueado. */
-    fun importarVarios(contexto: Context, urls: List<String>) = urls.forEach { importarEnlace(contexto, it) }
+    private val numeroTikTok = Regex("tiktok\\.com/.*?/(?:video|photo)/(\\d+)")
+
+    /** Lo que identifica un vídeo para no repetirlo: el número en TikTok; si no, el enlace sin adornos. */
+    fun claveVideo(url: String): String =
+        numeroTikTok.find(url)?.groupValues?.get(1)?.let { "tiktok:$it" }
+            ?: url.trim().substringBefore('#').substringBefore("?utm").trimEnd('/')
+
+    /** Claves de lo que ya está en el recetario. */
+    fun clavesImportadas(): Set<String> = Almacen.recetas.value.filter { it.url.isNotBlank() }.map { claveVideo(it.url) }.toSet()
+
+    /** Claves de lo que se está importando ahora o espera en la cola. */
+    fun clavesEnCola(): Set<String> = _estado.value.let { e ->
+        (if (e.activa) listOf(e.actual) else emptyList()) + e.enCola
+    }.map { claveVideo(it) }.toSet()
+
+    /**
+     * Varios enlaces a la cola: se importan uno tras otro, también con el móvil bloqueado. Se saltan los que
+     * ya están en el recetario o en la cola. Devuelve cuántos se han añadido.
+     */
+    fun importarVarios(contexto: Context, urls: List<String>): Int {
+        val saltar = clavesImportadas() + clavesEnCola()
+        val nuevos = urls.distinctBy { claveVideo(it) }.filter { claveVideo(it) !in saltar }
+        nuevos.forEach { importarEnlace(contexto, it) }
+        return nuevos.size
+    }
 
     fun limpiar() {
         if (!_estado.value.activa) _estado.value = EstadoImportacion()
