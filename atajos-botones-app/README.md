@@ -290,7 +290,8 @@ el tema y el desenfoque, y dar los permisos de contactos y archivos.
 pantalla seguía sin congelar y a los 75 s estaba suspendida (`suspended=true`); al abrirla desde el Buscador se
 descongeló y se abrió. «batería» (también por ADB): nivel, 15 ciclos y 8340 mAh de capacidad, gasto por app y despertares bien leídos.
 Arreglado en la build siguiente: salía «Sistema Android» (UID 1000) en los despertares, con «Forzar detención»; ahora
-se quitan los UID del sistema también ahí. Android pone la cuenta a cero al cargar, así que con el móvil enchufado
+se quitan los UID del sistema también ahí, y (build 108) solo salen apps con icono en la lista de apps (en la 107 aún
+salían «UI del sistema» y los servicios de Google Play). Android pone la cuenta a cero al cargar, así que con el móvil enchufado
 el total sale ≈ 0: en vez de «0 mAh en total» se explica. Icono de batería en el resumen. Sin probar: abrir una app
 autocongelada desde la pantalla de inicio.
 

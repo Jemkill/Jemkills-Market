@@ -90,14 +90,9 @@ object Bateria {
         }
         val apps = porPaquete.values
             .filter { it.paquete != c.packageName && (it.mah >= 0.5 || it.despertares > 0) }
-            .filter {
-                try {
-                    pm.getApplicationInfo(it.paquete, 0)
-                    true
-                } catch (_: Exception) {
-                    false
-                }
-            }
+            // Solo apps con icono en la lista de apps: fuera «UI del sistema», los servicios de Google y demás
+            // procesos que no conviene detener ni congelar.
+            .filter { pm.getLaunchIntentForPackage(it.paquete) != null }
             .sortedWith(compareByDescending<App> { it.mah }.thenByDescending { it.despertares })
         return Informe(nivel, cargando, capacidad, gastado, ciclos, salud, apps, true)
     }
