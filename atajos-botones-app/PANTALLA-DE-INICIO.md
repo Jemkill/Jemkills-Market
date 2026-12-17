@@ -226,6 +226,20 @@ serie y quita los propios. Con color o Material You, la carpeta abierta usa ese 
 cuánta luz tiene). Prefs `carpeta_fondo` y `carpetafondo:<id>` («estilo;color;opacidad»). **Probado por ADB
 (build 112)**: Material You en la carpeta cerrada y abierta, y vuelta a «Como las demás».
 
+## Centro de control y paneles (builds 121-125, 2026-12-17)
+
+- **Iconos de los mosaicos de otras apps**: salían como un cuadrado blanco porque `loadIcon()` en HyperOS les pone
+  el fondo del tema de iconos (o da el de la app) y al teñirlo se rellenaba. Ahora se lee el recurso del mosaico tal
+  cual (`Mosaicos.dibujo`); sin icono propio, el genérico. Escudo, Shh y #ModoDiablo salen con su dibujo.
+- **Estado de los de Catapult** (`Mosaicos.propio`): Escudo «N bloqueados», Shh «Activado · perfil», #ModoDiablo el
+  juego; se iluminan al estar encendidos. Los de otras apps dicen de qué app son.
+- **Tocar los de Catapult** (`tocarPropio`) hace lo mismo que su `onClick`, directamente: con `cmd statusbar
+  click-tile` HyperOS no hacía nada si el mosaico no estaba en su propio panel (`isBound: false`). Probado con Shh.
+- **Deslizar a un lado** pasa de las notificaciones (izquierda) al centro de control (derecha) y al revés
+  (`CambioLateral` en `Gestos.kt`), en la pantalla de inicio y en los paneles dentro de otras apps. No cambia sobre
+  una notificación que se puede quitar ni sobre las barras de brillo y volumen (`tag = SIN_LATERAL`). **Probado por
+  el usuario (build 125): funciona.**
+
 ## Widgets con lista (build 112, 2026-12-17)
 
 Si el dedo empieza encima de algo que se desplaza dentro de un widget (lista, `ScrollView`, `StackView`…;
