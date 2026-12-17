@@ -205,13 +205,17 @@ En el Redmi HyperOS no trae la opción, y la vía de los temas `.mtz` está cerr
 `profundidad/NotificacionesBloqueo.kt` (`PilaNotificaciones`, opciones en `NotifBloqueo`): abajo, encima de los
 dos botones, hasta el 46 % del alto. Modos (editor › «⋯» › Notificaciones, prefs `notif_modo`): **Apiladas**
 (la última y detrás asoman hasta dos; tocar la pila la despliega con «Mostrar menos»), **Lista**, **Número**
-(una píldora «N notificaciones» que se despliega) y **Ninguna**. «Enseñar lo que dicen» (`notif_contenido`): sin
-él, solo la app y «Notificación». Tocar una pide desbloquear y la abre (con `MODE_BACKGROUND_ACTIVITY_START_ALLOWED`);
+(una píldora «N notificaciones» que se despliega) y **Ninguna**. «Enseñar lo que dicen» (`notif_ver`, build 114):
+Siempre, **Al reconocerte** (de serie, como iOS) o Nunca; sin enseñarlo, solo la app y «Notificación». «Al
+reconocerte» = `KeyguardManager.isDeviceLocked` es falso (cara reconocida sin quitar el bloqueo; también en los
+segundos de gracia tras apagar la pantalla); Android no avisa de ese cambio, así que con la pantalla encendida y
+notificaciones se mira cada 500 ms. Con la huella el bloqueo se quita del todo, así que apenas se ve. Tocar una pide desbloquear y la abre (con `MODE_BACKGROUND_ACTIVITY_START_ALLOWED`);
 deslizarla a un lado la quita. Las lee el lector de Shh. No salen las fijas, las de servicios, las de Catapult,
 las ocultas en el panel de la pantalla de inicio ni las secretas en el bloqueo (del canal o de la app; el valor
 «sin cambiar» del canal es `-1000`, oculto en el SDK). Fuera de las tarjetas los toques siguen a la pantalla de
-bloqueo. **Probado por ADB (build 112)**: la pila (se ve la segunda asomando) y desplegarla. Sin probar: tocar una
-para abrirla, deslizar para quitarla y los otros modos.
+bloqueo. **Probado por ADB (build 112)**: la pila (se ve la segunda asomando) y desplegarla; (build 114) con el móvil
+bloqueado sale «Fotos · Notificación», sin el contenido. Sin probar: que salga al reconocer la cara, tocar una para
+abrirla, deslizar para quitarla y los otros modos.
 
 ## Fondos de las carpetas (build 112, 2026-12-17)
 
@@ -227,8 +231,8 @@ cuánta luz tiene). Prefs `carpeta_fondo` y `carpetafondo:<id>` («estilo;color;
 Si el dedo empieza encima de algo que se desplaza dentro de un widget (lista, `ScrollView`, `StackView`…;
 `desplazableEnWidget` en `Gestos.kt`), deslizar hacia abajo ya no baja las notificaciones ni el centro de control,
 y hacia arriba solo abre el cajón cuando la lista ha llegado al final. Los widgets de Tesela no tienen listas
-(el «Hoy» del calendario es fijo), así que con ellos el gesto sigue igual. **Sin probar**: en el Redmi no hay
-ningún widget con lista colocado.
+(el «Hoy» del calendario es fijo), así que con ellos el gesto sigue igual. **Probado por ADB (build 112)** con el
+widget de P\*\*\* TUS: la lista se desplaza en los dos sentidos y, arriba del todo, deslizar hacia abajo no baja nada.
 
 ## Cómo llegar a Catapult siendo la pantalla de inicio (build 89)
 

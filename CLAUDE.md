@@ -124,7 +124,8 @@ detalle; esto es el resumen.
 8. **Ideas del usuario (2026-12-17, build 112)**: notificaciones en el bloqueo como en iOS (pila probada por ADB),
    fondos de las carpetas (probado), Play Store en el Buscador (probado), Material You en los widgets de Tesela
    (solo en `tesela/` de Catapult: **`portar-tesela.py` lo borraría**) y que deslizar por la lista de un widget no
-   baje los paneles (sin probar: no hay widgets con lista en el Redmi). Detalles en PANTALLA-DE-INICIO.md y README.
+   baje los paneles (probado con el widget de P\*\*\* TUS). Build 114: el contenido de las notificaciones del bloqueo
+   solo se ve al reconocer la cara (probado que se oculta bloqueado). Detalles en PANTALLA-DE-INICIO.md y README.
 
 **Móvil nuevo POCO C95 Pro** (2026-12-09): el usuario copia el Redmi por cable en el asistente y luego
 quiere que **Claude, desde el otro PC, quite el bloatware él solo por ADB**. Todo en `poco-c95/`: seguir las
