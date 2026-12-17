@@ -293,9 +293,10 @@ Tesela desde Catapult: funciona.**
 
 **Material You (build 112, 2026-12-17)**: `Paleta.dinamico` (1 automático, 2 claro, 3 oscuro) y
 `Paleta.resuelta()` saca los colores del sistema (`system_accent1/2`, `system_neutral1/2`); en el editor, temas
-rápidos «Material You», «You claro» y «You oscuro». `Tesela.seguirMaterialYou` repinta los widgets al cambiar el
-fondo o el modo oscuro. **Solo en la Tesela de Catapult**, no en `widgets-app/`: si se vuelve a pasar
-`portar-tesela.py`, **se pierde** (hay que pasarlo a `widgets-app/` antes). Sin probar en el móvil.
+rápidos «Material You», «You claro» y «You oscuro». `widgets/MaterialYou.kt` repinta los widgets al cambiar el
+fondo o el modo oscuro. **Está también en `widgets-app/`** (2026-12-17), así que `portar-tesela.py` ya no lo
+borra: las dos copias son iguales salvo la conversión del script (comprobado). **Probado por el usuario
+(build 114)**: funciona en el widget de Catapult; el que no cambiaba era un widget de la app Tesela aparte.
 
 ## Iconos desde la galería (2026-12-16, build 79)
 

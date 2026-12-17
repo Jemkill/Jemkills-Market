@@ -1,6 +1,8 @@
 package com.tesela.widgets.datos
 
 import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
 import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
 
@@ -13,8 +15,37 @@ data class Paleta(
     val texto: Int,
     val acento: Int,
     val opacidad: Int,
+    /** Material You: los colores salen del fondo de pantalla ([MY_AUTO], [MY_CLARO], [MY_OSCURO]); 0 = no. */
+    val dinamico: Int = 0,
 ) {
-    fun serializar(): String = "$fondo;$texto;$acento;$opacidad"
+    fun serializar(): String = "$fondo;$texto;$acento;$opacidad" + if (dinamico != 0) ";$dinamico" else ""
+
+    /**
+     * Los colores que hay que pintar: con Material You, los del sistema en este momento (Android 12+; en
+     * Android 10 y 11 no hay colores del fondo y se quedan los guardados). La opacidad es siempre la elegida.
+     */
+    fun resuelta(c: Context): Paleta {
+        if (dinamico == 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this
+        val oscuro = when (dinamico) {
+            MY_OSCURO -> true
+            MY_CLARO -> false
+            else -> (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        }
+        fun col(id: Int) = opaco(c.getColor(id))
+        return if (oscuro) {
+            copy(
+                fondo = col(android.R.color.system_neutral2_800),
+                texto = col(android.R.color.system_neutral1_50),
+                acento = col(android.R.color.system_accent1_200),
+            )
+        } else {
+            copy(
+                fondo = col(android.R.color.system_accent2_50),
+                texto = col(android.R.color.system_neutral1_900),
+                acento = col(android.R.color.system_accent1_600),
+            )
+        }
+    }
 
     /** Texto atenuado (fechas secundarias, días de otro mes…), derivado del color de texto. */
     fun textoSecundario(factor: Float = 0.7f): Int = conAlfa(texto, factor)
@@ -26,11 +57,18 @@ data class Paleta(
         const val BLANCO = -0x1 // 0xFFFFFFFF
         const val NEGRO = -0x1000000 // 0xFF000000
 
+        const val MY_AUTO = 1
+        const val MY_CLARO = 2
+        const val MY_OSCURO = 3
+
         fun leer(texto: String?): Paleta? {
             val partes = texto?.split(';') ?: return null
-            if (partes.size != 4) return null
+            if (partes.size != 4 && partes.size != 5) return null
             return runCatching {
-                Paleta(partes[0].toInt(), partes[1].toInt(), partes[2].toInt(), partes[3].toInt().coerceIn(0, 100))
+                Paleta(
+                    partes[0].toInt(), partes[1].toInt(), partes[2].toInt(), partes[3].toInt().coerceIn(0, 100),
+                    partes.getOrNull(4)?.toInt() ?: 0,
+                )
             }.getOrNull()
         }
 
@@ -44,6 +82,10 @@ data class TemaRapido(val nombre: String, val paleta: Paleta)
 
 /** Paletas listas para usar con un toque. */
 val TEMAS_RAPIDOS = listOf(
+    // Material You: los colores de aquí solo se ven en Android 10 y 11; en el resto salen del fondo de pantalla.
+    TemaRapido("Material You", Paleta(c(0xFF2B2930), c(0xFFF4EFF4), c(0xFFD0BCFF), 100, Paleta.MY_AUTO)),
+    TemaRapido("You claro", Paleta(c(0xFFF3EDF7), c(0xFF1C1B1F), c(0xFF6750A4), 100, Paleta.MY_CLARO)),
+    TemaRapido("You oscuro", Paleta(c(0xFF2B2930), c(0xFFF4EFF4), c(0xFFD0BCFF), 100, Paleta.MY_OSCURO)),
     TemaRapido("Noche", Paleta(c(0xFF1C1B1F), c(0xFFFFFFFF), c(0xFF8AB4F8), 75)),
     TemaRapido("Día", Paleta(c(0xFFFFFFFF), c(0xFF1C1B1F), c(0xFF1A73E8), 90)),
     TemaRapido("Cristal", Paleta(c(0xFF000000), c(0xFFFFFFFF), c(0xFFFFFFFF), 0)),

@@ -48,6 +48,10 @@ hora con el tiempo a 4×1 pasa a «Hora y fecha». Al volver a agrandarlo recupe
   todos los estilos (botón «Añadir» si el launcher lo permite).
 - En **Ajustes** está la **paleta predeterminada**, que usan los widgets nuevos.
 - En Android 12+ también se puede reconfigurar con una pulsación larga sobre el widget.
+- **Material You** (2026-12-17, igual que en Catapult): temas rápidos «Material You» (sigue al modo claro u
+  oscuro), «You claro» y «You oscuro», con los colores del sistema sacados del fondo de pantalla
+  (`Paleta.dinamico` y `Paleta.resuelta()`). `widgets/MaterialYou.kt` repinta los widgets al cambiar el fondo o
+  el modo oscuro. Elegir un color a mano lo deja fijo.
 
 ## Tiempo meteorológico
 

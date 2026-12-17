@@ -47,7 +47,7 @@ object Renderizador {
         vistaPrevia: Boolean = false,
     ): RemoteViews {
         val rv = RemoteViews(contexto.packageName, tipo.layout)
-        val p = Pintor(contexto, rv, paleta, widgetId, vistaPrevia)
+        val p = Pintor(contexto, rv, paleta.resuelta(contexto), widgetId, vistaPrevia)
         p.fondo()
         when (tipo) {
             TipoWidget.CAL_MES, TipoWidget.CAL_MES_GRANDE -> p.calendarioMes()

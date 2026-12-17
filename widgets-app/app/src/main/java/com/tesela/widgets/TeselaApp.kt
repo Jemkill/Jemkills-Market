@@ -31,6 +31,7 @@ class TeselaApp : Application() {
             runCatching { RegistroErrores.guardar(this, hilo, error) }
             anterior?.uncaughtException(hilo, error)
         }
+        com.tesela.widgets.widgets.MaterialYou.seguir(this)
     }
 }
 

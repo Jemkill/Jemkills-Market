@@ -58,7 +58,7 @@ class AtajosApp : Application() {
             com.atajosbotones.app.logica.ComandosBuscador.conectar(this)
             com.atajosbotones.app.buscador.Autocongelar.iniciar(this)
             // Widgets de Tesela con Material You: repintarlos al cambiar el fondo o el modo oscuro.
-            com.atajosbotones.app.tesela.Tesela.seguirMaterialYou(this)
+            com.atajosbotones.app.tesela.widgets.MaterialYou.seguir(this)
         }
         // La Barra de navegación propia se quitó (2026-12-11): fuera sus opciones guardadas.
         deleteSharedPreferences("barra")
