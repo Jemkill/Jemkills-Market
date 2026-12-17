@@ -293,8 +293,11 @@ Arreglado en la build siguiente: salía «Sistema Android» (UID 1000) en los de
 se quitan los UID del sistema también ahí, y (build 108) solo salen apps con icono en la lista de apps (en la 107 aún
 salían «UI del sistema» y los servicios de Google Play). Android pone la cuenta a cero al cargar, así que con el móvil enchufado
 el total sale ≈ 0: en vez de «0 mAh en total» se explica. Icono de batería en el resumen. Abrir una app autocongelada desde el cajón (Brújula, build 107): se descongela y se abre al momento, sin el aviso
-de «pausada». Pero su icono se quedaba gris (el de suspendida) en el cajón y el Buscador una vez descongelada:
-desde la build 108 `Apps` escucha `onPackagesSuspended/Unsuspended` y vuelve a dibujar el icono.
+de «pausada». Parecía que el icono se quedaba gris tras descongelarla, pero no: el sistema da al launcher otro
+icono de Brújula (claro, como el de Ajustes) que el del Buscador (oscuro), y el Buscador reutiliza el del cajón
+cuando ya está dibujado. Comprobado en la build 109 (congelar con «Congelarlas todas ahora», cajón, abrir): el
+icono es el mismo antes, durante y después. Aun así `Apps` escucha `onPackagesSuspended/Unsuspended` y lo
+vuelve a dibujar, por si alguna app cambia de icono al suspenderla.
 
 **Probado por ADB en el Redmi (build 103)**: «pdf» encuentra los 269 PDF (también los de los datos de Telegram),
 «espacio» (libre, caché ≈ 7,7 GB, archivos, carpetas y apps que más ocupan), «videos grandes» (filtros bien
