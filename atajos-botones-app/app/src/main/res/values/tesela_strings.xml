@@ -11,6 +11,8 @@
     <string name="tesela_w_cal_linea_descripcion">La fecha de hoy en una sola fila.</string>
     <string name="tesela_w_cal_agenda_nombre">Calendario · Agenda</string>
     <string name="tesela_w_cal_agenda_descripcion">La fecha de hoy y tus próximos eventos.</string>
+    <string name="tesela_w_resumen_nombre">Resumen · Hora, tiempo y eventos</string>
+    <string name="tesela_w_resumen_descripcion">La hora, el día y el tiempo de donde estás, y tus 3 próximos eventos con un dibujo según de qué van.</string>
     <string name="tesela_w_cal_mes_hoy_nombre">Calendario · Mes y hoy</string>
     <string name="tesela_w_cal_mes_hoy_descripcion">El mes a la izquierda y lo que tienes hoy a la derecha.</string>
 

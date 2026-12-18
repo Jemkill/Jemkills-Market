@@ -48,7 +48,9 @@ enum class TipoWidget(
     RELOJ_ANALOGICO(R.string.tesela_w_reloj_analogico_nombre, R.string.tesela_w_reloj_analogico_descripcion, Familia.RELOJ,
         R.layout.tesela_widget_reloj_analogico, 2, 2, WidgetRelojAnalogico::class.java),
     RELOJ_ANALOGICO_TIEMPO(R.string.tesela_w_reloj_analogico_tiempo_nombre, R.string.tesela_w_reloj_analogico_tiempo_descripcion, Familia.RELOJ,
-        R.layout.tesela_widget_reloj_analogico_tiempo, 2, 2, WidgetRelojAnalogicoTiempo::class.java, usaTiempo = true);
+        R.layout.tesela_widget_reloj_analogico_tiempo, 2, 2, WidgetRelojAnalogicoTiempo::class.java, usaTiempo = true),
+    RESUMEN(R.string.tesela_w_resumen_nombre, R.string.tesela_w_resumen_descripcion, Familia.RELOJ,
+        R.layout.tesela_widget_resumen, 4, 2, WidgetResumen::class.java, usaTiempo = true, usaAgenda = true);
 
     fun nombre(contexto: Context): String = contexto.getString(nombreRes)
     fun descripcion(contexto: Context): String = contexto.getString(descripcionRes)
@@ -87,6 +89,11 @@ enum class TipoWidget(
                 else -> RELOJ_TIEMPO
             }
             RELOJ_HORAS -> when {
+                bajo -> if (estrecho) RELOJ_DIGITAL else RELOJ_FECHA
+                ancho < 230f -> RELOJ_TIEMPO
+                else -> this
+            }
+            RESUMEN -> when {
                 bajo -> if (estrecho) RELOJ_DIGITAL else RELOJ_FECHA
                 ancho < 230f -> RELOJ_TIEMPO
                 else -> this

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pictograma de evento del widget «Resumen» (dibujado para Tesela). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6,2h1v6h1V2h1v6h1V2h1v7a2.5,2.5 0 0 1 -2,2.45V22H7.5V11.45A2.5,2.5 0 0 1 5.5,9V2z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M17.5,2C15.6,2 14.5,4.5 14.5,8.5v5h2V22h1.5V2z" />
+</vector>

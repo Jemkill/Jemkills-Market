@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.atajosbotones.app.tesela.ui.ConfigurarWidgetActivity"
+    android:description="@string/tesela_w_resumen_descripcion"
+    android:initialLayout="@layout/tesela_widget_resumen"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="70dp"
+    android:minResizeHeight="40dp"
+    android:previewLayout="@layout/tesela_widget_resumen"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

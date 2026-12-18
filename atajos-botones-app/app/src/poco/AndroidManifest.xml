@@ -56,6 +56,7 @@
         <receiver android:name=".tesela.widgets.WidgetCalHoja" tools:node="remove" />
         <receiver android:name=".tesela.widgets.WidgetCalLinea" tools:node="remove" />
         <receiver android:name=".tesela.widgets.WidgetCalAgenda" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetResumen" tools:node="remove" />
         <receiver android:name=".tesela.widgets.WidgetCalMesHoy" tools:node="remove" />
         <receiver android:name=".tesela.widgets.WidgetRelojDigital" tools:node="remove" />
         <receiver android:name=".tesela.widgets.WidgetRelojFecha" tools:node="remove" />

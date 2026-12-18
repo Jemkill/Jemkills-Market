@@ -11,6 +11,7 @@ import com.atajosbotones.app.tesela.datos.Agenda
 import com.atajosbotones.app.tesela.datos.AlmacenTiempo
 import com.atajosbotones.app.tesela.datos.CodigosTiempo
 import com.atajosbotones.app.tesela.datos.Paleta
+import com.atajosbotones.app.tesela.datos.Pictogramas
 import com.atajosbotones.app.tesela.datos.opaco
 import com.atajosbotones.app.tesela.ui.MainActivity
 import java.time.DayOfWeek
@@ -95,6 +96,14 @@ object Renderizador {
                 p.alTocar(R.id.fecha, ZONA_FECHA) { Aperturas.calendario(it) }
                 p.tiempo(ZONA_TIEMPO)
                 p.previsionPorHoras(ZONA_TIEMPO)
+            }
+            TipoWidget.RESUMEN -> {
+                p.texto(R.id.hora)
+                p.acento(R.id.fecha)
+                p.alTocar(R.id.raiz, ZONA_HORA) { Aperturas.reloj(it) }
+                p.alTocar(R.id.zona_hora, ZONA_HORA) { Aperturas.reloj(it) }
+                p.tiempo(ZONA_TIEMPO)
+                p.proximosConPictograma()
             }
             TipoWidget.RELOJ_ANALOGICO, TipoWidget.RELOJ_ANALOGICO_TIEMPO -> {
                 p.relojAnalogico()
@@ -261,6 +270,47 @@ object Renderizador {
                 rv.setViewVisibility(R.id.hoy_mas, View.VISIBLE)
                 rv.setTextViewText(R.id.hoy_mas, if (resto == 1) "+1 evento más" else "+$resto eventos más")
             }
+        }
+
+        // ---------- Resumen: los 3 próximos eventos, sean del día que sean, con su pictograma ----------
+
+        fun proximosConPictograma() {
+            tenir(R.id.res_separador, paleta.textoSecundario(0.25f))
+            secundario(R.id.res_vacio)
+            rv.removeAllViews(R.id.res_lista)
+
+            fun fila(titulo: String, cuando: String) = RemoteViews(paquete, R.layout.tesela_evento_icono).apply {
+                setInt(R.id.evento_circulo, "setColorFilter", paleta.acento)
+                setImageViewResource(R.id.evento_icono, Pictogramas.de(titulo))
+                setInt(R.id.evento_icono, "setColorFilter", paleta.sobreAcento())
+                setTextViewText(R.id.evento_titulo, titulo)
+                setTextColor(R.id.evento_titulo, paleta.texto)
+                setTextViewText(R.id.evento_cuando, cuando)
+                setTextColor(R.id.evento_cuando, paleta.textoSecundario())
+            }
+
+            if (vistaPrevia) {
+                rv.setViewVisibility(R.id.res_vacio, View.GONE)
+                rv.addView(R.id.res_lista, fila("Cumpleaños de Ana", "Mañana · Todo el día"))
+                rv.addView(R.id.res_lista, fila("Reunión con el cliente", "vie 10:00"))
+                rv.addView(R.id.res_lista, fila("Partido de fútbol", "sáb 18:30"))
+                return
+            }
+            if (!Agenda.tienePermiso(contexto)) {
+                rv.setViewVisibility(R.id.res_vacio, View.VISIBLE)
+                rv.setTextViewText(R.id.res_vacio, "Toca aquí para permitir que Catapult lea tu calendario")
+                alTocar(R.id.zona_eventos, ZONA_FECHA) { Aperturas.app(it, MainActivity.SECCION_AJUSTES) }
+                return
+            }
+            val eventos = Agenda.proximos(contexto, maximo = 3, dias = 366)
+            if (eventos.isEmpty()) {
+                rv.setViewVisibility(R.id.res_vacio, View.VISIBLE)
+                rv.setTextViewText(R.id.res_vacio, "Sin eventos próximos")
+            } else {
+                rv.setViewVisibility(R.id.res_vacio, View.GONE)
+                eventos.forEach { e -> rv.addView(R.id.res_lista, fila(e.titulo, Agenda.cuando(contexto, e))) }
+            }
+            alTocar(R.id.zona_eventos, ZONA_FECHA) { Aperturas.calendario(it) }
         }
 
         // ---------- Reloj analógico ----------

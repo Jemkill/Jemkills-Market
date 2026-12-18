@@ -695,6 +695,18 @@
         </receiver>
 
         <receiver
+            android:name=".tesela.widgets.WidgetResumen"
+            android:exported="true"
+            android:label="@string/tesela_w_resumen_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_resumen" />
+        </receiver>
+
+        <receiver
             android:name=".tesela.widgets.WidgetCalMesHoy"
             android:exported="true"
             android:label="@string/tesela_w_cal_mes_hoy_nombre">
