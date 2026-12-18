@@ -278,9 +278,15 @@ Como la de HyperOS (`lanzadera/MenosUno.kt`): deslizar a la derecha en la primer
 gesto (`menosUno`, `haciaMenosUno`). Se apaga en Ajustes de la pantalla de inicio › «Pantalla −1» (`MENOS_UNO`).
 El móvil no tiene la app de Google ni la App Vault de Xiaomi, y Android no deja meter Discover en otro launcher
 (no hay API pública de los intereses de Google), así que es propia. Contenido (prefs `menos_uno`):
-- **Noticias de Google Noticias** por RSS (`news.google.com/rss`, `hl=es&gl=ES`): «Portada» o búsquedas de los
-  temas que elija el usuario (botón «Temas»), de los últimos 3 días, 15 como mucho. Se piden al abrirla si tienen
-  más de 30 min (o con «Actualizar»); sin imágenes.
+- **Noticias como Google Discover** (`lanzadera/Noticias.kt`), al final (como el feed): tarjetas con foto grande,
+  medio, hace cuánto, titular y su interés. De Google Noticias por RSS (`hl=es&gl=ES`): «Portada» o búsquedas de los
+  intereses, de los últimos 3 días, unas 20. El RSS no trae fotos y sus enlaces van cifrados: para cada noticia se
+  pide el enlace real como hace la web de Google Noticias (página `rss/articles/<id>` → `data-n-a-sg` y `data-n-a-ts`
+  → POST a `_/DotsSplashUi/data/batchexecute` con `garturlreq`; probado el 2026-12-18) y de la página del medio se
+  saca `og:image`, guardada a 640 px como mucho en `cache/noticias/` (60 fotos). Si Google cambia eso, las
+  noticias siguen saliendo, sin foto y abriendo el enlace de Google. Todo se pide al abrir la pantalla −1 (como mucho
+  cada 30 min, o con «Actualizar»). Los intereses se eligen en Catapult › menú lateral › «Noticias»
+  (`ui/PantallaIntereses.kt`, destino `MenosUno.DESTINO_INTERESES`), al que lleva «Intereses» en la pantalla −1.
 - Saludo y fecha, el reproductor (`MusicaBloqueo`), tarjetas de tiempo, batería, próximo evento y alarma
   (`WidgetsBloqueo.leer` con todos los tipos), los atajos y rutinas de Catapult (de `EnlacesBuscador.comandos`).
 - **Nota** (se guarda sola) y **Tareas** (marcar, mantener para borrar, «Borrar hechas»).

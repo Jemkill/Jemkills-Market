@@ -16,7 +16,6 @@ import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.TypedValue
-import android.util.Xml
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.VelocityTracker
@@ -40,9 +39,6 @@ import com.atajosbotones.app.profundidad.MusicaBloqueo
 import com.atajosbotones.app.profundidad.WidgetsBloqueo
 import org.json.JSONArray
 import org.json.JSONObject
-import org.xmlpull.v1.XmlPullParser
-import java.net.HttpURLConnection
-import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -223,7 +219,12 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
         pintarAtajos()
         pintarWidgets()
         musica.empezar()
-        if (System.currentTimeMillis() - sp.getLong("noticias_hora", 0) > 30 * 60_000L) pedirNoticias() else pintarNoticias()
+        if (System.currentTimeMillis() - Noticias.hora(act) > 30 * 60_000L) {
+            pintarNoticias()
+            pedirNoticias()
+        } else {
+            pintarNoticias()
+        }
     }
 
     private fun alCerrarse() {
@@ -257,15 +258,6 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
         cont.addView(fecha)
         cont.addView(musica, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
         cont.addView(tarjetas)
-
-        titulo("Noticias", "Temas") { editarTemas() }
-        estadoNoticias.apply {
-            setTextColor(gris)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            setPadding(dp(4), 0, dp(4), dp(6))
-        }
-        cont.addView(estadoNoticias)
-        cont.addView(noticias)
 
         titulo("Atajos y rutinas", null, null)
         cont.addView(HorizontalScrollView(act).apply {
@@ -333,6 +325,17 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
         cont.addView(boton("+ Añadir widget") {
             act.startActivity(Intent(act, ElegirWidgetActivity::class.java).putExtra(ElegirWidgetActivity.MENOS_UNO, true))
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+
+        // Las noticias al final, como el feed de Discover (es lo más largo).
+        titulo("Noticias para ti", "Intereses") { abrirIntereses() }
+        estadoNoticias.apply {
+            setTextColor(gris)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setPadding(dp(4), 0, dp(4), dp(6))
+        }
+        cont.addView(estadoNoticias)
+        cont.addView(noticias)
+
     }
 
     private fun titulo(texto: String, accion: String?, alTocar: (() -> Unit)?) {
@@ -510,164 +513,165 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
         }
     }
 
-    // ------------------------------------------------------------------ noticias (Google Noticias)
+    // ------------------------------------------------------------------ noticias (como Google Discover)
 
-    private fun temas(): List<String> =
-        (sp.getString("temas", null) ?: "Portada").split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    private val hiloFotos = Executors.newSingleThreadExecutor()
+    private val fotos = mutableMapOf<String, ImageView>()
 
-    private fun editarTemas() {
-        val campo = EditText(act).apply {
-            setText(temas().joinToString(", "))
-            setSelection(text.length)
-        }
-        val marco = FrameLayout(act).apply {
-            setPadding(dp(20), dp(8), dp(20), 0)
-            addView(campo)
-        }
-        android.app.AlertDialog.Builder(act)
-            .setTitle("Temas de las noticias")
-            .setMessage("Separados por comas: por ejemplo «Portada, Pokémon, Santander, tecnología». «Portada» son las noticias principales de España.")
-            .setView(marco)
-            .setPositiveButton("Guardar") { _, _ ->
-                sp.edit { putString("temas", campo.text.toString()); putLong("noticias_hora", 0) }
-                pedirNoticias()
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
+    private fun abrirIntereses() {
+        abrirIntent(
+            Intent(act, com.atajosbotones.app.ui.MainActivity::class.java)
+                .putExtra(com.atajosbotones.app.ui.MainActivity.EXTRA_ABRIR, DESTINO_INTERESES),
+        )
     }
-
-    private data class Noticia(val titulo: String, val fuente: String, val enlace: String, val fecha: Long, val tema: String)
 
     private fun pedirNoticias() {
         if (hilo.isShutdown) return
-        estadoNoticias.text = "Cargando…"
-        estadoNoticias.visibility = VISIBLE
-        val lista = temas()
+        if (Noticias.guardadas(act).isEmpty()) {
+            estadoNoticias.text = "Cargando…"
+            estadoNoticias.visibility = VISIBLE
+        }
+        val c = act.applicationContext
         hilo.execute {
-            val todas = mutableListOf<Noticia>()
-            var fallo = false
-            for (t in lista) {
-                try {
-                    todas += descargar(t).take(if (lista.size == 1) 12 else 5)
+            val l = try {
+                Noticias.descargar(c)
+            } catch (_: Exception) {
+                null
+            }
+            if (l == null) {
+                principal.post {
+                    if (Noticias.guardadas(act).isEmpty()) estadoNoticias.text = "Sin conexión: no se han podido cargar las noticias."
+                }
+                return@execute
+            }
+            Noticias.guardar(c, l)
+            Noticias.marcarHora(c)
+            principal.post { pintarNoticias() }
+            completarFotos(l)
+        }
+    }
+
+    /** En segundo plano: enlace real y foto de las que aún no la tienen, y se van poniendo según llegan. */
+    private fun completarFotos(l: List<Noticias.Noticia>) {
+        if (hiloFotos.isShutdown) return
+        val c = act.applicationContext
+        hiloFotos.execute {
+            val actual = l.toMutableList()
+            for (i in actual.indices) {
+                if (!abierto) break
+                val n = actual[i]
+                val n2 = try {
+                    Noticias.completar(c, n)
                 } catch (_: Exception) {
-                    fallo = true
+                    n
                 }
-            }
-            val unicas = todas.distinctBy { it.titulo }.sortedByDescending { it.fecha }.take(15)
-            if (unicas.isNotEmpty()) {
-                val a = JSONArray()
-                unicas.forEach {
-                    a.put(JSONObject().put("t", it.titulo).put("f", it.fuente).put("e", it.enlace).put("d", it.fecha).put("m", it.tema))
+                if (n2 != n) {
+                    actual[i] = n2
+                    Noticias.guardar(c, actual)
                 }
-                sp.edit { putString("noticias", a.toString()); putLong("noticias_hora", System.currentTimeMillis()) }
-            }
-            principal.post {
-                pintarNoticias()
-                if (unicas.isEmpty() && fallo) estadoNoticias.text = "Sin conexión: no se han podido cargar las noticias."
+                ponerFoto(n2)
             }
         }
     }
 
-    private fun descargar(tema: String): List<Noticia> {
-        val sufijo = "hl=es&gl=ES&ceid=ES:es"
-        val url = if (tema.equals("Portada", ignoreCase = true)) "https://news.google.com/rss?$sufijo"
-        else "https://news.google.com/rss/search?q=" + Uri.encode("$tema when:3d") + "&$sufijo"
-        val con = URL(url).openConnection() as HttpURLConnection
-        con.connectTimeout = 8_000
-        con.readTimeout = 8_000
-        con.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android)")
-        return try {
-            con.inputStream.use { leerRss(it, tema) }
-        } finally {
-            con.disconnect()
-        }
-    }
-
-    private fun leerRss(entrada: java.io.InputStream, tema: String): List<Noticia> {
-        val p = Xml.newPullParser()
-        p.setInput(entrada, "UTF-8")
-        val formato = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.ENGLISH)
-        val r = mutableListOf<Noticia>()
-        var dentro = false
-        var titulo = ""
-        var enlace = ""
-        var fuente = ""
-        var fecha = 0L
-        var ev = p.eventType
-        while (ev != XmlPullParser.END_DOCUMENT) {
-            when (ev) {
-                XmlPullParser.START_TAG -> when (p.name) {
-                    "item" -> {
-                        dentro = true
-                        titulo = ""; enlace = ""; fuente = ""; fecha = 0L
-                    }
-                    "title" -> if (dentro) titulo = p.nextText()
-                    "link" -> if (dentro) enlace = p.nextText()
-                    "source" -> if (dentro) fuente = p.nextText()
-                    "pubDate" -> if (dentro) fecha = try {
-                        formato.parse(p.nextText())?.time ?: 0L
-                    } catch (_: Exception) {
-                        0L
-                    }
-                }
-                XmlPullParser.END_TAG -> if (p.name == "item" && dentro) {
-                    dentro = false
-                    // Google pone « - Medio» al final del título.
-                    val limpio = if (fuente.isNotEmpty() && titulo.endsWith(" - $fuente")) titulo.removeSuffix(" - $fuente") else titulo
-                    if (limpio.isNotBlank() && enlace.isNotBlank()) r += Noticia(limpio, fuente, enlace, fecha, tema)
-                }
+    /** Desde el hilo de las fotos: lee la miniatura y la pone en su tarjeta (o quita el hueco si no tiene). */
+    private fun ponerFoto(n: Noticias.Noticia) {
+        val bmp = if (n.imagen.isNotEmpty()) try {
+            android.graphics.BitmapFactory.decodeFile(n.imagen)
+        } catch (_: Exception) {
+            null
+        } else null
+        principal.post {
+            val iv = fotos[n.enlace] ?: return@post
+            if (bmp != null) {
+                iv.setImageBitmap(bmp)
+                iv.alpha = 0f
+                iv.animate().alpha(1f).setDuration(180).start()
+            } else if (n.url.isNotEmpty() || n.imagen.isEmpty()) {
+                iv.visibility = GONE
             }
-            ev = p.next()
         }
-        return r
     }
 
     private fun pintarNoticias() {
         noticias.removeAllViews()
-        val a = try {
-            JSONArray(sp.getString("noticias", "[]"))
-        } catch (_: Exception) {
-            JSONArray()
-        }
-        if (a.length() == 0) {
+        fotos.clear()
+        val l = Noticias.guardadas(act)
+        if (l.isEmpty()) {
             estadoNoticias.text = "Sin noticias todavía."
             estadoNoticias.visibility = VISIBLE
             return
         }
         estadoNoticias.visibility = GONE
-        val caja = caja()
-        for (i in 0 until a.length()) {
-            val o = a.getJSONObject(i)
-            if (i > 0) caja.addView(View(act).apply { setBackgroundColor(0x1AFFFFFF) }, LinearLayout.LayoutParams(-1, 1))
-            caja.addView(LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, dp(10), 0, dp(10))
-                addView(TextView(act).apply {
-                    text = o.optString("t")
-                    setTextColor(blanco)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                    maxLines = 3
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                })
-                addView(TextView(act).apply {
-                    val partes = listOf(o.optString("f"), hace(o.optLong("d")), o.optString("m").takeIf { temas().size > 1 })
-                    text = partes.filter { !it.isNullOrBlank() }.joinToString(" · ")
-                    setTextColor(gris)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                    setPadding(0, dp(4), 0, 0)
-                })
-                setOnClickListener { abrirIntent(Intent(Intent.ACTION_VIEW, Uri.parse(o.optString("e")))) }
-            })
-        }
-        caja.addView(TextView(act).apply {
+        val variosTemas = Noticias.temas(act).size > 1
+        l.forEach { n -> noticias.addView(tarjetaNoticia(n, variosTemas), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }) }
+        noticias.addView(TextView(act).apply {
             text = "Actualizar"
             setTextColor(acento())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            gravity = Gravity.END
+            gravity = Gravity.CENTER
             setPadding(0, dp(4), 0, dp(6))
-            setOnClickListener { pedirNoticias() }
+            setOnClickListener { Noticias.ponerTemas(act, Noticias.temas(act)); pedirNoticias() }
         })
-        noticias.addView(caja)
+        // Las que ya tienen foto, enseguida; las demás, según se buscan.
+        completarFotos(l)
+    }
+
+    private fun tarjetaNoticia(n: Noticias.Noticia, conTema: Boolean): View {
+        val card = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(0xFF1E1F24.toInt())
+                cornerRadius = dp(22).toFloat()
+            }
+            clipToOutline = true
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+        }
+        val foto = ImageView(act).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            setBackgroundColor(0x14FFFFFF)
+        }
+        fotos[n.enlace] = foto
+        card.addView(foto, LinearLayout.LayoutParams(-1, dp(176)))
+        val textos = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(14))
+        }
+        textos.addView(TextView(act).apply {
+            text = listOf(n.fuente, hace(n.fecha)).filter { it.isNotBlank() }.joinToString(" · ")
+            setTextColor(gris)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        textos.addView(TextView(act).apply {
+            text = n.titulo
+            setTextColor(blanco)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setLineSpacing(0f, 1.1f)
+            maxLines = 4
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(6), 0, 0)
+        })
+        if (conTema && !n.tema.equals(Noticias.PORTADA, ignoreCase = true)) {
+            textos.addView(TextView(act).apply {
+                text = n.tema
+                setTextColor(acento())
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                background = GradientDrawable().apply {
+                    setColor(0x1AFFFFFF)
+                    cornerRadius = dp(10).toFloat()
+                }
+                setPadding(dp(10), dp(3), dp(10), dp(3))
+            }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10) })
+        }
+        card.addView(textos)
+        card.setOnClickListener {
+            val actual = Noticias.guardadas(act).firstOrNull { it.enlace == n.enlace } ?: n
+            abrirIntent(Intent(Intent.ACTION_VIEW, Uri.parse(actual.url.ifEmpty { actual.enlace })))
+        }
+        return card
     }
 
     private fun hace(ms: Long): String {
@@ -791,6 +795,9 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
     }
 
     companion object {
+        /** Apartado de Catapult donde se eligen los intereses de las noticias. */
+        const val DESTINO_INTERESES = "intereses_noticias"
+
         /** Lo llama el selector de widgets al elegir uno para la pantalla −1. */
         fun anadirWidget(c: Context, id: Int) {
             val sp = c.getSharedPreferences("menos_uno", Context.MODE_PRIVATE)

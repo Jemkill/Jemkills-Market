@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Menu
@@ -122,6 +123,7 @@ enum class Seccion(
     BLOQUEO("Pantalla de bloqueo", Icons.Filled.AccountBox, externa = true, extra = true),
     REPOSO("Reposo", Icons.Filled.DateRange, extra = true),
     POR_APP("Ajustes por app", Icons.Filled.Build, extra = true),
+    NOTICIAS("Noticias", Icons.Filled.Email),
     ESCUDO("Escudo", Icons.Filled.Lock, externa = true),
     BUSCADOR("Buscador", Icons.Filled.Search, externa = true, extra = true),
     PERMISOS("Permisos", Icons.Filled.CheckCircle),
@@ -170,6 +172,12 @@ fun AppRaiz(destino: MutableState<String?>) {
                 editando = SIN_EDITOR
                 editandoRutina = SIN_EDITOR
                 seccion = Seccion.AJUSTES
+                destino.value = null
+            }
+            com.atajosbotones.app.lanzadera.MenosUno.DESTINO_INTERESES -> {
+                editando = SIN_EDITOR
+                editandoRutina = SIN_EDITOR
+                seccion = Seccion.NOTICIAS
                 destino.value = null
             }
             Reposo.DESTINO -> {
@@ -285,6 +293,7 @@ fun AppRaiz(destino: MutableState<String?>) {
                     Seccion.DIABLO -> PantallaDiablo()
                     Seccion.REPOSO -> PantallaReposo()
                     Seccion.POR_APP -> com.atajosbotones.app.porapp.PantallaPorApp()
+                    Seccion.NOTICIAS -> PantallaIntereses()
                     Seccion.PERMISOS -> PantallaPermisos()
                     Seccion.AJUSTES -> PantallaAjustes()
                     // Se abren en su propia pantalla; aquí no se quedan nunca seleccionadas.
