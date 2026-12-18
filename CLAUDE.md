@@ -148,6 +148,9 @@ paquetes no está comprobada en ese modelo. **Hecho (2026-12-11)**: bloatware qu
 el otro PC, sin subir (el usuario no quiso). En el POCO **no** va la Catapult completa, sino la build
 personalizada **Catapult POCO** (ver abajo).
 
+**Móvil nuevo REDMI Note 17** (2026-12-18, HyperOS 3.0, Android 16): bloatware quitado por ADB desde este PC
+con la lista del POCO y algo más (54 apps quitadas, 3 desactivadas). Detalles y registro en `redmi-note-17/`.
+
 **Todo lo que hay que hacer por ADB en el móvil está reunido en `TRASPASO-ADB.md`** (permiso de Catapult,
 LED, bloatware con instrucciones para preguntar al usuario app por app, y tema). Si el usuario viene a hacer
 cosas por ADB, empieza por ahí.
