@@ -132,6 +132,11 @@ detalle; esto es el resumen.
    baje los paneles (probado con el widget de P\*\*\* TUS). Build 114: el contenido de las notificaciones del bloqueo
    solo se ve al reconocer la cara (probado que se oculta bloqueado). Detalles en PANTALLA-DE-INICIO.md y README.
 
+9. **Ideas de bajos recursos elegidas por el usuario (build 131, 2026-12-18)**: reproductor y widgets en el
+   bloqueo, disparadores de auriculares / notificación / app con poca batería, «Ajustes por app» (`porapp/`),
+   portapapeles en el Buscador, deslizar hacia arriba en el dock y mantener un mosaico abre sus ajustes. Sin
+   probar. Detalles en README («Ideas del usuario de bajos recursos») y PANTALLA-DE-INICIO.md.
+
 **Móvil nuevo POCO C95 Pro** (2026-12-09): el usuario copia el Redmi por cable en el asistente y luego
 quiere que **Claude, desde el otro PC, quite el bloatware él solo por ADB**. Todo en `poco-c95/`: seguir las
 «Instrucciones para Claude» de su README (`limpiar.ps1 -SinPreguntas`, decisiones por el chat). La lista de

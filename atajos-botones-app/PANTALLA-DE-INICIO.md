@@ -249,6 +249,28 @@ puede cambiar su icono del sistema. **Probado por el usuario (build 130): funcio
   una notificación que se puede quitar ni sobre las barras de brillo y volumen (`tag = SIN_LATERAL`). **Probado por
   el usuario (build 125): funciona.**
 
+## Bloqueo, dock y mosaicos (build 131, 2026-12-18)
+
+**Sin probar en el móvil.**
+
+- **Reproductor en el bloqueo** (`profundidad/MusicaBloqueo.kt`): carátula, título, artista, progreso y
+  anterior / reproducir / siguiente encima de la pila de notificaciones, como en iOS. Lee la sesión con
+  `LectorReposo.musica` (ahora pública) una vez por segundo solo mientras el bloqueo está delante; la notificación
+  de la música ya no sale en la pila.
+- **Widgets debajo del reloj** (`profundidad/WidgetsBloqueo.kt`): pastillas de tiempo, batería, próximo evento
+  (24 h, sin los de todo el día) y alarma (si suena en menos de 24 h). Se eligen en el editor › Más › «Widgets
+  debajo del reloj» (prefs `profundidad`, clave `widgets`, de serie tiempo, batería y evento). Se leen al encender la
+  pantalla y cada minuto.
+- **Deslizar hacia arriba en el dock**: sobre un icono de app del dock, sus atajos (el mismo menú que al
+  mantenerlo, más «Al deslizar hacia arriba…» para elegir otra acción: las de los gestos o abrir una app; clave
+  `dock_arriba:<clave del icono>`). Sin atajos, abre el cajón. Fuera de los iconos sigue abriendo el cajón. Se
+  apaga en Ajustes de la pantalla de inicio › «Deslizar hacia arriba en el dock» (`DOCK_DESLIZAR`).
+- **Mantener un mosaico del centro de control** abre su página de Ajustes (`Mosaicos.mantener`): Wi-Fi,
+  Bluetooth, red móvil, no molestar, sonido, rotación, tema oscuro, modo lectura, avión, ubicación, ahorro,
+  notificaciones, NFC, sincronizar, punto de acceso, enviar pantalla, Wallet, seguridad; los de otras apps, su
+  `QS_TILE_PREFERENCES` o la información de la app; los de Catapult, su apartado. Los que no tienen página
+  (linterna, captura…) avisan y no hacen nada. Antes, el Bluetooth y otros sin página cambiaban el ajuste al mantenerlos.
+
 ## Widgets con lista (build 112, 2026-12-17)
 
 Si el dedo empieza encima de algo que se desplaza dentro de un widget (lista, `ScrollView`, `StackView`…;

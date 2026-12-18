@@ -655,6 +655,27 @@ tenía antes, uno a uno, y lo demás a como estaba; las apps cerradas arrancan c
   sesión); las tarjetas se leen por bloques de `dumpsys activity recents` y nunca se quita la visible, ni una
   del juego aunque tenga otra afinidad, ni una de app protegida. Tarjeta «Último encendido» con lo que se tocó.
 
+## Ideas del usuario de bajos recursos (build 131, 2026-12-18)
+
+Elegidas por el usuario de una lista de ideas que no añaden nada vigilando en segundo plano. **Sin probar en el móvil.**
+
+- **Rutinas, disparadores nuevos** (`datos/Rutina.kt`, `logica/MotorRutinas.kt`): «Auriculares» (con cable, USB o
+  Bluetooth; `AudioDeviceCallback` registrado en `ServicioAtajos`, sin vigilar nada), «Notificación de una app»
+  (con texto opcional que debe aparecer; se la pasa `FiltroNotificacionesService` a
+  `ServicioAtajos.alNotificacion`, una vez por notificación y texto) y «Abrir o salir de una app» **solo con poca
+  batería** (`App.bateriaMax`, guardado como `bateria` en el JSON; las rutinas viejas leen 0 = siempre).
+- **Ajustes por app** (`porapp/`, menú lateral › «Ajustes por app», solo en la `completa`): rotación, brillo y modo
+  oscuro al abrir una app; al salir a otra sin ajustes o a la pantalla de inicio de Catapult vuelven a como estaban
+  (lo de antes se guarda en SharedPreferences `por_app`, clave `original`, por si se reinicia el servicio). Lo
+  llama `ServicioAtajos.alCambiarVentana`. Rotación y brillo con «Modificar ajustes del sistema»; modo oscuro con
+  Shizuku (`cmd uimode night`).
+- **Portapapeles en el Buscador** (`buscador/Portapapeles.kt`): al abrirlo con el cuadro vacío, lo copiado en los
+  últimos 10 min (nunca lo marcado como sensible) con sus acciones: enlace (abrir, compartir), teléfono (llamar,
+  WhatsApp, mensaje, contacto), correo, número de seguimiento (Correos, UPS, DHL, FedEx o genérico, con
+  parcelsapp), dirección (mapa, cómo llegar) o texto (Google, traducir, compartir). Se lee en
+  `onWindowFocusChanged` porque Android no deja leerlo sin el foco.
+- Lo del bloqueo, el dock y los mosaicos está en PANTALLA-DE-INICIO.md.
+
 ## Apariencia
 
 En **Ajustes › Apariencia**: modo claro, oscuro o del sistema; colores del fondo de pantalla (Material You)
