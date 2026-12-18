@@ -512,7 +512,8 @@ private fun DialogoDisparador(actual: DisparadorRutina?, alAceptar: (DisparadorR
         },
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TipoDisparadorRutina.entries.forEach { t ->
+            // La build del POCO no tiene el lector de notificaciones (es de Shh).
+            TipoDisparadorRutina.entries.filter { it != TipoDisparadorRutina.NOTIFICACION || com.atajosbotones.app.logica.Funciones.extras }.forEach { t ->
                 FilterChip(selected = tipo == t, onClick = { tipo = t }, label = { Text(t.texto) })
             }
         }
