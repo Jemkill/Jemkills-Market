@@ -314,7 +314,8 @@ El trabajo `CalendarioWorker` (WorkManager con `addContentUriTrigger` del calend
 pero llevaba 16 h sin saltar, así que el usuario veía los widgets sin el evento nuevo. Ahora `tesela/widgets/SeguirCalendario.kt`
 registra un `ContentObserver` de `CalendarContract.CONTENT_URI` al arrancar Catapult (`AtajosApp`, solo en la
 completa) y redibuja los widgets con eventos 2 s después del último cambio. En la Tesela suelta, lo mismo en
-`TeselaApp`, y el trabajo se queda por si Android cierra el proceso. **Sin probar en el móvil.**
+`TeselaApp`, y el trabajo se queda por si Android cierra el proceso. **Probado por ADB en el Redmi (build 142)**: evento de
+prueba en el calendario local → «Mes y hoy» lo enseña a los 5 s sin tocar nada, y al borrarlo desaparece.
 
 ## Widgets con lista (build 112, 2026-12-17)
 
