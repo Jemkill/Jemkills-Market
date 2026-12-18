@@ -276,6 +276,7 @@ class EditorProfundidadActivity : Activity() {
         when {
             lado >= 0 -> elegirBoton(lado)
             vista.zonaReloj.contains(x, y) -> abrir("reloj")
+            vista.zonaWidgets.contains(x, y) -> abrir("widgets")
             panel != null -> cerrarPanel()
         }
     }
@@ -321,6 +322,7 @@ class EditorProfundidadActivity : Activity() {
             text = when (cual) {
                 "reloj" -> "Fuente y color"
                 "foto" -> "Foto"
+                "widgets" -> "Widgets"
                 else -> "Pantalla de bloqueo"
             }
             setTextColor(blanco)
@@ -338,6 +340,7 @@ class EditorProfundidadActivity : Activity() {
         when (cual) {
             "reloj" -> panelReloj(cont)
             "foto" -> panelFoto(cont)
+            "widgets" -> panelWidgets(cont)
             else -> panelMas(cont)
         }
         val sc = ScrollView(this).apply {
@@ -548,6 +551,25 @@ class EditorProfundidadActivity : Activity() {
         nota(c, "Arrastra la foto con un dedo para encuadrarla.")
     }
 
+    /** Los widgets de debajo del reloj (se abre tocando su hueco, como en iOS). */
+    private fun panelWidgets(c: LinearLayout) {
+        val wid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val elegidos = WidgetsBloqueo.elegidos(this)
+        WidgetsBloqueo.TODOS.forEach { (clave, nombre) ->
+            wid.addView(pildora(nombre, clave in elegidos) {
+                val nuevos = if (clave in elegidos) elegidos - clave else elegidos + clave
+                WidgetsBloqueo.poner(this, WidgetsBloqueo.TODOS.map { it.first }.filter { it in nuevos })
+                verWidgets()
+                abrir("widgets")
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
+        }
+        c.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(wid)
+        })
+        nota(c, "Como en iOS: pastillas pequeñas debajo de la hora. Se miran al encender la pantalla y cada minuto. El próximo evento necesita el permiso del calendario; el tiempo, la ciudad de Widgets › Tiempo. Si suena música, sale su reproductor encima de las notificaciones.")
+    }
+
     private fun panelMas(c: LinearLayout) {
         val hayFoto = Profundidad.capas(this).first != null
         if (hayFoto) {
@@ -563,22 +585,7 @@ class EditorProfundidadActivity : Activity() {
         } else {
             nota(c, "Primero elige una foto.")
         }
-        etiqueta(c, "Widgets debajo del reloj")
-        val wid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val elegidos = WidgetsBloqueo.elegidos(this)
-        WidgetsBloqueo.TODOS.forEach { (clave, nombre) ->
-            wid.addView(pildora(nombre, clave in elegidos) {
-                val nuevos = if (clave in elegidos) elegidos - clave else elegidos + clave
-                WidgetsBloqueo.poner(this, WidgetsBloqueo.TODOS.map { it.first }.filter { it in nuevos })
-                verWidgets()
-                abrir("mas")
-            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
-        }
-        c.addView(android.widget.HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(wid)
-        })
-        nota(c, "Como en iOS: pastillas pequeñas debajo de la hora. Se miran al encender la pantalla y cada minuto. El próximo evento necesita el permiso del calendario; el tiempo, la ciudad de Widgets › Tiempo. Si suena música, sale su reproductor encima de las notificaciones.")
+        boton(c, "Widgets debajo del reloj") { abrir("widgets") }
         etiqueta(c, "Notificaciones")
         val modos = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val actual = NotifBloqueo.modo(this)

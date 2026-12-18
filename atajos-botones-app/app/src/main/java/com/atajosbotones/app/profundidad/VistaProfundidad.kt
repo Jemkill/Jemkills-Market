@@ -129,6 +129,9 @@ class VistaProfundidad(c: Context) : View(c) {
     /** Dónde quedó el reloj (con la fecha) en el último dibujo, para tocarlo en el editor. */
     val zonaReloj = RectF()
 
+    /** Hueco de los widgets bajo el reloj (en el editor se toca para elegirlos, como en iOS). */
+    val zonaWidgets = RectF()
+
     /** Marco alrededor del reloj (el editor lo enseña mientras se cambia). */
     var marcarReloj = false
         set(v) {
@@ -262,9 +265,15 @@ class VistaProfundidad(c: Context) : View(c) {
         val arriba = if (estilo.fecha) yFecha(base, alto) - width * 0.048f * 1.2f else base - alto
         WidgetsBloqueo.dibujar(context, canvas, piezas, width / 2f, base + width * 0.05f, width.toFloat(), estilo.color, fecha.typeface)
         zonaReloj.set(width / 2f - mitad, arriba - width * 0.02f, width / 2f + mitad, base + width * 0.03f)
+        zonaWidgets.set(width * 0.08f, base + width * 0.035f, width * 0.92f, base + width * 0.165f)
         if (marcarReloj) {
             marco.strokeWidth = width * 0.006f
             canvas.drawRoundRect(zonaReloj, width * 0.04f, width * 0.04f, marco)
+            canvas.drawRoundRect(zonaWidgets, width * 0.04f, width * 0.04f, marco)
+            if (piezas.isEmpty()) {
+                fecha.color = estilo.color
+                canvas.drawText("+ Añadir widgets", width / 2f, zonaWidgets.centerY() + fecha.textSize * 0.35f, fecha)
+            }
         }
         dibujarBotones(canvas)
     }

@@ -258,8 +258,8 @@ puede cambiar su icono del sistema. **Probado por el usuario (build 130): funcio
   `LectorReposo.musica` (ahora pública) una vez por segundo solo mientras el bloqueo está delante; la notificación
   de la música ya no sale en la pila.
 - **Widgets debajo del reloj** (`profundidad/WidgetsBloqueo.kt`): pastillas de tiempo, batería, próximo evento
-  (24 h, sin los de todo el día) y alarma (si suena en menos de 24 h). Se eligen en el editor › Más › «Widgets
-  debajo del reloj» (prefs `profundidad`, clave `widgets`, de serie tiempo, batería y evento). Se leen al encender la
+  (24 h, sin los de todo el día) y alarma (si suena en menos de 24 h). Se eligen en el editor tocando el
+  recuadro de debajo del reloj, como en iOS (también desde «⋯» › «Widgets debajo del reloj») (prefs `profundidad`, clave `widgets`, de serie tiempo, batería y evento). Se leen al encender la
   pantalla y cada minuto.
 - **Deslizar hacia arriba en el dock**: sobre un icono de app del dock, sus atajos (el mismo menú que al
   mantenerlo, más «Al deslizar hacia arriba…» para elegir otra acción: las de los gestos o abrir una app; clave
