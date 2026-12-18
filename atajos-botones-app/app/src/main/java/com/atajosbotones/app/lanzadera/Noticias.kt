@@ -112,8 +112,15 @@ object Noticias {
         return con
     }
 
+    /** Google ha dicho «demasiadas peticiones» (429): no seguir con las fotos hasta la próxima vez. */
+    class LimiteGoogle : Exception()
+
     private fun texto(url: String, post: String? = null, maximo: Int = 400_000): String {
         val con = abrir(url, post)
+        if (con.responseCode == 429 && url.contains("news.google.com")) {
+            con.disconnect()
+            throw LimiteGoogle()
+        }
         return try {
             con.inputStream.use { ent ->
                 val buf = java.io.ByteArrayOutputStream()
@@ -176,7 +183,15 @@ object Noticias {
     /** Bloquea: busca el enlace de verdad y la foto de la noticia (si no los tiene ya). */
     fun completar(c: Context, n: Noticia): Noticia {
         if (n.imagen.isNotEmpty() && File(n.imagen).exists()) return n
-        val url = n.url.ifEmpty { try { real(n.enlace) } catch (_: Exception) { null } ?: return n }
+        val url = n.url.ifEmpty {
+            try {
+                real(n.enlace)
+            } catch (e: LimiteGoogle) {
+                throw e
+            } catch (_: Exception) {
+                null
+            } ?: return n
+        }
         val img = try {
             foto(c, url)
         } catch (_: Exception) {
@@ -188,7 +203,8 @@ object Noticias {
     /** Lo que hace la web de Google Noticias al pulsar una noticia (el «batchexecute» con «garturlreq»). */
     private fun real(enlace: String): String? {
         val id = Regex("""/articles/([^?]+)""").find(enlace)?.groupValues?.get(1) ?: return null
-        val pagina = texto("https://news.google.com/rss/articles/$id", maximo = 200_000)
+        // La firma va al final de una página de ~600 KB (se baja comprimida, ~10 veces menos): hay que leerla entera.
+        val pagina = texto("https://news.google.com/rss/articles/$id", maximo = 1_500_000)
         val firma = Regex("""data-n-a-sg="([^"]+)"""").find(pagina)?.groupValues?.get(1) ?: return null
         val hora = Regex("""data-n-a-ts="([^"]+)"""").find(pagina)?.groupValues?.get(1) ?: return null
         val interior = "[\"garturlreq\",[[\"X\",\"X\",[\"X\",\"X\"],null,null,1,1,\"US:en\",null,1,null,null,null,null,null,0,1]," +

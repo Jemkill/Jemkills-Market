@@ -28,15 +28,11 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.edit
-import com.atajosbotones.app.buscador.EnlacesBuscador
-import com.atajosbotones.app.profundidad.MusicaBloqueo
-import com.atajosbotones.app.profundidad.WidgetsBloqueo
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -46,8 +42,8 @@ import kotlin.math.abs
 
 /**
  * La pantalla −1, como la de HyperOS: se desliza desde la izquierda al pasar a la derecha en la primera página.
- * Tiene noticias de Google Noticias de los temas que elijas, tarjetas (tiempo, batería, evento, alarma, música),
- * los atajos y rutinas de Catapult, una nota, una lista de tareas y los widgets que quieras.
+ * Tiene los widgets que quieras, una nota, una lista de tareas y noticias de Google Noticias de los temas que elijas
+ * (con foto, como Google Discover). Nada más: así lo quiere el usuario.
  *
  * Gasta solo mientras se ve: las noticias se piden al abrirla (como mucho cada 30 min) y lo demás se lee al abrirla.
  */
@@ -75,11 +71,8 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
     private val cont = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
     private val saludo = TextView(act)
     private val fecha = TextView(act)
-    private val musica = MusicaBloqueo(act)
-    private val tarjetas = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
     private val noticias = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
     private val estadoNoticias = TextView(act)
-    private val atajos = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL }
     private val tareas = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
     private val widgets = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
     private var editandoWidgets = false
@@ -215,10 +208,7 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
 
     private fun alAbrirse() {
         pintarCabecera()
-        leerTarjetas()
-        pintarAtajos()
         pintarWidgets()
-        musica.empezar()
         if (System.currentTimeMillis() - Noticias.hora(act) > 30 * 60_000L) {
             pintarNoticias()
             pedirNoticias()
@@ -228,7 +218,6 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
     }
 
     private fun alCerrarse() {
-        musica.parar()
         esconderTeclado()
         if (editandoWidgets) {
             editandoWidgets = false
@@ -256,15 +245,17 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
         }
         cont.addView(saludo)
         cont.addView(fecha)
-        cont.addView(musica, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
-        cont.addView(tarjetas)
 
-        titulo("Atajos y rutinas", null, null)
-        cont.addView(HorizontalScrollView(act).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(atajos)
-        })
+        titulo("Widgets", "Editar") {
+            editandoWidgets = !editandoWidgets
+            pintarWidgets()
+        }
+        cont.addView(widgets)
+        cont.addView(boton("+ Añadir widget") {
+            act.startActivity(Intent(act, ElegirWidgetActivity::class.java).putExtra(ElegirWidgetActivity.MENOS_UNO, true))
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
 
+        // Las noticias al final, como el feed de Discover (es lo más largo).
         titulo("Nota", null, null)
         cont.addView(caja().apply {
             val nota = EditText(act).apply {
@@ -317,16 +308,6 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
         })
         pintarTareas()
 
-        titulo("Widgets", "Editar") {
-            editandoWidgets = !editandoWidgets
-            pintarWidgets()
-        }
-        cont.addView(widgets)
-        cont.addView(boton("+ Añadir widget") {
-            act.startActivity(Intent(act, ElegirWidgetActivity::class.java).putExtra(ElegirWidgetActivity.MENOS_UNO, true))
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-
-        // Las noticias al final, como el feed de Discover (es lo más largo).
         titulo("Noticias para ti", "Intereses") { abrirIntereses() }
         estadoNoticias.apply {
             setTextColor(gris)
@@ -394,7 +375,7 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
         findFocus()?.clearFocus()
     }
 
-    // ------------------------------------------------------------------ cabecera y tarjetas
+    // ------------------------------------------------------------------ cabecera
 
     private fun pintarCabecera() {
         val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
@@ -407,109 +388,10 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
             .replaceFirstChar { it.titlecase(Locale("es", "ES")) }
     }
 
-    private fun leerTarjetas() {
-        if (hilo.isShutdown) return
-        hilo.execute {
-            val p = try {
-                WidgetsBloqueo.leer(act.applicationContext, WidgetsBloqueo.TODOS.map { it.first })
-            } catch (_: Exception) {
-                emptyList()
-            }
-            principal.post { pintarTarjetas(p) }
-        }
-    }
-
-    private fun pintarTarjetas(piezas: List<WidgetsBloqueo.Pieza>) {
-        tarjetas.removeAllViews()
-        piezas.chunked(2).forEach { par ->
-            val fila = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL }
-            par.forEachIndexed { i, p ->
-                fila.addView(tarjeta(p), LinearLayout.LayoutParams(0, dp(84), 1f).apply {
-                    if (i == 0) marginEnd = dp(5) else marginStart = dp(5)
-                    bottomMargin = dp(10)
-                })
-            }
-            if (par.size == 1) fila.addView(View(act), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(5) })
-            tarjetas.addView(fila)
-        }
-    }
-
-    private fun tarjeta(p: WidgetsBloqueo.Pieza): View {
-        val nombre = WidgetsBloqueo.TODOS.firstOrNull { it.first == p.tipo }?.second ?: ""
-        val v = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL
-            background = fondo()
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-        }
-        val arriba = LinearLayout(act).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val icono = when {
-            p.icono != 0 -> p.icono
-            p.tipo == WidgetsBloqueo.BATERIA -> com.atajosbotones.app.R.drawable.ic_bateria
-            else -> 0
-        }
-        if (icono != 0) arriba.addView(ImageView(act).apply {
-            setImageResource(icono)
-            if (p.tipo != WidgetsBloqueo.TIEMPO) setColorFilter(acento())
-        }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) })
-        arriba.addView(TextView(act).apply {
-            text = nombre
-            setTextColor(gris)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-        })
-        v.addView(arriba)
-        v.addView(TextView(act).apply {
-            text = p.texto
-            setTextColor(blanco)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(0, dp(6), 0, 0)
-        })
-        v.setOnClickListener {
-            when (p.tipo) {
-                WidgetsBloqueo.EVENTO -> abrirIntent(Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/" + System.currentTimeMillis())))
-                WidgetsBloqueo.ALARMA -> abrirIntent(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS))
-                WidgetsBloqueo.BATERIA -> abrirIntent(Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
-            }
-        }
-        return v
-    }
-
     private fun abrirIntent(i: Intent) {
         try {
             act.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
-        }
-    }
-
-    // ------------------------------------------------------------------ atajos y rutinas
-
-    private fun pintarAtajos() {
-        val fuente = EnlacesBuscador.comandos ?: return
-        if (hilo.isShutdown) return
-        hilo.execute {
-            val lista = try {
-                fuente(act.applicationContext).filter { it.subtitulo == "Atajo" || it.subtitulo == "Rutina" }
-            } catch (_: Exception) {
-                emptyList()
-            }
-            principal.post {
-                atajos.removeAllViews()
-                if (lista.isEmpty()) {
-                    atajos.addView(TextView(act).apply {
-                        text = "Aún no tienes atajos ni rutinas en Catapult."
-                        setTextColor(gris)
-                        setPadding(dp(4), 0, 0, 0)
-                    })
-                }
-                lista.forEach { c ->
-                    atajos.addView(boton(c.titulo) { c.ejecutar() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-                }
-            }
         }
     }
 
@@ -560,11 +442,17 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
             for (i in actual.indices) {
                 if (!abierto) break
                 val n = actual[i]
+                val teniaFoto = n.imagen.isNotEmpty() && java.io.File(n.imagen).exists()
                 val n2 = try {
                     Noticias.completar(c, n)
+                } catch (_: Noticias.LimiteGoogle) {
+                    break
                 } catch (_: Exception) {
                     n
                 }
+                // Google corta (429) si se le piden muchas seguidas: una pausa entre las que van a internet.
+                // Las que fallen se reintentan la próxima vez que se abra la pantalla.
+                if (!teniaFoto) try { Thread.sleep(900) } catch (_: InterruptedException) { break }
                 if (n2 != n) {
                     actual[i] = n2
                     Noticias.guardar(c, actual)
