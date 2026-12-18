@@ -249,7 +249,7 @@ puede cambiar su icono del sistema. **Probado por el usuario (build 130): funcio
   una notificación que se puede quitar ni sobre las barras de brillo y volumen (`tag = SIN_LATERAL`). **Probado por
   el usuario (build 125): funciona.**
 
-## Bloqueo, dock y mosaicos (build 131, 2026-12-18)
+## Bloqueo, dock y mosaicos (build 133, 2026-12-18)
 
 **Sin probar en el móvil.**
 

@@ -655,7 +655,7 @@ tenía antes, uno a uno, y lo demás a como estaba; las apps cerradas arrancan c
   sesión); las tarjetas se leen por bloques de `dumpsys activity recents` y nunca se quita la visible, ni una
   del juego aunque tenga otra afinidad, ni una de app protegida. Tarjeta «Último encendido» con lo que se tocó.
 
-## Ideas del usuario de bajos recursos (build 131, 2026-12-18)
+## Ideas del usuario de bajos recursos (build 133, 2026-12-18)
 
 Elegidas por el usuario de una lista de ideas que no añaden nada vigilando en segundo plano. **Sin probar en el móvil.**
 
