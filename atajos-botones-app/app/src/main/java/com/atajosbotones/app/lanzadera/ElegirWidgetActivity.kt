@@ -21,6 +21,9 @@ class ElegirWidgetActivity : Pantalla() {
         const val X = "x"
         const val Y = "y"
         const val PAGINA = "pagina"
+
+        /** Para la pantalla −1 (va a su lista en vez de a una página). */
+        const val MENOS_UNO = "menos_uno"
         private const val VINCULAR = 1
         private const val CONFIGURAR = 2
     }
@@ -134,6 +137,12 @@ class ElegirWidgetActivity : Pantalla() {
 
     private fun colocar() {
         val info = pendienteInfo ?: return
+        if (intent.getBooleanExtra(MENOS_UNO, false)) {
+            MenosUno.anadirWidget(this, pendiente)
+            pendiente = -1
+            finish()
+            return
+        }
         val cols = Ajustes.i(this, Ajustes.COLUMNAS)
         val filas = Ajustes.i(this, Ajustes.FILAS)
         val (w, h) = Widgets.casillas(info, intent.getIntExtra(ANCHO, dp(72)), intent.getIntExtra(ALTO, dp(90)), cols, filas)

@@ -56,6 +56,7 @@ class InicioActivity : Activity() {
 
     private lateinit var raiz: Raiz
     private lateinit var inicio: LinearLayout
+    private lateinit var menosUno: MenosUno
     private lateinit var vistazo: LinearLayout
     private lateinit var fecha: TextClock
     private lateinit var linea: TextView
@@ -172,6 +173,7 @@ class InicioActivity : Activity() {
         actualizarVistazo(null)
         if (desCentro.abierto) centro.refrescar()
         if (desNotif.abierto) notificaciones.refrescar()
+        menosUno.alReanudar()
         Insignias.iniciar(this, raiz)
     }
 
@@ -202,10 +204,11 @@ class InicioActivity : Activity() {
             menu?.cerrar()
             carpeta?.cerrar(reanudada)
             marco?.terminar()
-            val yaAqui = !desCajon.abierto && !desCentro.abierto && !desNotif.abierto && carpeta == null && reanudada
+            val yaAqui = !desCajon.abierto && !desCentro.abierto && !desNotif.abierto && !menosUno.abierto && carpeta == null && reanudada
             if (desNotif.abierto) desNotif.cerrar(reanudada)
             if (desCajon.abierto) desCajon.cerrar(reanudada)
             if (desCentro.abierto) desCentro.cerrar(reanudada)
+            if (menosUno.abierto) menosUno.cerrar(reanudada)
             // Pulsar inicio ya en la pantalla de inicio: sale del modo edición o vuelve a la primera página.
             if (yaAqui) {
                 if (editando) salirEdicion() else if (pag != 0) paginador.ir(0)
@@ -294,6 +297,7 @@ class InicioActivity : Activity() {
             desCentro.abierto -> desCentro.cerrar()
             desNotif.abierto -> desNotif.cerrar()
             desCajon.abierto -> desCajon.cerrar()
+            menosUno.abierto -> menosUno.cerrar()
             editando -> salirEdicion()
             pag != 0 -> paginador.ir(0)
         }
@@ -434,6 +438,13 @@ class InicioActivity : Activity() {
         inicio.addView(abajo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         raiz.addView(inicio, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Pantalla −1: entra desde la izquierda y la de inicio se aparta un poco y se oscurece.
+        menosUno = MenosUno(this) { p ->
+            inicio.translationX = p * raiz.width * 0.25f
+            inicio.alpha = 1f - p * 0.6f
+        }
+        raiz.addView(menosUno, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        paginador.menosUno = if (Ajustes.b(this, Ajustes.MENOS_UNO)) menosUno else null
         cajon = Cajon(this)
         raiz.addView(cajon, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         centro = CentroControl(this) { desCentro }
@@ -508,6 +519,7 @@ class InicioActivity : Activity() {
     private fun reconstruir() {
         cambiosVistos = Ajustes.cambios
         col = Colores(this)
+        paginador.menosUno = if (Ajustes.b(this, Ajustes.MENOS_UNO)) menosUno else { menosUno.cerrar(false); null }
         listas = Escritorio.todas(this)
         montarPaginas()
         val tam = dp(52 * Ajustes.i(this, Ajustes.ICONO_INICIO) / 100)
@@ -1665,7 +1677,7 @@ class InicioActivity : Activity() {
             },
         )
 
-        private fun panelAbierto() = desCajon.abierto || desCentro.abierto || desNotif.abierto
+        private fun panelAbierto() = desCajon.abierto || desCentro.abierto || desNotif.abierto || menosUno.abierto
 
         override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
             if (ev.actionMasked == MotionEvent.ACTION_DOWN) {

@@ -40,7 +40,7 @@ object WidgetsBloqueo {
     /** Lo que se dibuja: [icono] (recurso) o, en la batería, [nivel] como anillo. */
     data class Pieza(val tipo: String, val texto: String, val icono: Int = 0, val nivel: Float = -1f)
 
-    fun leer(c: Context): List<Pieza> = elegidos(c).mapNotNull { tipo ->
+    fun leer(c: Context, tipos: List<String> = elegidos(c)): List<Pieza> = tipos.mapNotNull { tipo ->
         try {
             when (tipo) {
                 TIEMPO -> AlmacenTiempo.lectura(c)?.let { Pieza(tipo, it.temperaturaTexto, CodigosTiempo.icono(it.codigo, it.esDeDia)) }

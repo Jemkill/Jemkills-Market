@@ -25,6 +25,7 @@ object Ajustes {
     const val TEMATICOS = "tematicos"
     const val CATAPULT_YOU = "catapult_you"
     const val DOCK_DESLIZAR = "dock_deslizar" // deslizar hacia arriba sobre un icono del dock: su acción
+    const val MENOS_UNO = "menos_uno" // pantalla −1 a la izquierda de la primera página
     const val PAQUETE_ICONOS = "paquete_iconos"
     const val DESLIZAR_ABAJO = "deslizar_abajo" // 0 centro de control · 1 buscador · 2 notificaciones
     const val VISTAZO_ALARMA = "vistazo_alarma"
@@ -70,6 +71,7 @@ object Ajustes {
         TEMATICOS to false,
         CATAPULT_YOU to true,
         DOCK_DESLIZAR to true,
+        MENOS_UNO to true,
         VISTAZO_ALARMA to true,
         VISTAZO_CARGA to true,
         VISTAZO_TIEMPO to true,

@@ -26,6 +26,10 @@ class Paginador(c: Context) : ViewGroup(c) {
     /** Se llama al cambiar de página (ya colocada). */
     var alCambiar: (Int) -> Unit = {}
 
+    /** Pantalla −1: deslizar a la derecha en la primera página la va sacando (null: no hay). */
+    var menosUno: MenosUno? = null
+    private var haciaMenosUno = false
+
     /** Tocar o mantener pulsado un hueco (donde no hay nada). */
     var alTocarHueco: () -> Unit = {}
     var alMantenerHueco: () -> Unit = {}
@@ -120,8 +124,16 @@ class Paginador(c: Context) : ViewGroup(c) {
         for (i in 0 until childCount) getChildAt(i).visibility = if (i == pagina) View.VISIBLE else View.INVISIBLE
     }
 
+    private fun puedeMenosUno(dx: Float) = menosUno != null && pagina == 0 && dx > 0 && animacion == null && scrollX <= 0
+
+    private fun empezarMenosUno() {
+        haciaMenosUno = true
+        menosUno?.empezar()
+        parent?.requestDisallowInterceptTouchEvent(true)
+    }
+
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-        if (childCount < 2) return false
+        if (childCount < 2 && menosUno == null) return false
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 x0 = ev.rawX
@@ -142,7 +154,10 @@ class Paginador(c: Context) : ViewGroup(c) {
                 anotar(ev)
                 val dx = ev.rawX - x0
                 val dy = ev.rawY - y0
-                if (!deslizando && abs(dx) > umbral && abs(dx) > abs(dy) * 1.2f) {
+                if (!deslizando && abs(dx) > umbral && abs(dx) > abs(dy) * 1.2f && puedeMenosUno(dx)) {
+                    deslizando = true
+                    empezarMenosUno()
+                } else if (!deslizando && childCount > 1 && abs(dx) > umbral && abs(dx) > abs(dy) * 1.2f) {
                     deslizando = true
                     ultimoX = ev.rawX
                     todasVisibles()
@@ -174,11 +189,21 @@ class Paginador(c: Context) : ViewGroup(c) {
                 if (!deslizando) {
                     val lejos = abs(ev.rawX - x0) > umbral || abs(ev.rawY - y0) > umbral
                     if (lejos) removeCallbacks(mantener)
-                    if (childCount < 2 || mantenido || abs(ev.rawX - x0) <= umbral) return true
+                    if (mantenido || abs(ev.rawX - x0) <= umbral) return true
+                    if (puedeMenosUno(ev.rawX - x0) && abs(ev.rawX - x0) > abs(ev.rawY - y0)) {
+                        deslizando = true
+                        empezarMenosUno()
+                        return true
+                    }
+                    if (childCount < 2) return true
                     deslizando = true
                     ultimoX = ev.rawX
                     todasVisibles()
                     parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                if (haciaMenosUno) {
+                    menosUno?.mover((ev.rawX - x0).coerceAtLeast(0f))
+                    return true
                 }
                 val max = (childCount - 1) * width
                 var nuevo = scrollX - (ev.rawX - ultimoX)
@@ -195,7 +220,12 @@ class Paginador(c: Context) : ViewGroup(c) {
                 ) {
                     alTocarHueco()
                 }
-                if (deslizando) {
+                if (haciaMenosUno) {
+                    vt?.computeCurrentVelocity(1000)
+                    menosUno?.soltar(if (ev.actionMasked == MotionEvent.ACTION_UP) vt?.xVelocity ?: 0f else -1f)
+                    haciaMenosUno = false
+                    deslizando = false
+                } else if (deslizando) {
                     vt?.computeCurrentVelocity(1000)
                     val v = vt?.xVelocity ?: 0f
                     val w = width.coerceAtLeast(1)

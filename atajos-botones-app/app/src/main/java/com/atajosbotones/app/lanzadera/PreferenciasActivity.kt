@@ -79,6 +79,11 @@ class PreferenciasActivity : Pantalla() {
         gesto("Dos dedos hacia abajo", null, Ajustes.GESTO_DOS_ABAJO)
         gesto("Dos dedos hacia arriba", null, Ajustes.GESTO_DOS_ARRIBA)
         interruptor(
+            "Pantalla −1",
+            "Deslizar a la derecha en la primera página: noticias, tarjetas, nota, tareas y widgets, como en HyperOS",
+            Ajustes.MENOS_UNO,
+        ) { Ajustes.cambios++ }
+        interruptor(
             "Deslizar hacia arriba en el dock",
             "Sobre un icono del dock: sus atajos (o lo que elijas al mantenerlo pulsado). Fuera de los iconos, el cajón",
             Ajustes.DOCK_DESLIZAR,

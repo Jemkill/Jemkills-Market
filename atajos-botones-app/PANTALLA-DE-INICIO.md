@@ -271,6 +271,24 @@ puede cambiar su icono del sistema. **Probado por el usuario (build 130): funcio
   `QS_TILE_PREFERENCES` o la información de la app; los de Catapult, su apartado. Los que no tienen página
   (linterna, captura…) avisan y no hacen nada. Antes, el Bluetooth y otros sin página cambiaban el ajuste al mantenerlos.
 
+## Pantalla −1 (2026-12-18)
+
+Como la de HyperOS (`lanzadera/MenosUno.kt`): deslizar a la derecha en la primera página la saca desde la izquierda
+(la de inicio se aparta y se oscurece); deslizar a la izquierda, atrás o inicio la cierran. El `Paginador` le pasa el
+gesto (`menosUno`, `haciaMenosUno`). Se apaga en Ajustes de la pantalla de inicio › «Pantalla −1» (`MENOS_UNO`).
+El móvil no tiene la app de Google ni la App Vault de Xiaomi, y Android no deja meter Discover en otro launcher
+(no hay API pública de los intereses de Google), así que es propia. Contenido (prefs `menos_uno`):
+- **Noticias de Google Noticias** por RSS (`news.google.com/rss`, `hl=es&gl=ES`): «Portada» o búsquedas de los
+  temas que elija el usuario (botón «Temas»), de los últimos 3 días, 15 como mucho. Se piden al abrirla si tienen
+  más de 30 min (o con «Actualizar»); sin imágenes.
+- Saludo y fecha, el reproductor (`MusicaBloqueo`), tarjetas de tiempo, batería, próximo evento y alarma
+  (`WidgetsBloqueo.leer` con todos los tipos), los atajos y rutinas de Catapult (de `EnlacesBuscador.comandos`).
+- **Nota** (se guarda sola) y **Tareas** (marcar, mantener para borrar, «Borrar hechas»).
+- **Widgets** de cualquier app: «+ Añadir widget» abre `ElegirWidgetActivity` con `MENOS_UNO`; «Editar» deja
+  subir, bajar y quitar.
+
+**Sin probar en el móvil.**
+
 ## Widgets con lista (build 112, 2026-12-17)
 
 Si el dedo empieza encima de algo que se desplaza dentro de un widget (lista, `ScrollView`, `StackView`…;
