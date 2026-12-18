@@ -411,6 +411,8 @@ private enum class TipoDisparadorRutina(val texto: String) {
     CARGADOR("Cargador"),
     BATERIA("Batería baja"),
     APP("Abrir o salir de una app"),
+    AURICULARES("Auriculares"),
+    NOTIFICACION("Notificación de una app"),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -427,6 +429,8 @@ private fun DialogoDisparador(actual: DisparadorRutina?, alAceptar: (DisparadorR
                 is DisparadorRutina.Cargador -> TipoDisparadorRutina.CARGADOR
                 is DisparadorRutina.BateriaBaja -> TipoDisparadorRutina.BATERIA
                 is DisparadorRutina.App -> TipoDisparadorRutina.APP
+                is DisparadorRutina.Auriculares -> TipoDisparadorRutina.AURICULARES
+                is DisparadorRutina.Notificacion -> TipoDisparadorRutina.NOTIFICACION
                 null -> TipoDisparadorRutina.LLEGAR
             },
         )
@@ -446,6 +450,7 @@ private fun DialogoDisparador(actual: DisparadorRutina?, alAceptar: (DisparadorR
                 is DisparadorRutina.Bluetooth -> actual.conectar
                 is DisparadorRutina.Cargador -> actual.conectar
                 is DisparadorRutina.App -> actual.abrir
+                is DisparadorRutina.Auriculares -> actual.conectar
                 else -> true
             },
         )
@@ -457,7 +462,15 @@ private fun DialogoDisparador(actual: DisparadorRutina?, alAceptar: (DisparadorR
     var minuto by remember { mutableIntStateOf((actual as? DisparadorRutina.Horario)?.minuto ?: (8 * 60)) }
     var dias by remember { mutableStateOf((actual as? DisparadorRutina.Horario)?.dias ?: setOf(1, 2, 3, 4, 5)) }
     var nivel by remember { mutableFloatStateOf(((actual as? DisparadorRutina.BateriaBaja)?.nivel ?: 20).toFloat()) }
-    var appElegida by remember { mutableStateOf((actual as? DisparadorRutina.App)?.let { it.paquete to it.etiqueta }) }
+    var appElegida by remember {
+        mutableStateOf(
+            (actual as? DisparadorRutina.App)?.let { it.paquete to it.etiqueta }
+                ?: (actual as? DisparadorRutina.Notificacion)?.let { it.paquete to it.etiqueta },
+        )
+    }
+    var conBateria by remember { mutableStateOf(((actual as? DisparadorRutina.App)?.bateriaMax ?: 0) > 0) }
+    var bateriaApp by remember { mutableFloatStateOf(((actual as? DisparadorRutina.App)?.bateriaMax?.takeIf { it > 0 } ?: 20).toFloat()) }
+    var contiene by remember { mutableStateOf((actual as? DisparadorRutina.Notificacion)?.contiene.orEmpty()) }
     var eligiendoApp by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -477,7 +490,11 @@ private fun DialogoDisparador(actual: DisparadorRutina?, alAceptar: (DisparadorR
         TipoDisparadorRutina.HORA -> DisparadorRutina.Horario(minuto, dias)
         TipoDisparadorRutina.CARGADOR -> DisparadorRutina.Cargador(conectar)
         TipoDisparadorRutina.BATERIA -> DisparadorRutina.BateriaBaja(nivel.toInt())
-        TipoDisparadorRutina.APP -> appElegida?.let { DisparadorRutina.App(it.first, it.second, conectar) }
+        TipoDisparadorRutina.APP -> appElegida?.let {
+            DisparadorRutina.App(it.first, it.second, conectar, if (conBateria) bateriaApp.toInt() else 0)
+        }
+        TipoDisparadorRutina.AURICULARES -> DisparadorRutina.Auriculares(conectar)
+        TipoDisparadorRutina.NOTIFICACION -> appElegida?.let { DisparadorRutina.Notificacion(it.first, it.second, contiene.trim()) }
     }
 
     PantallaCompleta(
@@ -586,7 +603,34 @@ private fun DialogoDisparador(actual: DisparadorRutina?, alAceptar: (DisparadorR
                 OutlinedButton(onClick = { eligiendoApp = true }) {
                     Text(appElegida?.second ?: "Elegir app")
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Solo con poca batería", Modifier.weight(1f))
+                    Switch(checked = conBateria, onCheckedChange = { conBateria = it })
+                }
+                if (conBateria) {
+                    Text("Si está por debajo del ${bateriaApp.toInt()} %")
+                    Slider(value = bateriaApp, onValueChange = { bateriaApp = it }, valueRange = 5f..80f, steps = 14)
+                }
                 TextoSecundario("Necesita el servicio de accesibilidad activo (solo mira qué app está delante).")
+            }
+
+            TipoDisparadorRutina.AURICULARES -> {
+                SelectorConectar(conectar, "Al ponértelos", "Al quitártelos") { conectar = it }
+                TextoSecundario("Con cable, USB o Bluetooth. Lo avisa el sistema: no gasta batería.")
+            }
+
+            TipoDisparadorRutina.NOTIFICACION -> {
+                OutlinedButton(onClick = { eligiendoApp = true }) {
+                    Text(appElegida?.second ?: "Elegir app")
+                }
+                OutlinedTextField(
+                    value = contiene,
+                    onValueChange = { contiene = it },
+                    label = { Text("Solo si dice… (opcional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextoSecundario("Una vez por notificación. Usa el acceso a notificaciones de Shh (actívalo en Permisos).")
             }
         }
         construir()?.let { TextoSecundario("Se ejecutará: ${it.descripcion.replaceFirstChar { c -> c.lowercase() }}.") }

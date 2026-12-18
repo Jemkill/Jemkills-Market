@@ -22,7 +22,9 @@ sealed interface Evento {
     data class Bluetooth(val direccion: String, val conectado: Boolean) : Evento
     data class Cargador(val conectado: Boolean) : Evento
     data class Bateria(val anterior: Int, val nivel: Int) : Evento
-    data class App(val paquete: String, val abierta: Boolean) : Evento
+    data class App(val paquete: String, val abierta: Boolean, val bateria: Int = -1) : Evento
+    data class Auriculares(val conectados: Boolean) : Evento
+    data class Notificacion(val paquete: String, val texto: String) : Evento
 }
 
 object MotorRutinas {
@@ -40,7 +42,11 @@ object MotorRutinas {
                 (d.direccion == null || d.direccion.equals(e.direccion, ignoreCase = true))
         is DisparadorRutina.Cargador -> e is Evento.Cargador && e.conectado == d.conectar
         is DisparadorRutina.BateriaBaja -> e is Evento.Bateria && e.anterior >= d.nivel && e.nivel < d.nivel
-        is DisparadorRutina.App -> e is Evento.App && e.paquete == d.paquete && e.abierta == d.abrir
+        is DisparadorRutina.App -> e is Evento.App && e.paquete == d.paquete && e.abierta == d.abrir &&
+            (d.bateriaMax <= 0 || e.bateria in 0 until d.bateriaMax)
+        is DisparadorRutina.Auriculares -> e is Evento.Auriculares && e.conectados == d.conectar
+        is DisparadorRutina.Notificacion -> e is Evento.Notificacion && e.paquete == d.paquete &&
+            (d.contiene.isBlank() || e.texto.contains(d.contiene.trim(), ignoreCase = true))
         is DisparadorRutina.Zona, is DisparadorRutina.Horario, null -> false
     }
 

@@ -408,23 +408,79 @@ object Mosaicos {
     }
 
     /** Mantener pulsado: abre los ajustes de esa función. */
-    fun mantener(a: Activity, id: String): Boolean = when (id) {
-        "wifi" -> abrir(a, Intent(Settings.ACTION_WIFI_SETTINGS))
-        "datos" -> abrir(a, Intent(Settings.ACTION_DATA_ROAMING_SETTINGS))
-        "nomolestar" -> abrir(a, Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS).takeIf { it.resolveActivity(a.packageManager) != null }
-            ?: Intent(Settings.ACTION_SOUND_SETTINGS))
-        "sonido" -> abrir(a, Intent(Settings.ACTION_SOUND_SETTINGS))
-        "rotacion", "oscuro", "brilloauto", "lectura" -> abrir(a, Intent(Settings.ACTION_DISPLAY_SETTINGS))
-        "vibrar", "silencio" -> abrir(a, Intent(Settings.ACTION_SOUND_SETTINGS))
-        "nfc" -> abrir(a, Intent(Settings.ACTION_NFC_SETTINGS))
-        "sincronizar" -> abrir(a, Intent(Settings.ACTION_SYNC_SETTINGS))
-        "linterna" -> false
-        else -> if (id.startsWith("t:")) {
-            val p = ComponentName.unflattenFromString(id.removePrefix("t:"))?.packageName
-            if (p != null) abrir(a, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$p"))) else false
-        } else {
-            tocar(a, id)
+    /**
+     * Mantener pulsado un mosaico: su página en Ajustes, si la tiene (como en el panel del sistema). Los de otras
+     * apps abren la pantalla de ajustes que declara su mosaico o, si no, la información de la app; los de Catapult,
+     * su apartado de Catapult. Los que no tienen página no hacen nada.
+     */
+    fun mantener(a: Activity, id: String): Boolean {
+        fun s(accion: String) = Intent(accion)
+        val opciones: List<Intent> = when (id) {
+            "wifi" -> listOf(s(Settings.ACTION_WIFI_SETTINGS))
+            "bluetooth" -> listOf(s(Settings.ACTION_BLUETOOTH_SETTINGS))
+            "datos" -> listOf(
+                Intent().setClassName("com.android.phone", "com.android.phone.MobileNetworkSettings"),
+                s(Settings.ACTION_DATA_ROAMING_SETTINGS), s(Settings.ACTION_WIRELESS_SETTINGS),
+            )
+            "nomolestar" -> listOf(s(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS), s(Settings.ACTION_SOUND_SETTINGS))
+            "sonido", "vibrar", "silencio" -> listOf(s(Settings.ACTION_SOUND_SETTINGS))
+            "rotacion" -> listOf(s("android.settings.AUTO_ROTATE_SETTINGS"), s(Settings.ACTION_DISPLAY_SETTINGS))
+            "oscuro" -> listOf(s("android.settings.DARK_THEME_SETTINGS"), s(Settings.ACTION_DISPLAY_SETTINGS))
+            "brilloauto" -> listOf(s(Settings.ACTION_DISPLAY_SETTINGS))
+            "lectura" -> listOf(s(Settings.ACTION_NIGHT_DISPLAY_SETTINGS), s(Settings.ACTION_DISPLAY_SETTINGS))
+            "avion" -> listOf(s(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
+            "ubicacion" -> listOf(s(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            "ahorro" -> listOf(s(Settings.ACTION_BATTERY_SAVER_SETTINGS))
+            "notificaciones" -> listOf(s("android.settings.NOTIFICATION_SETTINGS"), s("android.settings.ALL_APPS_NOTIFICATION_SETTINGS"))
+            "nfc" -> listOf(s(Settings.ACTION_NFC_SETTINGS))
+            "sincronizar" -> listOf(s(Settings.ACTION_SYNC_SETTINGS))
+            "puntoacceso" -> listOf(
+                Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"),
+                s(Settings.ACTION_WIRELESS_SETTINGS),
+            )
+            "transmitir" -> listOf(s(Settings.ACTION_CAST_SETTINGS))
+            "wallet" -> listOf(s(Settings.ACTION_NFC_PAYMENT_SETTINGS))
+            "bloquear" -> listOf(s(Settings.ACTION_SECURITY_SETTINGS))
+            "ajustes" -> listOf(s(Settings.ACTION_SETTINGS))
+            "buscador" -> listOf(Intent(a, com.atajosbotones.app.buscador.AjustesActivity::class.java))
+            "catapult" -> listOf(Intent(a, com.atajosbotones.app.ui.MainActivity::class.java))
+            else -> if (id.startsWith("t:")) {
+                val cn = ComponentName.unflattenFromString(id.removePrefix("t:")) ?: return false
+                ajustesDeMosaico(a, cn)
+            } else {
+                emptyList()
+            }
         }
+        val pm = a.packageManager
+        val i = opciones.firstOrNull { it.resolveActivity(pm) != null }
+        if (i == null) {
+            Toast.makeText(a, "Este no tiene página en Ajustes", Toast.LENGTH_SHORT).show()
+            return false
+        }
+        return abrir(a, i)
+    }
+
+    /** La pantalla de ajustes de un mosaico de otra app (o de Catapult). */
+    private fun ajustesDeMosaico(a: Activity, cn: ComponentName): List<Intent> {
+        if (cn.packageName == a.packageName) {
+            val principal = Intent(a, com.atajosbotones.app.ui.MainActivity::class.java)
+            return listOf(
+                when (cn.className.substringAfterLast('.')) {
+                    "ModoTileService" -> principal.putExtra(com.atajosbotones.app.ui.MainActivity.EXTRA_ABRIR, com.atajosbotones.app.shh.ui.ShhDestinos.INICIO)
+                    "Mosaico" -> Intent(a, com.atajosbotones.app.escudo.EscudoActivity::class.java)
+                    "MosaicoDiablo" -> principal.putExtra(com.atajosbotones.app.ui.MainActivity.EXTRA_ABRIR, com.atajosbotones.app.diablo.ModoDiablo.DESTINO)
+                    "SearchTileService" -> Intent(a, com.atajosbotones.app.buscador.AjustesActivity::class.java)
+                    else -> principal
+                },
+            )
+        }
+        // Lo que hace el panel del sistema: la actividad QS_TILE_PREFERENCES de esa app.
+        val propia = Intent(TileService.ACTION_QS_TILE_PREFERENCES).setPackage(cn.packageName)
+            .putExtra(Intent.EXTRA_COMPONENT_NAME, cn)
+        return listOf(
+            propia,
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + cn.packageName)),
+        )
     }
 
     /**

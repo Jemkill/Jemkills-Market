@@ -79,6 +79,11 @@ class PreferenciasActivity : Pantalla() {
         gesto("Dos dedos hacia abajo", null, Ajustes.GESTO_DOS_ABAJO)
         gesto("Dos dedos hacia arriba", null, Ajustes.GESTO_DOS_ARRIBA)
         interruptor(
+            "Deslizar hacia arriba en el dock",
+            "Sobre un icono del dock: sus atajos (o lo que elijas al mantenerlo pulsado). Fuera de los iconos, el cajón",
+            Ajustes.DOCK_DESLIZAR,
+        )
+        interruptor(
             "Gesto del Buscador",
             "Deslizar hacia abajo por el centro de la pantalla abre el Buscador",
             Ajustes.GESTO_BUSCADOR,

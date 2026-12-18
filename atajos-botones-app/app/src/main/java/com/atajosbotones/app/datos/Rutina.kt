@@ -57,8 +57,21 @@ sealed interface DisparadorRutina {
         override val descripcion get() = "Cuando la batería baje del $nivel %"
     }
 
-    data class App(val paquete: String, val etiqueta: String, val abrir: Boolean) : DisparadorRutina {
-        override val descripcion get() = if (abrir) "Al abrir $etiqueta" else "Al salir de $etiqueta"
+    /** [bateriaMax] > 0: solo si la batería está por debajo de ese %. */
+    data class App(val paquete: String, val etiqueta: String, val abrir: Boolean, val bateriaMax: Int = 0) : DisparadorRutina {
+        override val descripcion get() = (if (abrir) "Al abrir $etiqueta" else "Al salir de $etiqueta") +
+            if (bateriaMax > 0) " con la batería por debajo del $bateriaMax %" else ""
+    }
+
+    /** Auriculares con cable, USB o Bluetooth. */
+    data class Auriculares(val conectar: Boolean) : DisparadorRutina {
+        override val descripcion get() = if (conectar) "Al ponerte los auriculares" else "Al quitarte los auriculares"
+    }
+
+    /** Al llegar una notificación de una app; con [contiene], solo si el título o el texto lo dicen. */
+    data class Notificacion(val paquete: String, val etiqueta: String, val contiene: String = "") : DisparadorRutina {
+        override val descripcion get() = "Al llegar una notificación de $etiqueta" +
+            if (contiene.isNotBlank()) " que diga «$contiene»" else ""
     }
 }
 
@@ -97,7 +110,10 @@ object CodecDisparadorRutina {
                 .put("dias", JSONArray(d.dias.sorted()))
             is DisparadorRutina.Cargador -> JSONObject().put("tipo", "cargador").put("conectar", d.conectar)
             is DisparadorRutina.BateriaBaja -> JSONObject().put("tipo", "bateria").put("nivel", d.nivel)
-            is DisparadorRutina.App -> JSONObject().put("tipo", "app").put("paquete", d.paquete)
+            is DisparadorRutina.Auriculares -> JSONObject().put("tipo", "auriculares").put("conectar", d.conectar)
+            is DisparadorRutina.Notificacion -> JSONObject().put("tipo", "notif").put("paquete", d.paquete)
+                .put("etiqueta", d.etiqueta).put("contiene", d.contiene)
+            is DisparadorRutina.App -> JSONObject().put("tipo", "app").put("bateria", d.bateriaMax).put("paquete", d.paquete)
                 .put("etiqueta", d.etiqueta).put("abrir", d.abrir)
         }
         return o.toString()
@@ -127,7 +143,9 @@ object CodecDisparadorRutina {
                 }
                 "cargador" -> DisparadorRutina.Cargador(o.getBoolean("conectar"))
                 "bateria" -> DisparadorRutina.BateriaBaja(o.getInt("nivel"))
-                "app" -> DisparadorRutina.App(o.getString("paquete"), o.optString("etiqueta"), o.getBoolean("abrir"))
+                "app" -> DisparadorRutina.App(o.getString("paquete"), o.optString("etiqueta"), o.getBoolean("abrir"), o.optInt("bateria", 0))
+                "auriculares" -> DisparadorRutina.Auriculares(o.getBoolean("conectar"))
+                "notif" -> DisparadorRutina.Notificacion(o.getString("paquete"), o.optString("etiqueta"), o.optString("contiene"))
                 else -> null
             }
         } catch (_: Exception) {

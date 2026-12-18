@@ -113,6 +113,9 @@ class SearchActivity : Activity() {
     private var generacion = 0
     private var mantenerAbierta = false
     private var mostrarTodas = false
+
+    /** Lo último copiado, si es reciente (se lee al tener el foco: Android no deja antes). */
+    private var copiado: Portapapeles.Contenido? = null
     /** Al volver de desinstalar una app se recarga la lista de apps. */
     private var recargarApps = false
     private var mejor: Resultado? = null
@@ -208,6 +211,15 @@ class SearchActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         Diagnostico.anotar(this, "foco=$hasFocus")
+        if (hasFocus) {
+            val antes = copiado
+            copiado = try {
+                Portapapeles.leer(this)
+            } catch (_: Exception) {
+                null
+            }
+            if (copiado != antes && texto.isEmpty()) pintar()
+        }
     }
 
     override fun onDestroy() {
@@ -682,7 +694,42 @@ class SearchActivity : Activity() {
         }
     }
 
+    private fun pintarCopiado(c: Portapapeles.Contenido) {
+        cabecera(Portapapeles.titulo(c.clase))
+        val t = tarjeta()
+        t.addView(TextView(this).apply {
+            text = c.texto
+            setTextColor(paleta.texto)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            maxLines = 3
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(16), dp(12), dp(16), dp(4))
+        })
+        val fila = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(10), dp(4), dp(10), dp(10))
+        }
+        c.acciones.forEach { a ->
+            fila.addView(TextView(this).apply {
+                text = a.texto
+                setTextColor(paleta.acento)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                background = redondeado(paleta.separador, dp(16f).toFloat())
+                pulsable(this)
+                setOnClickListener { v -> if (!lanzar(a.intent, v)) aviso("No hay ninguna app para esto.") }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
+        }
+        t.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(fila)
+        })
+        lista.addView(t)
+    }
+
     private fun pintarInicio() {
+        copiado?.let { pintarCopiado(it) }
         if (!EnlacesBuscador.enLauncher && !Permisos.servicioActivo(this) && !Prefs.b(this, Prefs.AVISO_CONFIGURAR_OCULTO)) {
             lista.addView(tarjeta().apply {
                 addView(filaAviso("Configura el Buscador", "Activa el gesto de deslizar y los permisos") { abrirAjustes() })

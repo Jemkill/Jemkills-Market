@@ -99,7 +99,8 @@ object Permisos {
             }
             is DisparadorRutina.Bluetooth -> r += Requisito.BLUETOOTH
             is DisparadorRutina.Horario -> r += Requisito.ALARMAS
-            is DisparadorRutina.BateriaBaja, is DisparadorRutina.App -> r += Requisito.ACCESIBILIDAD
+            is DisparadorRutina.BateriaBaja, is DisparadorRutina.App, is DisparadorRutina.Auriculares,
+            is DisparadorRutina.Notificacion -> r += Requisito.ACCESIBILIDAD
             is DisparadorRutina.Cargador, null -> Unit
         }
         val todos = pasos.todos()

@@ -131,7 +131,8 @@ object LectorReposo {
     }
 
     @Suppress("DEPRECATION")
-    private fun musica(c: Context): MusicaReposo? {
+    /** Lo que suena (o está en pausa), de las notificaciones multimedia. También lo usa la pantalla de bloqueo. */
+    fun musica(c: Context): MusicaReposo? {
         val candidatas = FiltroNotificacionesService.activas().mapNotNull { s ->
             val token = s.notification.extras.getParcelable(Notification.EXTRA_MEDIA_SESSION) as? MediaSession.Token ?: return@mapNotNull null
             try {

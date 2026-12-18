@@ -183,7 +183,11 @@ class PilaNotificaciones(
         val conHijas = todas.filter { !esResumen(it) }.mapNotNull { it.groupKey }.toSet()
         val escondidas = com.atajosbotones.app.lanzadera.Ajustes.notifOcultas(act)
         return todas
-            .filter { it.packageName != act.packageName && !it.isOngoing }
+            .filter {
+                it.packageName != act.packageName && !it.isOngoing &&
+                    // La música sale en su propio reproductor, encima.
+                    !it.notification.extras.containsKey(android.app.Notification.EXTRA_MEDIA_SESSION)
+            }
             .filter { it.notification.flags and Notification.FLAG_FOREGROUND_SERVICE == 0 }
             .filter { it.packageName !in escondidas && "${it.packageName}|${it.notification.channelId}" !in escondidas }
             .filter { !(esResumen(it) && it.groupKey in conHijas) }

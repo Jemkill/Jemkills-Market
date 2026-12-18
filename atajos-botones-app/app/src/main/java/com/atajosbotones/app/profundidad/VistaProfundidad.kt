@@ -111,6 +111,9 @@ class VistaProfundidad(c: Context) : View(c) {
     class Boton(val icono: Drawable?, val glifo: Boolean, val encendido: Boolean = false)
 
     var botones: List<Boton?> = listOf(null, null)
+
+    /** Widgets debajo del reloj (los lee la pantalla de bloqueo; el editor los deja vacíos). */
+    var piezas: List<WidgetsBloqueo.Pieza> = emptyList()
         set(v) {
             field = v
             invalidate()
@@ -257,6 +260,7 @@ class VistaProfundidad(c: Context) : View(c) {
         // Zona del reloj (con la fecha) para el editor.
         val mitad = maxOf(reloj.measureText(texto) * r.escalaX, width * 0.3f) / 2f
         val arriba = if (estilo.fecha) yFecha(base, alto) - width * 0.048f * 1.2f else base - alto
+        WidgetsBloqueo.dibujar(context, canvas, piezas, width / 2f, base + width * 0.05f, width.toFloat(), estilo.color, fecha.typeface)
         zonaReloj.set(width / 2f - mitad, arriba - width * 0.02f, width / 2f + mitad, base + width * 0.03f)
         if (marcarReloj) {
             marco.strokeWidth = width * 0.006f

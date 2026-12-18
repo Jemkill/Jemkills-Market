@@ -22,7 +22,14 @@ object AccionesInicio {
     )
 
     /** Valor guardado (o el de serie del gesto). */
-    fun valor(c: Context, clave: String): String = Ajustes.s(c, clave).ifEmpty { porDefecto[clave] ?: "nada" }
+    fun valor(c: Context, clave: String): String =
+        Ajustes.s(c, clave).ifEmpty { porDefecto[clave] ?: if (clave.startsWith(DOCK)) "atajos" else "nada" }
+
+    /** Prefijo de la acción al deslizar hacia arriba sobre un icono del dock (+ la clave del icono). */
+    const val DOCK = "dock_arriba:"
+
+    /** Solo para el dock: los atajos de la app del icono (lo que sale al mantenerlo pulsado). */
+    private val soloDock = listOf("atajos" to "Atajos de la app")
 
     private val porDefecto = mapOf(
         Ajustes.GESTO_DOBLE to "bloquear",
@@ -31,7 +38,7 @@ object AccionesInicio {
     )
 
     fun nombre(c: Context, valor: String): String {
-        fijas.firstOrNull { it.first == valor }?.let { return it.second }
+        (soloDock + fijas).firstOrNull { it.first == valor }?.let { return it.second }
         if (valor.startsWith("app:")) {
             val cn = ComponentName.unflattenFromString(valor.removePrefix("app:")) ?: return "Nada"
             return "Abrir " + Apps.etiqueta(cn)
@@ -42,6 +49,7 @@ object AccionesInicio {
     /** Diálogo para elegir: las fijas y, al final, «Abrir una app…» (otra lista con todas). */
     fun elegir(a: Activity, titulo: String, clave: String, alCambiar: () -> Unit) {
         val actual = valor(a, clave)
+        val fijas = if (clave.startsWith(DOCK)) soloDock + fijas else fijas
         val nombres = fijas.map { it.second } + "Abrir una app…"
         val marcado = fijas.indexOfFirst { it.first == actual }.let { if (it < 0) nombres.size - 1 else it }
         AlertDialog.Builder(a)

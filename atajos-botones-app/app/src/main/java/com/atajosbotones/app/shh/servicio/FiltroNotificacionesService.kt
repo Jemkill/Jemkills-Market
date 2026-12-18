@@ -123,6 +123,10 @@ class FiltroNotificacionesService : NotificationListenerService() {
         if (sbn == null) return
         val silenciada = activo && procesar(sbn)
         if (!silenciada) Led.alPublicar(this, sbn)
+        try {
+            com.atajosbotones.app.servicio.ServicioAtajos.instancia?.alNotificacion(sbn)
+        } catch (_: Exception) {
+        }
         avisar()
     }
 

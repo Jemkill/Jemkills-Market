@@ -18,6 +18,11 @@ object Contraria {
                 is DisparadorRutina.Bluetooth -> d.copy(conectar = !d.conectar)
                 is DisparadorRutina.Cargador -> d.copy(conectar = !d.conectar)
                 is DisparadorRutina.App -> d.copy(abrir = !d.abrir)
+                is DisparadorRutina.Auriculares -> d.copy(conectar = !d.conectar)
+                is DisparadorRutina.Notificacion -> {
+                    avisos += "«Cuándo»: una notificación no tiene contraria; elige otro disparador para deshacerlo."
+                    d
+                }
                 is DisparadorRutina.Horario -> {
                     avisos += "«Cuándo»: una hora no tiene contraria; cámbiala por la hora a la que quieras deshacerlo."
                     d

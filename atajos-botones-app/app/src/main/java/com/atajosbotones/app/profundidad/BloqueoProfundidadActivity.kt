@@ -56,6 +56,7 @@ class BloqueoProfundidadActivity : Activity() {
             when (i.action) {
                 Intent.ACTION_USER_PRESENT -> finish()
                 Intent.ACTION_SCREEN_ON -> {
+                    leerWidgets()
                     vista.invalidate()
                     pila?.refrescar()
                     vista.postDelayed({ if (!bloqueado()) finish() }, 600)
@@ -93,7 +94,12 @@ class BloqueoProfundidadActivity : Activity() {
         pila = PilaNotificaciones(this) { despues -> desbloquear(despues) }.apply {
             maxAlto = (alto * 0.46f).toInt()
         }
-        raiz.addView(pila, android.widget.FrameLayout.LayoutParams(
+        // El reproductor, encima de las notificaciones (como en iOS).
+        musica = MusicaBloqueo(this)
+        val abajo = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
+        abajo.addView(musica, android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (ancho * 0.03f).toInt() })
+        abajo.addView(pila, android.widget.LinearLayout.LayoutParams(-1, -2))
+        raiz.addView(abajo, android.widget.FrameLayout.LayoutParams(
             android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
             android.view.Gravity.BOTTOM,
         ).apply {
@@ -129,10 +135,37 @@ class BloqueoProfundidadActivity : Activity() {
     override fun onResume() {
         super.onResume()
         vista.invalidate()
+        musica?.empezar()
+        principal.post(cadaMinuto)
+    }
+
+    override fun onPause() {
+        musica?.parar()
+        principal.removeCallbacks(cadaMinuto)
+        super.onPause()
+    }
+
+    private var musica: MusicaBloqueo? = null
+    private val hiloWidgets = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val cadaMinuto = object : Runnable {
+        override fun run() {
+            leerWidgets()
+            principal.postDelayed(this, 60_000)
+        }
+    }
+
+    /** Los widgets de debajo del reloj, en segundo plano. */
+    private fun leerWidgets() {
+        if (hiloWidgets.isShutdown) return
+        hiloWidgets.execute {
+            val p = WidgetsBloqueo.leer(applicationContext)
+            principal.post { vista.piezas = p; vista.invalidate() }
+        }
     }
 
     override fun onDestroy() {
         abierta = false
+        hiloWidgets.shutdown()
         try {
             getSystemService(CameraManager::class.java)?.unregisterTorchCallback(alLinterna)
         } catch (_: Exception) {

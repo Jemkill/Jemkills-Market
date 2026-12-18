@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Menu
@@ -120,6 +121,7 @@ enum class Seccion(
     DIABLO("#ModoDiablo", IconoDiablo, extra = true),
     BLOQUEO("Pantalla de bloqueo", Icons.Filled.AccountBox, externa = true, extra = true),
     REPOSO("Reposo", Icons.Filled.DateRange, extra = true),
+    POR_APP("Ajustes por app", Icons.Filled.Build, extra = true),
     ESCUDO("Escudo", Icons.Filled.Lock, externa = true),
     BUSCADOR("Buscador", Icons.Filled.Search, externa = true, extra = true),
     PERMISOS("Permisos", Icons.Filled.CheckCircle),
@@ -282,6 +284,7 @@ fun AppRaiz(destino: MutableState<String?>) {
                     Seccion.AURICULARES -> PantallaAuriculares()
                     Seccion.DIABLO -> PantallaDiablo()
                     Seccion.REPOSO -> PantallaReposo()
+                    Seccion.POR_APP -> com.atajosbotones.app.porapp.PantallaPorApp()
                     Seccion.PERMISOS -> PantallaPermisos()
                     Seccion.AJUSTES -> PantallaAjustes()
                     // Se abren en su propia pantalla; aquí no se quedan nunca seleccionadas.

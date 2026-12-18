@@ -282,7 +282,14 @@ class ServicioAtajos : AccessibilityService() {
         val e = event ?: return
         if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val paquete = e.packageName?.toString() ?: return
+        // Ajustes por app: la pantalla de inicio de Catapult cuenta como «ninguna app» (vuelve todo a como estaba).
+        if (paquete == packageName && e.className?.toString()?.endsWith("lanzadera.InicioActivity") == true && appActual != null) {
+            appActual = null
+            if (Funciones.extras) porApp(null)
+            return
+        }
         if (paquete in ignoradas || paquete == appActual) return
+        if (Funciones.extras) porApp(paquete)
         val anterior = appActual
         appActual = paquete
         if (Funciones.extras) try {
@@ -291,8 +298,8 @@ class ServicioAtajos : AccessibilityService() {
             RegistroErrores.guardar(this, e, fatal = false)
         }
         if (rutinas.none { it.disparador is DisparadorRutina.App }) return
-        if (anterior != null) emitir(Evento.App(anterior, abierta = false))
-        emitir(Evento.App(paquete, abierta = true))
+        if (anterior != null) emitir(Evento.App(anterior, abierta = false, bateria = nivelAnterior))
+        emitir(Evento.App(paquete, abierta = true, bateria = nivelAnterior))
     }
 
     // --- Wi-Fi ---
@@ -433,7 +440,66 @@ class ServicioAtajos : AccessibilityService() {
         }
     }
 
+    private fun porApp(paquete: String?) {
+        val c = applicationContext
+        // En otro hilo: lee preferencias y escribe ajustes del sistema.
+        alcance.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                com.atajosbotones.app.porapp.AjustesPorApp.alCambiarApp(c, paquete)
+            } catch (e: Exception) {
+                RegistroErrores.guardar(c, e, fatal = false)
+            }
+        }
+    }
+
+    // --- Auriculares (con cable, USB o Bluetooth) ---
+    private var auriculares = -1 // -1: aún no se sabe (la primera llamada trae los que ya estaban)
+    private val tiposAuriculares = setOf(
+        android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+        android.media.AudioDeviceInfo.TYPE_BLE_HEADSET,
+    )
+    private val oyenteAudio = object : android.media.AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(nuevos: Array<out android.media.AudioDeviceInfo>) = seguro { contarAuriculares() }
+        override fun onAudioDevicesRemoved(quitados: Array<out android.media.AudioDeviceInfo>) = seguro { contarAuriculares() }
+    }
+
+    private fun contarAuriculares() {
+        val am = getSystemService(android.media.AudioManager::class.java) ?: return
+        val n = am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).count { it.type in tiposAuriculares }
+        val antes = auriculares
+        auriculares = n
+        if (antes < 0) return
+        if (antes == 0 && n > 0) emitir(Evento.Auriculares(true))
+        if (antes > 0 && n == 0) emitir(Evento.Auriculares(false))
+    }
+
+    // --- Notificaciones (se las pasa el lector de Shh) ---
+    private val vistas = ArrayDeque<String>()
+
+    /** Una notificación nueva: si alguna rutina la espera, se lanza (una vez por notificación y texto). */
+    fun alNotificacion(sbn: android.service.notification.StatusBarNotification) {
+        if (rutinas.none { it.disparador is DisparadorRutina.Notificacion }) return
+        val n = sbn.notification
+        if (sbn.isOngoing || sbn.packageName == packageName || n.flags and android.app.Notification.FLAG_GROUP_SUMMARY != 0) return
+        val ex = n.extras
+        val texto = listOfNotNull(
+            ex.getCharSequence(android.app.Notification.EXTRA_TITLE),
+            ex.getCharSequence(android.app.Notification.EXTRA_TEXT),
+            ex.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT),
+        ).joinToString(" ")
+        val huella = sbn.key + "|" + texto.hashCode()
+        if (huella in vistas) return
+        vistas.addLast(huella)
+        while (vistas.size > 60) vistas.removeFirst()
+        emitir(Evento.Notificacion(sbn.packageName, texto))
+    }
+
     private fun vigilarBateria() {
+        try {
+            getSystemService(android.media.AudioManager::class.java)?.registerAudioDeviceCallback(oyenteAudio, handler)
+        } catch (_: Exception) {
+        }
         ContextCompat.registerReceiver(
             this,
             receptorBateria,
@@ -456,6 +522,10 @@ class ServicioAtajos : AccessibilityService() {
         }
         try {
             unregisterReceiver(receptorBateria)
+        } catch (_: Exception) {
+        }
+        try {
+            getSystemService(android.media.AudioManager::class.java)?.unregisterAudioDeviceCallback(oyenteAudio)
         } catch (_: Exception) {
         }
         callbackRed?.let {

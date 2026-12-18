@@ -826,6 +826,30 @@ class InicioActivity : Activity() {
         }
     }
 
+    /** Deslizar hacia arriba sobre un icono del dock: su acción (de serie, los atajos de la app). */
+    private fun deslizarEnDock(p: Pieza) {
+        val clave = AccionesInicio.DOCK + p.e.clave
+        val v = dock.vistaDe(p)
+        if (AccionesInicio.valor(this, clave) != "atajos") {
+            AccionesInicio.ejecutar(this, clave)
+            return
+        }
+        val e = p.e
+        if (e is Elemento.App && v != null && Apps.atajos(this, e.cn).isNotEmpty()) {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            val m = nuevoMenu()
+            anadirAtajos(m, e, v)
+            m.opcion(R.drawable.ic_arriba, "Al deslizar hacia arriba…") { elegirDeslizarDock(p) }
+            m.mostrar(raiz, v)
+        } else {
+            desCajon.abrir()
+        }
+    }
+
+    private fun elegirDeslizarDock(p: Pieza) {
+        AccionesInicio.elegir(this, "Deslizar hacia arriba sobre " + nombre(p.e), AccionesInicio.DOCK + p.e.clave) {}
+    }
+
     /** Mantener pulsado algo de la pantalla de inicio o del dock. */
     private fun menuPieza(p: Pieza, v: View, r: Rejilla) {
         val m = nuevoMenu()
@@ -862,6 +886,9 @@ class InicioActivity : Activity() {
             }
         }
         if (r !== dock) m.opcion(R.drawable.ic_tamano, "Mover a otra página") { moverAPagina(p) }
+        if (r === dock && (p.e is Elemento.App || p.e is Elemento.Atajo) && Ajustes.b(this, Ajustes.DOCK_DESLIZAR)) {
+            m.opcion(R.drawable.ic_arriba, "Al deslizar hacia arriba…") { elegirDeslizarDock(p) }
+        }
         m.mostrar(raiz, v)
     }
 
@@ -1542,6 +1569,9 @@ class InicioActivity : Activity() {
         private var objetivo: Deslizable? = null
         private var desdeArribaCajon = false
 
+        /** Icono del dock bajo el dedo al empezar: deslizar hacia arriba sobre él hace su acción, no abre el cajón. */
+        private var sobreDock: Pieza? = null
+
         /** Lista de un widget bajo el dedo: deslizar por ella la mueve a ella, no baja ningún panel. */
         private var listaWidget: View? = null
 
@@ -1611,6 +1641,9 @@ class InicioActivity : Activity() {
                     } else {
                         null
                     }
+                } else if (dy < 0 && sobreDock != null) {
+                    deslizarEnDock(sobreDock!!)
+                    null
                 } else if (dy < 0) {
                     desCajon
                 } else if (enFranjaBuscador(toqueX, toqueY)) {
@@ -1640,6 +1673,8 @@ class InicioActivity : Activity() {
                 toqueY = ev.rawY
                 pellizco = false
                 desdeArribaCajon = arribaDelCajon(ev.rawY)
+                sobreDock = if (panelAbierto() || editando || !Ajustes.b(this@InicioActivity, Ajustes.DOCK_DESLIZAR)) null
+                else dock.piezaEn(ev.rawX, ev.rawY)?.takeIf { it.e is Elemento.App || it.e is Elemento.Atajo }
                 listaWidget = if (panelAbierto() || desdeArribaCajon) null else desplazableEnWidget(this, ev.rawX, ev.rawY)
             }
             // Una app del cajón que se está arrastrando hasta la pantalla de inicio.
