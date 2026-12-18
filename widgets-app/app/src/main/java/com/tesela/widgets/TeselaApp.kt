@@ -32,6 +32,7 @@ class TeselaApp : Application() {
             anterior?.uncaughtException(hilo, error)
         }
         com.tesela.widgets.widgets.MaterialYou.seguir(this)
+        com.tesela.widgets.widgets.SeguirCalendario.iniciar(this)
     }
 }
 

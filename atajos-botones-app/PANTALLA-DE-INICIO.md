@@ -308,6 +308,14 @@ pictograma en un círculo del color de acento según palabras del título (`tese
 bolsa (compras), coche, teléfono (llamadas) y calendario (lo demás). También en la Tesela suelta (`widgets-app/`).
 **Sin probar en el móvil.**
 
+## Widgets de Tesela al cambiar el calendario (2026-12-18)
+
+El trabajo `CalendarioWorker` (WorkManager con `addContentUriTrigger` del calendario) estaba programado en el Redmi
+pero llevaba 16 h sin saltar, así que el usuario veía los widgets sin el evento nuevo. Ahora `tesela/widgets/SeguirCalendario.kt`
+registra un `ContentObserver` de `CalendarContract.CONTENT_URI` al arrancar Catapult (`AtajosApp`, solo en la
+completa) y redibuja los widgets con eventos 2 s después del último cambio. En la Tesela suelta, lo mismo en
+`TeselaApp`, y el trabajo se queda por si Android cierra el proceso. **Sin probar en el móvil.**
+
 ## Widgets con lista (build 112, 2026-12-17)
 
 Si el dedo empieza encima de algo que se desplaza dentro de un widget (lista, `ScrollView`, `StackView`…;

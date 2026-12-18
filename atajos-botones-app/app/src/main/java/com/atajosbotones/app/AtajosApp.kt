@@ -59,6 +59,8 @@ class AtajosApp : Application() {
             com.atajosbotones.app.buscador.Autocongelar.iniciar(this)
             // Widgets de Tesela con Material You: repintarlos al cambiar el fondo o el modo oscuro.
             com.atajosbotones.app.tesela.widgets.MaterialYou.seguir(this)
+            // Y al añadir o cambiar un evento en el calendario, los widgets con eventos se redibujan solos.
+            com.atajosbotones.app.tesela.widgets.SeguirCalendario.iniciar(this)
         }
         // La Barra de navegación propia se quitó (2026-12-11): fuera sus opciones guardadas.
         deleteSharedPreferences("barra")
