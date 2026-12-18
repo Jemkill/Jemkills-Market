@@ -254,7 +254,7 @@ object IA {
             connectTimeout = 20_000
             readTimeout = 180_000
             setRequestProperty("Authorization", "Bearer $clave")
-            setRequestProperty("HTTP-Referer", "https://github.com/Jemkill/mi-dieta-app")
+            setRequestProperty("HTTP-Referer", "https://github.com/Jemkill/Jemkills-Market")
             setRequestProperty("X-Title", "Chup Chup")
             if (cuerpo != null) {
                 doOutput = true

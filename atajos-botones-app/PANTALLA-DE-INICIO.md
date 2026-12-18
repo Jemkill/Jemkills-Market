@@ -295,6 +295,16 @@ El móvil no tiene la app de Google ni la App Vault de Xiaomi, y Android no deja
 
 **Sin probar en el móvil.**
 
+## Widget «Resumen» de Tesela (2026-12-18)
+
+4×2 (`TipoWidget.RESUMEN`, `WidgetResumen`): hora, día y tiempo (de la ubicación si el tiempo está en automático) a la
+izquierda y los 3 próximos eventos del calendario a la derecha, sean del día que sean (hasta un año), cada uno con un
+pictograma en un círculo del color de acento según palabras del título (`tesela/datos/Pictogramas.kt`, iconos
+`tesela_ev_*` dibujados a mano): tarta (cumpleaños), maletín (trabajo), balón (deporte), pesa (gimnasio), cruz
+(médico), avión (viajes), cubiertos (comidas), nota (música), libro (clases), claqueta (cine), estrella (fiestas),
+bolsa (compras), coche, teléfono (llamadas) y calendario (lo demás). También en la Tesela suelta (`widgets-app/`).
+**Sin probar en el móvil.**
+
 ## Widgets con lista (build 112, 2026-12-17)
 
 Si el dedo empieza encima de algo que se desplaza dentro de un widget (lista, `ScrollView`, `StackView`…;

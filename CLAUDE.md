@@ -3,7 +3,7 @@
 Repositorio con varias apps Android. Todas se compilan **solo en GitHub Actions** (no hay SDK de Android en
 el PC). Cada push a `main` que toca la carpeta de una app lanza su workflow y publica una *Release* con el APK.
 `gh` no está instalado: el estado de las compilaciones y las releases se mira en el navegador (Actions /
-Releases del repositorio `Jemkill/mi-dieta-app`). **El repositorio es público desde el 2026-12-17** (lo pidió el
+Releases del repositorio `Jemkill/Jemkills-Market`, antes `mi-dieta-app`, renombrado el 2026-12-18; GitHub redirige las direcciones viejas). **El repositorio es público desde el 2026-12-17** (lo pidió el
 usuario al acabarse los minutos gratis de Actions de un repositorio privado): no subir nunca claves, tokens ni datos
 personales; las claves van en los *secrets* de GitHub.
 
@@ -273,6 +273,10 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   2026-12-16 (ver «Pantalla de inicio» arriba). Probada antes por ADB en el **Redmi 17 5G** (build 9, HyperOS 4,
   Android 17, inicio de 5 × 8): copia de la pantalla de HyperOS, bloqueo del panel, barra de Google y gesto del
   Buscador. (En notas antiguas pone «POCO» por error: el móvil conectado era el Redmi.)
-- `hercio-app/`: con su workflow. (`widgets-app/`, la app Tesela, se borró el 2026-12-17: ahora solo está dentro
-  de Catapult.)
+- `hercio-app/`: con su workflow.
+- `widgets-app/` → app **Tesela** suelta (`com.tesela.widgets`, workflow `widgets-apk.yml`, release «Tesela – widgets
+  (build N)», `tesela-N.apk`): se borró el 2026-12-17 al meterla en Catapult (`tesela/`, recursos `tesela_*`) y el
+  usuario la pidió de vuelta el 2026-12-18 (restaurada de la build 9) con el widget nuevo «Resumen». Desde entonces hay
+  dos copias del código: lo que se cambie en una hay que pasarlo a la otra (paquete `com.tesela.widgets` ↔
+  `com.atajosbotones.app.tesela`, recursos sin prefijo ↔ `tesela_`, estilo `TextoWidget` ↔ `TeselaTexto`).
 - `modo-silencio-app/` es la app antigua de Shh: está excluida de git en el equipo original y ya no se usa.
