@@ -313,7 +313,9 @@ barra de botones) y en el centro de los bordes (14 dp). Arriba = `GLOBAL_ACTION_
 Catapult se le pasa el gesto para que abra el cajón), deslizar y quedarse quieto 220 ms = `GLOBAL_ACTION_RECENTS`,
 hacia dentro desde un borde = `GLOBAL_ACTION_BACK`. Lo que no es gesto se repite debajo con `dispatchGesture`, como
 `FranjaSuperior`. Solo en vertical, desbloqueado y con la pantalla encendida. Los botones del sistema siguen: quitarlos
-solo se puede con `force_fsg_nav_bar`, y entonces si la accesibilidad se para no hay forma de navegar. **Sin probar.**
+solo se puede con `force_fsg_nav_bar`, y entonces si la accesibilidad se para no hay forma de navegar. **Probado por
+ADB en el Redmi (build 145)**: arriba lleva al inicio, mantener abre las recientes de HyperOS, los dos bordes son
+atrás y en la pantalla de inicio de Catapult deslizar abre el cajón. Encendido en el Redmi. Sin probar con el dedo.
 
 ## Widget «Resumen» de Tesela (2026-12-18)
 
