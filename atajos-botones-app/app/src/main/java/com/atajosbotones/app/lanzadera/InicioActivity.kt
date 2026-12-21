@@ -156,6 +156,7 @@ class InicioActivity : Activity() {
     override fun onResume() {
         super.onResume()
         reanudada = true
+        GestosNavegacion.enInicio = this
         // Con Shizuku: el panel de HyperOS no baja mientras se ve la pantalla de inicio (en el cajón, sí).
         bloquearSiToca()
         ponerFranjaSuperior()
@@ -180,6 +181,7 @@ class InicioActivity : Activity() {
     override fun onPause() {
         super.onPause()
         reanudada = false
+        if (GestosNavegacion.enInicio === this) GestosNavegacion.enInicio = null
         FranjaSuperior.alInicio(null, false)
         Bloqueo.salir(this)
         menu?.cerrar()

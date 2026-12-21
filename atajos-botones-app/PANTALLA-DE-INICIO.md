@@ -302,6 +302,19 @@ rutinas. Contenido (prefs `menos_uno`):
 
 **Sin probar en el móvil.**
 
+## Navegación por gestos de Catapult (2026-12-21)
+
+HyperOS no deja sus gestos con otra pantalla de inicio. Se probó `adb shell settings put global force_fsg_nav_bar 1`
+en el Redmi 17 5G (HyperOS 4, Android 17): quita los botones (`navigation_mode` pasa a 2) pero el usuario comprobó
+que **ni inicio, ni recientes, ni atrás funcionan**, así que se dejó en 0 (botones). Por eso los hace Catapult
+(`lanzadera/GestosNavegacion.kt`, ajuste `GESTOS_NAVEGACION`, apagado de serie; Ajustes de la pantalla de inicio ›
+«Navegación por gestos de Catapult»): tres franjas de accesibilidad invisibles, abajo (18 dp, justo encima de la
+barra de botones) y en el centro de los bordes (14 dp). Arriba = `GLOBAL_ACTION_HOME` (en la pantalla de inicio de
+Catapult se le pasa el gesto para que abra el cajón), deslizar y quedarse quieto 220 ms = `GLOBAL_ACTION_RECENTS`,
+hacia dentro desde un borde = `GLOBAL_ACTION_BACK`. Lo que no es gesto se repite debajo con `dispatchGesture`, como
+`FranjaSuperior`. Solo en vertical, desbloqueado y con la pantalla encendida. Los botones del sistema siguen: quitarlos
+solo se puede con `force_fsg_nav_bar`, y entonces si la accesibilidad se para no hay forma de navegar. **Sin probar.**
+
 ## Widget «Resumen» de Tesela (2026-12-18)
 
 4×2 (`TipoWidget.RESUMEN`, `WidgetResumen`): hora, día y tiempo (de la ubicación si el tiempo está en automático) a la

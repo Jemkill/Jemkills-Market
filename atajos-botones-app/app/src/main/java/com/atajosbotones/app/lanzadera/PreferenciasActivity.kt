@@ -252,6 +252,13 @@ class PreferenciasActivity : Pantalla() {
             Ajustes.PANELES_EN_APPS,
         ) { FranjaSuperior.actualizar() }
         interruptor(
+            "Navegación por gestos de Catapult",
+            "HyperOS no deja usar sus gestos con otra pantalla de inicio. Con esto: deslizar hacia arriba desde " +
+                "abajo va al inicio, deslizar y mantener abre las recientes, y deslizar desde un borde hacia dentro " +
+                "es atrás. Los botones de abajo siguen ahí. Necesita la accesibilidad de Catapult.",
+            Ajustes.GESTOS_NAVEGACION,
+        ) { GestosNavegacion.actualizar() }
+        interruptor(
             "Recuperar la pantalla de inicio",
             "Si HyperOS deja de usar Catapult por su cuenta, vuelve a ponerla (con Shizuku). Apágalo antes de " +
                 "cambiar de launcher a propósito.",

@@ -1,0 +1,250 @@
+package com.atajosbotones.app.lanzadera
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.annotation.SuppressLint
+import android.app.KeyguardManager
+import android.content.res.Configuration
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import com.atajosbotones.app.servicio.ServicioAtajos
+import kotlin.math.abs
+
+/**
+ * Navegación por gestos hecha por Catapult, porque HyperOS no deja usar la suya con otra pantalla de inicio (con
+ * `force_fsg_nav_bar = 1` quita los botones, pero ni inicio, ni recientes ni atrás responden; probado en el Redmi
+ * 17 5G con HyperOS 4 el 2026-12-21).
+ *
+ * Tres franjas invisibles de la accesibilidad de Catapult:
+ * - **abajo**, justo encima de la barra de botones (o en el borde si no hay barra): deslizar hacia arriba va a la
+ *   pantalla de inicio; deslizar y mantener quieto un momento abre las apps recientes. En la pantalla de inicio de
+ *   Catapult, deslizar hacia arriba se le pasa a ella (abre el cajón), y mantener sigue abriendo recientes.
+ * - **izquierda y derecha**, en la parte central de los bordes: deslizar hacia dentro es «atrás».
+ *
+ * Lo que no es un gesto (un toque, desplazar una lista junto al borde) se **repite debajo** con la accesibilidad,
+ * igual que hace [FranjaSuperior], para no quitar esa zona a las apps.
+ * Solo con el ajuste [Ajustes.GESTOS_NAVEGACION], en vertical, con la pantalla encendida y el móvil desbloqueado.
+ */
+object GestosNavegacion {
+
+    private var servicio: ServicioAtajos? = null
+    private val vistas = mutableListOf<Pair<View, WindowManager.LayoutParams>>()
+    private val principal = Handler(Looper.getMainLooper())
+
+    /** La pantalla de inicio de Catapult avisa al ponerse delante o quitarse. */
+    var enInicio: InicioActivity? = null
+
+    private fun toca(s: ServicioAtajos): Boolean {
+        if (!Ajustes.b(s, Ajustes.GESTOS_NAVEGACION)) return false
+        if (s.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) return false
+        if (s.getSystemService(android.os.PowerManager::class.java)?.isInteractive == false) return false
+        if (s.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true) return false
+        return true
+    }
+
+    /** Pone o quita las franjas. La llaman el servicio (encender, bloquear, girar) y los ajustes. */
+    fun actualizar() {
+        val s = ServicioAtajos.instancia
+        if (s == null || !toca(s)) {
+            quitar()
+            return
+        }
+        if (servicio === s && vistas.isNotEmpty()) return
+        quitar()
+        mostrar(s)
+    }
+
+    @SuppressLint("InternalInsetResource", "DiscouragedApi")
+    private fun altoBarraBotones(s: ServicioAtajos): Int {
+        // Con gestos del sistema (modo 2) no hay barra de botones: la franja va pegada al borde.
+        val modo = try {
+            Settings.Secure.getInt(s.contentResolver, "navigation_mode", 0)
+        } catch (_: Exception) {
+            0
+        }
+        if (modo == 2) return 0
+        val id = s.resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        return if (id != 0) s.resources.getDimensionPixelSize(id) else 0
+    }
+
+    private fun mostrar(s: ServicioAtajos) {
+        val wm = s.getSystemService(WindowManager::class.java) ?: return
+        val dm = s.resources.displayMetrics
+        val alto = maxOf(dm.heightPixels, dm.widthPixels)
+        fun lp(ancho: Int, altoV: Int, gravedad: Int, y: Int) = WindowManager.LayoutParams(
+            ancho,
+            altoV,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = gravedad
+            this.y = y
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
+        val lateralAlto = (alto * 0.5f).toInt()
+        val lateralY = (alto * 0.08f).toInt() // un poco por debajo del centro, donde llega el pulgar
+        val piezas = listOf(
+            Franja(s, Franja.ABAJO) to lp(WindowManager.LayoutParams.MATCH_PARENT, s.dp(18), Gravity.BOTTOM or Gravity.START, altoBarraBotones(s)),
+            Franja(s, Franja.IZQUIERDA) to lp(s.dp(14), lateralAlto, Gravity.START or Gravity.CENTER_VERTICAL, lateralY),
+            Franja(s, Franja.DERECHA) to lp(s.dp(14), lateralAlto, Gravity.END or Gravity.CENTER_VERTICAL, lateralY),
+        )
+        for ((v, p) in piezas) {
+            try {
+                wm.addView(v, p)
+                vistas += v to p
+            } catch (_: Exception) {
+            }
+        }
+        servicio = s
+    }
+
+    fun quitar() {
+        val wm = servicio?.getSystemService(WindowManager::class.java)
+        for ((v, _) in vistas) try {
+            wm?.removeViewImmediate(v)
+        } catch (_: Exception) {
+        }
+        vistas.clear()
+        servicio = null
+    }
+
+    fun alPararServicio() = quitar()
+
+    /** Deja pasar los toques un momento mientras se repite el gesto debajo de las franjas. */
+    private fun atravesables(si: Boolean) {
+        val wm = servicio?.getSystemService(WindowManager::class.java) ?: return
+        for ((v, lp) in vistas) {
+            lp.flags = if (si) lp.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            else lp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            try {
+                wm.updateViewLayout(v, lp)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /** Repite debajo lo que el dedo hizo en la franja (un toque o un desplazamiento que no era un gesto). */
+    private fun repetir(s: ServicioAtajos, puntos: List<Pair<Float, Float>>, duracion: Long) {
+        if (puntos.isEmpty()) return
+        val path = Path().apply {
+            moveTo(puntos[0].first, puntos[0].second)
+            if (puntos.size == 1) lineTo(puntos[0].first, puntos[0].second)
+            for (i in 1 until puntos.size) lineTo(puntos[i].first, puntos[i].second)
+        }
+        val gesto = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, duracion.coerceIn(1L, 2000L)))
+            .build()
+        atravesables(true)
+        val terminar = Runnable { atravesables(false) }
+        val fin = object : AccessibilityService.GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) { principal.postDelayed(terminar, 40) }
+            override fun onCancelled(g: GestureDescription?) { principal.postDelayed(terminar, 40) }
+        }
+        principal.postDelayed({
+            val ok = try {
+                s.dispatchGesture(gesto, fin, principal)
+            } catch (_: Exception) {
+                false
+            }
+            if (!ok) terminar.run()
+        }, 50)
+    }
+
+    @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
+    private class Franja(private val s: ServicioAtajos, private val lado: Int) : View(s) {
+        companion object {
+            const val ABAJO = 0
+            const val IZQUIERDA = 1
+            const val DERECHA = 2
+        }
+
+        private val puntos = mutableListOf<Pair<Float, Float>>()
+        private var t0 = 0L
+        private var x0 = 0f
+        private var y0 = 0f
+        private var hecho = false // ya se ha lanzado una acción (recientes): el resto del gesto se ignora
+        private val umbralGesto = s.dp(40)
+        private val quieto = s.dp(8)
+        private var ultimoX = 0f
+        private var ultimoY = 0f
+
+        /** Deslizar hacia arriba y quedarse quieto: recientes. */
+        private val mantener = Runnable {
+            if (!hecho && y0 - ultimoY > umbralGesto) {
+                hecho = true
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
+            }
+        }
+
+        override fun onTouchEvent(ev: MotionEvent): Boolean {
+            val x = ev.rawX
+            val y = ev.rawY
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    puntos.clear()
+                    puntos += x to y
+                    t0 = SystemClock.uptimeMillis()
+                    x0 = x; y0 = y; ultimoX = x; ultimoY = y
+                    hecho = false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    puntos += x to y
+                    if (lado == ABAJO && !hecho) {
+                        // Cada vez que el dedo se mueve, vuelve a contar el rato quieto.
+                        if (abs(x - ultimoX) > quieto || abs(y - ultimoY) > quieto) {
+                            ultimoX = x; ultimoY = y
+                            removeCallbacks(mantener)
+                            postDelayed(mantener, 220)
+                        }
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    removeCallbacks(mantener)
+                    puntos += x to y
+                    val cancelado = ev.actionMasked == MotionEvent.ACTION_CANCEL
+                    if (!cancelado && !hecho) soltar(x, y)
+                }
+            }
+            return true
+        }
+
+        private fun soltar(x: Float, y: Float) {
+            val dx = x - x0
+            val dy = y - y0
+            val dur = SystemClock.uptimeMillis() - t0
+            when (lado) {
+                ABAJO -> if (-dy > umbralGesto && -dy > abs(dx)) {
+                    if (enInicio != null) {
+                        // En la pantalla de inicio de Catapult, deslizar hacia arriba es suyo (abre el cajón).
+                        repetir(s, puntos.toList(), dur)
+                    } else {
+                        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+                    }
+                    return
+                }
+                IZQUIERDA -> if (dx > umbralGesto && dx > abs(dy)) return atras()
+                DERECHA -> if (-dx > umbralGesto && -dx > abs(dy)) return atras()
+            }
+            // No era un gesto: para la app de debajo.
+            repetir(s, puntos.toList(), dur)
+        }
+
+        private fun atras() {
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        }
+    }
+}

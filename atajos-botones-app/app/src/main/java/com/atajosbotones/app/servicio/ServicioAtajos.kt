@@ -102,6 +102,7 @@ class ServicioAtajos : AccessibilityService() {
         Vigilante.marcarDeseado(this, true)
         Avisos.quitarServicioDetenido(this)
         FranjaSuperior.actualizar()
+        com.atajosbotones.app.lanzadera.GestosNavegacion.actualizar()
         mantenerActivo(true)
 
         alcance.launch {
@@ -192,6 +193,7 @@ class ServicioAtajos : AccessibilityService() {
             }
             // Con el móvil bloqueado no hay franja de los paneles; al desbloquearlo, vuelve.
             FranjaSuperior.actualizar()
+            com.atajosbotones.app.lanzadera.GestosNavegacion.actualizar()
         }
     }
 
@@ -254,6 +256,7 @@ class ServicioAtajos : AccessibilityService() {
         super.onConfigurationChanged(newConfig)
         try {
             FranjaSuperior.actualizar()
+            com.atajosbotones.app.lanzadera.GestosNavegacion.actualizar()
         } catch (e: Exception) {
             RegistroErrores.guardar(this, e, fatal = false)
         }
@@ -267,6 +270,7 @@ class ServicioAtajos : AccessibilityService() {
     override fun onUnbind(intent: Intent?): Boolean {
         quitarGesto()
         FranjaSuperior.alPararServicio(this)
+        com.atajosbotones.app.lanzadera.GestosNavegacion.alPararServicio()
         return super.onUnbind(intent)
     }
 
@@ -512,6 +516,7 @@ class ServicioAtajos : AccessibilityService() {
 
     override fun onDestroy() {
         FranjaSuperior.alPararServicio(this)
+        com.atajosbotones.app.lanzadera.GestosNavegacion.alPararServicio()
         if (instancia === this) instancia = null
         quitarGesto()
         if (::detector.isInitialized) detector.reiniciar()
