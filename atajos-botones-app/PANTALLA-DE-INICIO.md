@@ -328,7 +328,8 @@ bloqueado y, al desbloquear, `isKeyguardLocked` aún podía decir «bloqueado»,
 ocultos. Se arregló por ADB (`pm revoke … WRITE_SECURE_SETTINGS` para que Catapult no volviera a ocultarlos y
 `force_fsg_nav_bar 0`). Desde la build 155, regla: **sin franjas puestas, siempre botones** (`ponerBotones` solo pone 1
 con las tres franjas en pantalla), reintentos cada 700 ms tras desbloquear y un seguro para que las franjas no se
-queden «atravesables».
+queden «atravesables». **Probado (build 156)**: por ADB, al bloquear vuelven los botones; el usuario confirmó que al
+desbloquear vuelven los gestos y se ocultan los botones.
 
 ## Recientes de Catapult (2026-12-21)
 
