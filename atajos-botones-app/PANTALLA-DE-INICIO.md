@@ -329,7 +329,10 @@ ocultos. Se arregló por ADB (`pm revoke … WRITE_SECURE_SETTINGS` para que Cat
 `force_fsg_nav_bar 0`). Desde la build 155, regla: **sin franjas puestas, siempre botones** (`ponerBotones` solo pone 1
 con las tres franjas en pantalla), reintentos cada 700 ms tras desbloquear y un seguro para que las franjas no se
 queden «atravesables». **Probado (build 156)**: por ADB, al bloquear vuelven los botones; el usuario confirmó que al
-desbloquear vuelven los gestos y se ocultan los botones.
+desbloquear vuelven los gestos y se ocultan los botones. **Revisión (build 157)**: con las franjas puestas, cada 3 s
+`GestosNavegacion.revision` comprueba que siguen en pantalla, que responden (sin `FLAG_NOT_TOUCHABLE` fuera de un gesto
+repetido) y que el servicio es el mismo; si no, las rehace. Si Android cierra Catapult, `revisarSinServicio` (desde el
+Vigilante cada 10 min y 8 s después de arrancar la app) vuelve a poner los botones.
 
 ## Recientes de Catapult (2026-12-21)
 

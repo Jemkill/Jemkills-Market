@@ -92,6 +92,11 @@ object Vigilante {
      * Si funciona, vuelve a poner la notificación fija por si el sistema o el usuario la han quitado.
      */
     fun comprobar(contexto: Context) {
+        // Sin servicio no hay gestos de Catapult: que no se queden ocultos los botones del sistema.
+        try {
+            com.atajosbotones.app.lanzadera.GestosNavegacion.revisarSinServicio(contexto)
+        } catch (_: Throwable) {
+        }
         if (!deseado(contexto)) return
         when (estado(contexto)) {
             Estado.FUNCIONANDO -> {

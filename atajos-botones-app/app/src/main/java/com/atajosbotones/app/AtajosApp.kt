@@ -46,6 +46,13 @@ class AtajosApp : Application() {
     override fun onCreate() {
         super.onCreate()
         RegistroErrores.instalar(this)
+        // Si Android cerró Catapult con los botones ocultos y el servicio no vuelve en unos segundos, los botones sí.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            try {
+                com.atajosbotones.app.lanzadera.GestosNavegacion.revisarSinServicio(this)
+            } catch (_: Throwable) {
+            }
+        }, 8000)
         // En la build del POCO solo van Atajos, Rutinas, Iconos y Escudo: el resto ni se arranca.
         if (Funciones.extras) {
             ErroresBuscador.instalar(this)

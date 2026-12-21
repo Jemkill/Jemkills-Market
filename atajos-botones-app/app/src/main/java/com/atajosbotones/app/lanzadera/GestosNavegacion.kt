@@ -177,9 +177,72 @@ object GestosNavegacion {
             }
         }
         servicio = s
+        principal.removeCallbacks(revisar)
+        principal.postDelayed(revisar, CADA_MS)
+    }
+
+    // ── Revisión periódica ──────────────────────────────────────────────────────────────────────────────────────
+    // Cada 3 s (solo mientras hay franjas, es decir, con la pantalla encendida y desbloqueada) se comprueba que
+    // siguen en pantalla, que responden a los toques y que el servicio es el mismo; si algo falla, se rehacen.
+
+    private const val CADA_MS = 3000L
+    private val revisar = Runnable { revision() }
+
+    /** Hasta cuándo es normal que las franjas dejen pasar los toques (mientras se repite un gesto debajo). */
+    @Volatile
+    private var repitiendoHasta = 0L
+
+    private fun revision() {
+        val s = servicio
+        if (s == null || s !== ServicioAtajos.instancia) {
+            rehacer()
+            return
+        }
+        val ahora = SystemClock.uptimeMillis()
+        var mal = vistas.size != 3
+        var atascadas = false
+        for ((v, lp) in vistas) {
+            if (!v.isAttachedToWindow || v.windowVisibility != View.VISIBLE) mal = true
+            if (lp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE != 0 && ahora > repitiendoHasta) atascadas = true
+        }
+        if (mal) {
+            android.util.Log.w("GestosNavegacion", "franjas perdidas: se vuelven a poner")
+            rehacer()
+            return
+        }
+        if (atascadas) {
+            android.util.Log.w("GestosNavegacion", "franjas sin responder: se arreglan")
+            atravesables(false)
+        }
+        // Que los botones estén como deben (por si otra cosa ha cambiado el ajuste).
+        ponerBotones(s, ocultarBotones(s) && vistas.size == 3)
+        principal.removeCallbacks(revisar)
+        if (vistas.isNotEmpty()) principal.postDelayed(revisar, CADA_MS)
+    }
+
+    private fun rehacer() {
+        quitar()
+        colocadas = ""
+        actualizar()
+    }
+
+    /**
+     * Para cuando el servicio no está (Android ha cerrado Catapult): lo llaman el Vigilante y el arranque de la app.
+     * Si los botones están ocultos y no hay servicio, no hay franjas: se vuelven a poner los botones.
+     */
+    fun revisarSinServicio(c: android.content.Context) {
+        if (ServicioAtajos.instancia != null) return
+        try {
+            if (Settings.Global.getInt(c.contentResolver, "force_fsg_nav_bar", 0) == 1) {
+                android.util.Log.w("GestosNavegacion", "botones ocultos sin servicio: se vuelven a poner")
+                ponerBotones(c, false)
+            }
+        } catch (_: Exception) {
+        }
     }
 
     fun quitar() {
+        principal.removeCallbacks(revisar)
         val wm = servicio?.getSystemService(WindowManager::class.java)
         for ((v, _) in vistas) try {
             wm?.removeViewImmediate(v)
@@ -225,6 +288,7 @@ object GestosNavegacion {
         val gesto = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, duracion.coerceIn(1L, 2000L)))
             .build()
+        repitiendoHasta = SystemClock.uptimeMillis() + duracion.coerceIn(1L, 2000L) + 900
         atravesables(true)
         val terminar = Runnable { atravesables(false) }
         principal.postDelayed(terminar, duracion.coerceIn(1L, 2000L) + 800)
