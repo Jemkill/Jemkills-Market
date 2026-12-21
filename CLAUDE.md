@@ -234,6 +234,12 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   barra de cupo de cada IA (`buscar/Cupo.kt`, probada). Build 20: Brave de segundo buscador (corta enseguida y no da precios de las tiendas que bloquean; ver README). Pendiente (prometido
   al usuario): buscar a partir de un enlace de Amazon (EAN/modelo) en todas las tiendas y por foto (Gemini).
   Ojo: Chup Chup usa DuckDuckGo en `importar/BuscadorWeb.kt` y probablemente esa parte también haya dejado de ir.
+- `radar-app/` → app **Radar** (paquete `com.catapult.radar`, workflow `radar-apk.yml`, release «Radar (build N)»,
+  `radar-N.apk`, solo `arm64-v8a`), creada el 2026-12-21: el usuario pidió una estética moderna para la app de Play
+  «Air Traffic» (`eu.flightapps.airtraffic`); no se toca ese APK (es de otro y su clave de Google Maps muere al
+  refirmar), se hizo una propia. Tráfico aéreo en directo con MapLibre + OpenFreeMap (sin clave), adsb.lol
+  (posiciones), adsbdb (rutas, sin ceros: IBE0151 → IBE151) y Planespotters (fotos, con autor). Detalles en su
+  README. **Sin probar en el móvil.**
 - `mi-dieta-app/` (workflow `mi-dieta-apk.yml`): solo se compila cuando cambia su carpeta. Antes se compilaba
   en cada push y su release salía como «Latest» tapando la de Catapult.
 - `escudo-app/` → app **Calladito** (workflow `escudo-apk.yml`, release «Calladito (build N)»,
