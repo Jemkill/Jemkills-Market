@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -231,7 +232,15 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
 
     eligiendo?.let { cual ->
         val inicial = (if (cual == "ida") ida else vuelta ?: ida)?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
-        val estado = rememberDatePickerState(initialSelectedDateMillis = inicial)
+        val hoy = remember { LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
+        val estado = rememberDatePickerState(
+            initialSelectedDateMillis = inicial,
+            // Sin fechas pasadas.
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= hoy
+                override fun isSelectableYear(year: Int) = year >= LocalDate.now().year
+            },
+        )
         DatePickerDialog(
             onDismissRequest = { eligiendo = null },
             confirmButton = {

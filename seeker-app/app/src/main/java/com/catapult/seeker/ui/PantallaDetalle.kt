@@ -172,7 +172,8 @@ private fun Cabecera(d: Deseo, revisando: Boolean, revisar: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Revisado ${haceCuanto(d.ultimaRevision)}" + if (!d.activo) " · en pausa" else "",
+                    (if (d.ultimaRevision > 0) "Revisado ${haceCuanto(d.ultimaRevision)}" else "Sin revisar todavía") +
+                        if (!d.activo) " · en pausa" else "",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )

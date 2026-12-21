@@ -97,6 +97,9 @@ object Texto {
     fun coincide(nombre: String, titulo: String, excluir: List<String>): Boolean {
         val t = " " + normalizar(titulo) + " "
         val n = " " + normalizar(nombre) + " "
+        // Packs («Switch 2 + Mario Kart») solo si se piden: tienen otro precio.
+        if ('+' in titulo && '+' !in nombre) return false
+        if (listOf("pack", "bundle", "lote").any { " $it " in t && " $it " !in n }) return false
         if (excluir.any { e -> val x = normalizar(e); x.isNotBlank() && " $x " in t && " $x " !in n }) return false
         val claves = palabras(nombre).filter { it !in VACIAS }
         if (claves.isEmpty()) return false
