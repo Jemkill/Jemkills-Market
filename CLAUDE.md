@@ -272,6 +272,10 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   iniciar sesión ahí, se entra por teléfono/SMS) **probado por el usuario: funciona y marca los ya importados**;
   importar varios enlaces en segundo plano con servicio en primer plano. El WebView necesita `MATCH_PARENT` (con
   WRAP_CONTENT, `100vh` vale 0 y TikTok sale en negro).
+- `centralita-app/` → **Centralita** (paquete `com.example.centralitabridge`, workflow `centralita-apk.yml`, release
+  «Centralita (build N)» con `centralita-N.apk` y `CentralitaPC.exe`): contestar, colgar y llamar con el móvil desde
+  el PC (servidor TCP 8765 con token en el móvil, cliente tkinter en `pc/` por WiFi o USB con `adb forward`). Traída
+  el 2026-12-21 desde un proyecto suelto; el usuario dice que no es de la empresa. Detalles en su README.
 - `lanzadera-app/` (app **Lanzadera**, `com.catapult.lanzadera`): **ya no existe**, se unió a Catapult el
   2026-12-16 (ver «Pantalla de inicio» arriba). Probada antes por ADB en el **Redmi 17 5G** (build 9, HyperOS 4,
   Android 17, inicio de 5 × 8): copia de la pantalla de HyperOS, bloqueo del panel, barra de Google y gesto del

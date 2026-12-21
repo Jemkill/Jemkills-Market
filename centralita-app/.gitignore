@@ -1,0 +1,11 @@
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+pc/build/
+pc/dist/
+pc/*.spec
+pc/config.json
+__pycache__/

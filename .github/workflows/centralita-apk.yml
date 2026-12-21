@@ -1,0 +1,110 @@
+name: Centralita – APK Android y programa del PC
+
+# Centralita: contestar y colgar las llamadas del móvil desde el PC. La app del móvil está en centralita-app/android y
+# la del PC (Python) en centralita-app/pc. La release lleva el APK y CentralitaPC.exe.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'centralita-app/**'
+      - '.github/workflows/centralita-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # necesario para crear la Release
+
+concurrency:
+  group: centralita-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: centralita-app/android
+    env:
+      APK_NAME: centralita-${{ github.run_number }}.apk
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: |
+            centralita-app/android/*.gradle.kts
+            centralita-app/android/app/*.gradle.kts
+            centralita-app/android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Comprobar Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && test -d "$ANDROID_HOME"
+
+      - name: Clave de firma de debug
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+          else
+            echo "::warning::No existe el secreto ANDROID_DEBUG_KEYSTORE: este APK no podrá instalarse encima de versiones anteriores."
+          fi
+
+      - name: Compilar APK (debug)
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/$APK_NAME"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: centralita-apk
+          path: ${{ env.APK_NAME }}
+          if-no-files-found: error
+
+  pc:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: centralita-app/pc
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Crear CentralitaPC.exe
+        run: |
+          python -m py_compile centralita_pc.py
+          pip install pyinstaller
+          pyinstaller --onefile --noconsole --name CentralitaPC centralita_pc.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: centralita-pc
+          path: centralita-app/pc/dist/CentralitaPC.exe
+          if-no-files-found: error
+
+  release:
+    needs: [apk, pc]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: centralita-build-${{ github.run_number }}
+          name: Centralita (build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          body: |
+            Centralita: contesta, cuelga y haz llamadas del móvil Android desde el PC con Windows.
+            - `centralita-N.apk`: la app del móvil (instálala y pulsa los tres botones por orden).
+            - `CentralitaPC.exe`: el programa del PC (no necesita Python).
+            Instrucciones en `centralita-app/README.md`.
+          files: |
+            centralita-${{ github.run_number }}.apk
+            CentralitaPC.exe
+          # La release «Latest» sigue siendo la de Catapult.
+          make_latest: false
