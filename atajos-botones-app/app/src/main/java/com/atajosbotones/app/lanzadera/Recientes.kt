@@ -71,30 +71,53 @@ object Recientes {
         }
         if (metodos.isEmpty()) android.util.Log.w("Recientes", "sin getTaskSnapshot")
         // Primero la guardada de baja resolución (menos memoria), luego la normal y, si no hay, se hace una ahora.
-        for ((dueño, m) in metodos) for (baja in listOf(true, false)) {
-            if (m.name == "takeTaskSnapshot" && baja) continue
-            val args = m.parameterTypes.mapIndexed { i, t ->
-                when {
-                    i == 0 -> id
-                    t == Boolean::class.javaPrimitiveType -> if (m.name == "getTaskSnapshot" && i == 1) baja else (m.name == "takeTaskSnapshot")
-                    // Android 17: getTaskSnapshot(taskId, long, resolución); 0 = la que haya.
-                    t == Long::class.javaPrimitiveType -> 0L
-                    t == Int::class.javaPrimitiveType -> if (baja) 0 else 1
-                    else -> null
+        for ((dueño, m) in metodos) {
+            val tipos = m.parameterTypes
+            val conLong = tipos.any { it == Long::class.javaPrimitiveType }
+            // Android 17: getTaskSnapshot(taskId, long banderas, int resolución). Se prueban las combinaciones que
+            // tienen sentido (resolución baja, alta o cualquiera; sin banderas o con REFERENCE_WRITE_TO_PARCEL = 8)
+            // y se recuerda la que da imagen.
+            val pruebas = combinacion?.let { listOf(it) } ?: if (conLong) {
+                listOf(2 to 0L, 2 to 8L, 1 to 0L, 1 to 8L, 3 to 0L, 3 to 8L)
+            } else {
+                listOf(1 to 0L, 0 to 0L)
+            }
+            for ((res, banderas) in pruebas) {
+                if (m.name == "takeTaskSnapshot" && res == 2) continue
+                var bools = 0
+                val args = tipos.mapIndexed { i, t ->
+                    when {
+                        i == 0 -> id
+                        t == Boolean::class.javaPrimitiveType -> {
+                            bools++
+                            // getTaskSnapshot(id, isLowResolution, …) hasta Android 16; takeTaskSnapshot(id, updateCache).
+                            if (m.name == "getTaskSnapshot" && bools == 1) res == 1 else m.name == "takeTaskSnapshot"
+                        }
+                        t == Long::class.javaPrimitiveType -> banderas
+                        t == Int::class.javaPrimitiveType -> res
+                        else -> null
+                    }
+                }.toTypedArray()
+                val snap = try {
+                    m.invoke(dueño, *args)
+                } catch (e: Throwable) {
+                    android.util.Log.w("Recientes", "${m.name}${tipos.map { it.simpleName }} ($res, $banderas) falla: ${(e.cause ?: e)}")
+                    null
+                } ?: continue
+                val bmp = aBitmap(snap)
+                if (bmp != null) {
+                    if (combinacion == null && conLong) android.util.Log.i("Recientes", "${m.name} con resolución $res y banderas $banderas")
+                    if (conLong) combinacion = res to banderas
+                    return bmp
                 }
-            }.toTypedArray()
-            val snap = try {
-                m.invoke(dueño, *args)
-            } catch (e: Throwable) {
-                android.util.Log.w("Recientes", "${m.name}${m.parameterTypes.map { it.simpleName }} falla: ${(e.cause ?: e)}")
-                null
-            } ?: continue
-            val bmp = aBitmap(snap)
-            if (bmp != null) return bmp
-            android.util.Log.w("Recientes", "${m.name}: captura sin imagen (${snap.javaClass.name})")
+                android.util.Log.w("Recientes", "${m.name} ($res, $banderas): captura sin imagen")
+            }
         }
         return null
     }
+
+    /** La combinación de [captura] que funcionó en este móvil. */
+    private var combinacion: Pair<Int, Long>? = null
 
     private var gestor: Any? = null
 
