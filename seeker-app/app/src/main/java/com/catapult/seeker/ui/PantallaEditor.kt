@@ -1,0 +1,264 @@
+package com.catapult.seeker.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.catapult.seeker.buscar.PrecioWeb
+import com.catapult.seeker.buscar.Texto
+import com.catapult.seeker.datos.Almacen
+import com.catapult.seeker.datos.Deseo
+import com.catapult.seeker.datos.Tipo
+import com.catapult.seeker.datos.Vuelo
+import com.catapult.seeker.trabajo.Programador
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () -> Unit, guardado: (String) -> Unit) {
+    val contexto = LocalContext.current
+    val alcance = rememberCoroutineScope()
+    val previo = remember(id) { id?.let { Almacen.buscar(it) } }
+    val v0 = previo?.vuelo
+
+    var nombre by remember { mutableStateOf(previo?.nombre.orEmpty()) }
+    var objetivo by remember { mutableStateOf(previo?.objetivo?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString().replace('.', ',') }.orEmpty()) }
+    var enlaces by remember { mutableStateOf(previo?.enlaces?.joinToString("\n") ?: enlaceInicial?.takeIf { it.startsWith("http") }.orEmpty()) }
+    var excluir by remember { mutableStateOf(previo?.excluir?.joinToString(", ").orEmpty()) }
+    var buscarEnTiendas by remember { mutableStateOf(previo?.buscarEnTiendas ?: true) }
+
+    var origen by remember { mutableStateOf(v0?.origen.orEmpty()) }
+    var destino by remember { mutableStateOf(v0?.destino.orEmpty()) }
+    var ida by remember { mutableStateOf(v0?.ida?.let { LocalDate.parse(it) }) }
+    var vuelta by remember { mutableStateOf(v0?.vuelta?.let { LocalDate.parse(it) }) }
+    var conVuelta by remember { mutableStateOf(v0?.vuelta != null || v0 == null) }
+    var flex by remember { mutableStateOf((v0?.flexDias ?: 0).toFloat()) }
+    var directos by remember { mutableStateOf(v0?.soloDirectos ?: false) }
+    var pasajeros by remember { mutableStateOf(v0?.pasajeros ?: 1) }
+
+    var eligiendo by remember { mutableStateOf<String?>(null) } // "ida" / "vuelta"
+    var error by remember { mutableStateOf<String?>(null) }
+    var leyendo by remember { mutableStateOf(false) }
+
+    // Enlace compartido desde otra app: se lee el nombre del producto de la página.
+    LaunchedEffect(enlaceInicial) {
+        val url = enlaceInicial?.takeIf { it.startsWith("http") } ?: run {
+            if (enlaceInicial != null && nombre.isBlank()) nombre = enlaceInicial.take(120)
+            return@LaunchedEffect
+        }
+        if (previo != null || nombre.isNotBlank()) return@LaunchedEffect
+        leyendo = true
+        val leido = withContext(Dispatchers.IO) { runCatching { PrecioWeb.leer(url) }.getOrNull() }
+        if (nombre.isBlank()) nombre = leido?.titulo?.let(::acortarTitulo).orEmpty()
+        leyendo = false
+    }
+
+    fun guardar() {
+        val precioObjetivo = objetivo.takeIf { it.isNotBlank() }?.let { Texto.precio(it) }
+        if (objetivo.isNotBlank() && precioObjetivo == null) { error = "El precio objetivo no es un número"; return }
+        val nuevo: Deseo = if (tipo == Tipo.PRODUCTO) {
+            val listaEnlaces = enlaces.split('\n', ' ').map { it.trim() }.filter { it.startsWith("http") }
+            if (nombre.isBlank()) { error = "Pon el nombre del producto"; return }
+            if (!buscarEnTiendas && listaEnlaces.isEmpty()) { error = "Sin búsqueda en tiendas hace falta al menos un enlace"; return }
+            (previo ?: Deseo(id = Almacen.nuevoId(), tipo = Tipo.PRODUCTO, nombre = "")).copy(
+                nombre = nombre.trim(),
+                objetivo = precioObjetivo,
+                enlaces = listaEnlaces,
+                excluir = excluir.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() },
+                buscarEnTiendas = buscarEnTiendas,
+            )
+        } else {
+            val o = origen.trim().uppercase()
+            val de = destino.trim().uppercase()
+            if (o.length != 3 || de.length != 3) { error = "Origen y destino: código de 3 letras del aeropuerto (SDR, MAD, BCN…)"; return }
+            val fIda = ida ?: run { error = "Elige la fecha de ida"; return }
+            val fVuelta = if (conVuelta) vuelta ?: run { error = "Elige la fecha de vuelta"; return } else null
+            if (fVuelta != null && fVuelta < fIda) { error = "La vuelta es antes que la ida"; return }
+            val vuelo = Vuelo(o, de, fIda.toString(), fVuelta?.toString(), flex.toInt(), directos, pasajeros)
+            val cambiaRuta = previo?.vuelo?.let { it != vuelo } ?: false
+            (previo ?: Deseo(id = Almacen.nuevoId(), tipo = Tipo.VUELO, nombre = "")).copy(
+                nombre = nombre.trim().ifBlank { "$o → $de" },
+                objetivo = precioObjetivo,
+                vuelo = vuelo,
+            ).let { d ->
+                // Con otra ruta o fechas, el historial anterior ya no sirve para comparar.
+                if (cambiaRuta) d.copy(ofertas = emptyList(), historial = emptyList(), ultimoAvisado = null) else d
+            }
+        }
+        alcance.launch {
+            Almacen.guardar(nuevo)
+            Programador.revisarUno(contexto, nuevo.id)
+            guardado(nuevo.id)
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (previo != null) "Editar" else if (tipo == Tipo.VUELO) "Nuevo vuelo" else "Nuevo producto") },
+                navigationIcon = { IconButton(onClick = atras) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Atrás") } },
+                actions = { TextButton(onClick = ::guardar) { Text("Guardar") } },
+            )
+        },
+    ) { margen ->
+        Column(
+            Modifier.fillMaxSize().padding(margen).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (tipo == Tipo.PRODUCTO) {
+                OutlinedTextField(
+                    nombre, { nombre = it }, Modifier.fillMaxWidth(),
+                    label = { Text(if (leyendo) "Leyendo la página…" else "Qué buscas") },
+                    placeholder = { Text("Nintendo Switch 2") },
+                    supportingText = { Text("Cuanto más concreto, mejor (modelo, capacidad, color…)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        origen, { origen = it.take(3) }, Modifier.weight(1f), label = { Text("Desde") }, placeholder = { Text("SDR") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    )
+                    IconButton(onClick = { val t = origen; origen = destino; destino = t }) { Icon(Icons.Filled.SwapHoriz, "Intercambiar") }
+                    OutlinedTextField(
+                        destino, { destino = it.take(3) }, Modifier.weight(1f), label = { Text("Hasta") }, placeholder = { Text("MAD") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    )
+                }
+                Text(
+                    "Código IATA de 3 letras: Santander SDR, Bilbao BIO, Madrid MAD, Barcelona BCN, Londres (todos) LON, París PAR…",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { eligiendo = "ida" }, Modifier.weight(1f)) { Text("Ida: " + (ida?.let(::fecha) ?: "elegir")) }
+                    if (conVuelta) OutlinedButton(onClick = { eligiendo = "vuelta" }, Modifier.weight(1f)) { Text("Vuelta: " + (vuelta?.let(::fecha) ?: "elegir")) }
+                }
+                Interruptor("Ida y vuelta", conVuelta) { conVuelta = it }
+                Column {
+                    Text(
+                        if (flex.toInt() == 0) "Fechas exactas" else "± ${flex.toInt()} día${if (flex.toInt() > 1) "s" else ""} de margen",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Slider(flex, { flex = it }, valueRange = 0f..7f, steps = 6)
+                }
+                Interruptor("Solo vuelos directos", directos) { directos = it }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Pasajeros", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = { if (pasajeros > 1) pasajeros-- }) { Text("−") }
+                    Text("$pasajeros", style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = { if (pasajeros < 9) pasajeros++ }) { Text("+") }
+                }
+                OutlinedTextField(
+                    nombre, { nombre = it }, Modifier.fillMaxWidth(), label = { Text("Nombre (opcional)") },
+                    placeholder = { Text("Puente de diciembre en Londres") }, singleLine = true,
+                )
+            }
+
+            OutlinedTextField(
+                objetivo, { objetivo = it }, Modifier.fillMaxWidth(),
+                label = { Text("Avisarme por debajo de (€, opcional)") },
+                supportingText = { Text("Aunque no lo pongas, te avisa de mínimos históricos y bajadas") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+
+            if (tipo == Tipo.PRODUCTO) {
+                OutlinedTextField(
+                    enlaces, { enlaces = it }, Modifier.fillMaxWidth(),
+                    label = { Text("Enlaces a vigilar (opcional, uno por línea)") },
+                    supportingText = { Text("Fichas concretas de tiendas; también puedes compartirlas con Seeker desde otra app") },
+                    minLines = 2,
+                )
+                Interruptor("Buscar también en tiendas fiables", buscarEnTiendas) { buscarEnTiendas = it }
+                OutlinedTextField(
+                    excluir, { excluir = it }, Modifier.fillMaxWidth(),
+                    label = { Text("Descartar si el título lleva (opcional)") },
+                    placeholder = { Text("mando, pack, bundle") },
+                    supportingText = { Text("Se suman a las de Ajustes (fundas, reacondicionados…)") },
+                )
+            }
+
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Button(onClick = ::guardar, Modifier.fillMaxWidth()) { Text(if (previo != null) "Guardar" else "Guardar y buscar precio") }
+        }
+    }
+
+    eligiendo?.let { cual ->
+        val inicial = (if (cual == "ida") ida else vuelta ?: ida)?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
+        val estado = rememberDatePickerState(initialSelectedDateMillis = inicial)
+        DatePickerDialog(
+            onDismissRequest = { eligiendo = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    estado.selectedDateMillis?.let { ms ->
+                        val f = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
+                        if (cual == "ida") { ida = f; if (vuelta != null && vuelta!! < f) vuelta = null } else vuelta = f
+                    }
+                    eligiendo = null
+                }) { Text("Aceptar") }
+            },
+            dismissButton = { TextButton(onClick = { eligiendo = null }) { Text("Cancelar") } },
+        ) { DatePicker(estado) }
+    }
+}
+
+@Composable
+fun Interruptor(texto: String, valor: Boolean, cambiar: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(valor, cambiar)
+    }
+}
+
+private val FORMATO = DateTimeFormatter.ofPattern("EEE d MMM", Locale("es", "ES"))
+private fun fecha(d: LocalDate): String = d.format(FORMATO)
+
+/** Los títulos de las tiendas traen coletillas («: Amazon.es: Videojuegos», «| PcComponentes»). */
+private fun acortarTitulo(t: String): String =
+    t.split(" | ", " - Amazon", ": Amazon", " – ", " | ").first().trim().take(120)

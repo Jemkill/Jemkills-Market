@@ -1,0 +1,172 @@
+package com.catapult.seeker.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.catapult.seeker.buscar.Gemini
+import com.catapult.seeker.datos.Ajustes
+import com.catapult.seeker.trabajo.Programador
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun PantallaAjustes(atras: () -> Unit) {
+    val contexto = LocalContext.current
+    val alcance = rememberCoroutineScope()
+    val a = remember { Ajustes.actual }
+
+    var intervalo by remember { mutableStateOf(a.intervaloHoras) }
+    var bajada by remember { mutableStateOf(a.bajadaMinima.toFloat()) }
+    var wifi by remember { mutableStateOf(a.soloConWifi) }
+    var tiendas by remember { mutableStateOf(a.tiendas.joinToString("\n")) }
+    var excluir by remember { mutableStateOf(a.excluir.joinToString(", ")) }
+    var gemini by remember { mutableStateOf(a.claveGemini) }
+    var travelpayouts by remember { mutableStateOf(a.tokenTravelpayouts) }
+    var ryanair by remember { mutableStateOf(a.usarRyanair) }
+    var prueba by remember { mutableStateOf<String?>(null) }
+
+    fun guardar() {
+        val nuevos = Ajustes.Valores(
+            intervaloHoras = intervalo,
+            bajadaMinima = bajada.toInt(),
+            tiendas = tiendas.split('\n', ',').map { it.trim().lowercase().removePrefix("https://").removePrefix("www.").trimEnd('/') }.filter { it.isNotEmpty() },
+            excluir = excluir.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() },
+            claveGemini = gemini,
+            tokenTravelpayouts = travelpayouts,
+            usarRyanair = ryanair,
+            soloConWifi = wifi,
+        )
+        val reprogramar = nuevos.intervaloHoras != a.intervaloHoras || nuevos.soloConWifi != a.soloConWifi
+        Ajustes.guardar(nuevos)
+        if (reprogramar) Programador.programar(contexto, reiniciar = true)
+        atras()
+    }
+
+    fun abrir(url: String) = runCatching { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Ajustes") },
+                navigationIcon = { IconButton(onClick = atras) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Atrás") } },
+                actions = { TextButton(onClick = ::guardar) { Text("Guardar") } },
+            )
+        },
+    ) { margen ->
+        Column(
+            Modifier.fillMaxSize().padding(margen).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Titulo("Cada cuánto buscar")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Ajustes.INTERVALOS.forEach { h ->
+                    FilterChip(selected = intervalo == h, onClick = { intervalo = h }, label = { Text(if (h < 24) "$h h" else "${h / 24} día${if (h > 24) "s" else ""}") })
+                }
+            }
+            Interruptor("Solo con wifi", wifi) { wifi = it }
+            Text(
+                "Android puede retrasar un poco las revisiones para ahorrar batería. HyperOS: activa «Inicio automático» " +
+                    "y batería «Sin restricciones» para Seeker, o no revisará con la app cerrada.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = {
+                runCatching {
+                    contexto.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${contexto.packageName}")))
+                }
+            }) { Text("Abrir ajustes de la app") }
+
+            HorizontalDivider()
+            Titulo("Cuándo avisar")
+            Text("Bajada mínima para avisar: ${bajada.toInt()} %", style = MaterialTheme.typography.bodyLarge)
+            Slider(bajada, { bajada = it }, valueRange = 1f..20f, steps = 18)
+            Text(
+                "Avisa al bajar de tu precio objetivo, al marcar un mínimo histórico o al bajar este porcentaje desde la revisión anterior.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            HorizontalDivider()
+            Titulo("Tiendas fiables")
+            OutlinedTextField(
+                tiendas, { tiendas = it }, Modifier.fillMaxWidth(), minLines = 4,
+                supportingText = { Text("Una web por línea. Solo se cuentan precios de estas tiendas") },
+            )
+            TextButton(onClick = { tiendas = Ajustes.TIENDAS_DE_SERIE.joinToString("\n") }) { Text("Volver a las de serie") }
+            OutlinedTextField(
+                excluir, { excluir = it }, Modifier.fillMaxWidth(), minLines = 2,
+                label = { Text("Descartar resultados que lleven") },
+                supportingText = { Text("Separadas por comas: accesorios, segunda mano…") },
+            )
+
+            HorizontalDivider()
+            Titulo("Gemini (opcional, gratis)")
+            Text(
+                "Con tu clave de Google AI Studio, Seeker también pregunta a Gemini con la búsqueda de Google: encuentra " +
+                    "más tiendas y vuelos de todas las aerolíneas. Los precios de productos se comprueban en la propia página.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                gemini, { gemini = it.trim(); prueba = null }, Modifier.fillMaxWidth(), label = { Text("Clave de Gemini") },
+                singleLine = true, visualTransformation = PasswordVisualTransformation(),
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { abrir("https://aistudio.google.com/apikey") }) { Text("Conseguir clave") }
+                OutlinedButton(enabled = gemini.isNotBlank(), onClick = {
+                    prueba = "Probando…"
+                    alcance.launch { prueba = runCatching { Gemini.probar(gemini) }.getOrElse { "✖ ${it.message}" } }
+                }) { Text("Probar") }
+            }
+            prueba?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+
+            HorizontalDivider()
+            Titulo("Vuelos")
+            Interruptor("Ryanair (sin cuenta)", ryanair) { ryanair = it }
+            Text(
+                "Travelpayouts (Aviasales) da precios de todas las aerolíneas con un token gratis: regístrate en " +
+                    "travelpayouts.com y cópialo de «Perfil › API token».",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                travelpayouts, { travelpayouts = it.trim() }, Modifier.fillMaxWidth(), label = { Text("Token de Travelpayouts") },
+                singleLine = true, visualTransformation = PasswordVisualTransformation(),
+            )
+            OutlinedButton(onClick = { abrir("https://www.travelpayouts.com/") }) { Text("Abrir Travelpayouts") }
+        }
+    }
+}
+
+@Composable
+private fun Titulo(t: String) = Text(t, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)

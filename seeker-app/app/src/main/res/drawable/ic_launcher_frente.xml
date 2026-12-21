@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lupa blanca con una flecha hacia abajo (precio que baja), dentro de la zona segura del icono adaptable (108 dp, centro de 66 dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- aro de la lupa -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="6"
+        android:fillColor="#00000000"
+        android:pathData="M50,30 a17,17 0 1,0 0.01,0 Z" />
+    <!-- mango -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:pathData="M62,59 L75,72" />
+    <!-- flecha hacia abajo dentro del aro -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M47.5,36 h5 v13 h5.5 l-8,9 -8,-9 h5.5 Z" />
+</vector>

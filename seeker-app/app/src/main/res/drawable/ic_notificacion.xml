@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono de las notificaciones: la misma lupa, en 24 dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.5" android:scaleY="1.5">
+        <path
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="6"
+            android:fillColor="#00000000"
+            android:pathData="M50,30 a17,17 0 1,0 0.01,0 Z" />
+        <path
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineCap="round"
+            android:pathData="M62,59 L75,72" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M47.5,36 h5 v13 h5.5 l-8,9 -8,-9 h5.5 Z" />
+    </group>
+</vector>
