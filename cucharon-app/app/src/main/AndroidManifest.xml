@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Claves de IA compartidas solo con las apps del usuario firmadas con la misma clave (Seeker). -->
+    <permission
+        android:name="com.catapult.permiso.CLAVES_IA"
+        android:protectionLevel="signature" />
+
     <!-- Para abrir la app de Claude con «Copiar para Claude». -->
     <queries>
         <package android:name="com.anthropic.claude" />
@@ -53,5 +58,12 @@
             android:name=".importar.ServicioImportacion"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <provider
+            android:name=".importar.ClavesCompartidas"
+            android:authorities="com.catapult.cucharon.claves"
+            android:exported="true"
+            android:readPermission="com.catapult.permiso.CLAVES_IA"
+            android:writePermission="com.catapult.permiso.CLAVES_IA" />
     </application>
 </manifest>

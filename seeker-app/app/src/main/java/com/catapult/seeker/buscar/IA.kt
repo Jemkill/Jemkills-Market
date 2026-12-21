@@ -128,6 +128,21 @@ object IA {
         "✔ Funciona (${tavily(clave, "Nintendo Switch 2 precio", listOf("amazon.es")).size} resultados de prueba)"
     }
 
+    /**
+     * Las claves que el usuario ya puso en Chup Chup (su `ContentProvider`, protegido por un permiso de firma).
+     * Devuelve servicio → clave de los que coinciden con los de Seeker; vacío si Chup Chup no está o es antigua.
+     */
+    fun clavesDeChupChup(contexto: android.content.Context): Map<ServicioIA, String> = runCatching {
+        contexto.contentResolver.query(android.net.Uri.parse("content://com.catapult.cucharon.claves"), null, null, null, null)?.use { c ->
+            buildMap {
+                while (c.moveToNext()) {
+                    val s = ServicioIA.entries.firstOrNull { it.name == c.getString(0) } ?: continue
+                    c.getString(1)?.takeIf { it.isNotBlank() }?.let { put(s, it.trim()) }
+                }
+            }
+        }
+    }.getOrNull().orEmpty()
+
     // ------------------------------------------------------------------ servicios
 
     /** Chat de estilo OpenAI; si el modelo preferido ya no existe, se prueba el siguiente o uno de su lista. */

@@ -159,6 +159,18 @@ fun PantallaAjustes(atras: () -> Unit) {
                     "Los precios de productos se comprueban en la propia página. Basta con una; cuantas más, mejor.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            var importado by remember { mutableStateOf<String?>(null) }
+            OutlinedButton(onClick = {
+                val de = IA.clavesDeChupChup(contexto)
+                importado = if (de.isEmpty()) {
+                    "No se han encontrado claves. Hace falta Chup Chup actualizada (build con «claves compartidas») y alguna clave puesta en ella."
+                } else {
+                    claves = claves + de
+                    pruebas = emptyMap()
+                    "✔ Importadas: ${de.keys.joinToString { it.nombre }}. Pulsa «Guardar» arriba."
+                }
+            }) { Text("Importar claves de Chup Chup") }
+            importado?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             ServicioIA.entries.forEach { srv ->
                 TarjetaClave(
                     titulo = srv.nombre + if (srv.buscaEnInternet) " · busca en internet" else "",

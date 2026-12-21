@@ -8,6 +8,16 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
+    <!-- «Importar claves de Chup Chup»: el mismo permiso de firma que define Chup Chup (se declara también
+         aquí para que valga instale la que se instale primero) y verla en el móvil. -->
+    <permission
+        android:name="com.catapult.permiso.CLAVES_IA"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.catapult.permiso.CLAVES_IA" />
+    <queries>
+        <provider android:authorities="com.catapult.cucharon.claves" />
+    </queries>
+
     <application
         android:name=".SeekerApp"
         android:allowBackup="true"
