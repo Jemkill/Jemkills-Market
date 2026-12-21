@@ -46,8 +46,9 @@ jobs:
           DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
         run: |
           if [ -n "$DEBUG_KEYSTORE_B64" ]; then
-            mkdir -p "$HOME/.android"
-            echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            CLAVE="$RUNNER_TEMP/centralita-debug.keystore"
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$CLAVE"
+            echo "CLAVE_FIRMA_DEBUG=$CLAVE" >> "$GITHUB_ENV"
           else
             echo "::warning::No existe el secreto ANDROID_DEBUG_KEYSTORE: este APK no podrá instalarse encima de versiones anteriores."
           fi

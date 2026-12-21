@@ -15,6 +15,19 @@ android {
         versionName = "1.0"
     }
 
+    // En GitHub Actions se firma siempre con la misma clave (secreto ANDROID_DEBUG_KEYSTORE), para
+    // poder instalar cada APK nuevo encima del anterior sin desinstalar.
+    System.getenv("CLAVE_FIRMA_DEBUG")?.takeIf { file(it).exists() }?.let { ruta ->
+        signingConfigs {
+            getByName("debug") {
+                storeFile = file(ruta)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
         release { isMinifyEnabled = false }
     }
