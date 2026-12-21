@@ -134,8 +134,8 @@ object Api {
                     destino = dest,
                 )
             }
-        } catch (e: Limite) {
-            return null // no se guarda: se reintentará
+        } catch (e: Exception) {
+            return null // límite, 502, sin red…: no se guarda, se reintentará
         }
         cacheRutas[clave] = r
         return r
@@ -167,8 +167,8 @@ object Api {
                     pais = a.texto("registered_owner_country_name"),
                 )
             }
-        } catch (e: Limite) {
-            return null
+        } catch (e: Exception) {
+            return null // no se guarda: se reintentará
         }
         cacheInfo[hex] = r
         return r

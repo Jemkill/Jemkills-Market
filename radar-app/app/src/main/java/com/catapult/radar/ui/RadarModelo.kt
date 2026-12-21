@@ -102,7 +102,7 @@ class RadarModelo(app: Application) : AndroidViewModel(app) {
             val lista = Api.cercanos(centroLat, centroLon, radioNm).toMutableList()
             // El avión elegido se sigue aunque salga de la zona.
             _estado.value.seleccion?.hex?.let { hex ->
-                if (lista.none { it.hex == hex }) Api.porHex(hex)?.let { lista += it }
+                if (lista.none { it.hex == hex }) runCatching { Api.porHex(hex) }.getOrNull()?.let { lista += it }
             }
             val ahora = System.currentTimeMillis()
             guardarEstelas(lista)
@@ -141,15 +141,15 @@ class RadarModelo(app: Application) : AndroidViewModel(app) {
         _estado.update { it.copy(seleccion = Seleccion(hex)) }
         val avion = _estado.value.aviones.firstOrNull { it.hex == hex }
         viewModelScope.launch {
-            val ruta = avion?.vuelo?.let { Api.ruta(it) }
+            val ruta = avion?.vuelo?.let { runCatching { Api.ruta(it) }.getOrNull() }
             cambiarSeleccion(hex) { it.copy(ruta = ruta, cargandoRuta = false) }
         }
         viewModelScope.launch {
-            val info = Api.info(hex)
+            val info = runCatching { Api.info(hex) }.getOrNull()
             cambiarSeleccion(hex) { it.copy(info = info) }
         }
         viewModelScope.launch {
-            val foto = Api.foto(hex) ?: return@launch
+            val foto = runCatching { Api.foto(hex) }.getOrNull() ?: return@launch
             cambiarSeleccion(hex) { it.copy(foto = foto) }
             val img = Api.imagen(foto.miniatura)
             cambiarSeleccion(hex) { it.copy(imagen = img) }
