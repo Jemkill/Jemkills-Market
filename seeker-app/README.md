@@ -84,6 +84,17 @@ estancia o de las entradas, en webs de reserva fiables o la oficial, **sin reven
 descartan por la URL). Sin ninguna IA con clave, la ficha lo dice. La ficha tiene botones a Booking y Google Hoteles,
 o a una búsqueda de Google para las entradas.
 
+### Brave como segundo buscador (build 20)
+
+Para las tiendas marcadas con * (las que bloquean a la app), si Bing no encuentra ninguna ficha de una tienda, se
+pregunta a **Brave** (`BuscadorTiendas.brave`): una sola búsqueda con todas las que faltan (`site:a OR site:b`),
+como mucho una cada 5 s, y si responde 429 se deja media hora. Se probaron 9 buscadores (2026-12-21): solo Brave
+daba enlaces; DuckDuckGo corta tras la primera, Google/Startpage/Ecosia piden captcha, Yahoo da error, Qwant necesita
+JavaScript y Mojeek no tiene esas tiendas. **Probado en el Redmi**: la primera búsqueda dio 7 enlaces que Bing no
+tenía, pero Brave **corta enseguida** (429 en el PC y en el móvil tras 3-4 búsquedas). Además, esas tiendas también
+bloquean la ficha del producto (403) y ni Bing ni Brave ponen el precio en el resultado, así que un enlace de más
+casi nunca da precio. Para PcComponentes, Carrefour, Druni, Sephora… lo que funciona es la cadena de IAs.
+
 ### Lo que le queda a cada IA (build 18, `buscar/Cupo.kt`)
 
 En Ajustes › «IA para buscar» cada IA con clave tiene una barra:
