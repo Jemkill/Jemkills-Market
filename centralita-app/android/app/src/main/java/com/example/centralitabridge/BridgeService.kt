@@ -50,6 +50,8 @@ class BridgeService : Service() {
         private const val TAG = "CentralitaBridge"
         private const val CHANNEL_ID = "bridge"
         @Volatile var running = false
+        /** Número de PC conectados ahora mismo (lo enseña la pantalla de la app). */
+        @Volatile var pcConectados = 0
     }
 
     private class Client(val socket: Socket) {
@@ -144,6 +146,7 @@ class BridgeService : Service() {
         try { server?.close() } catch (_: IOException) {}
         clients.forEach { try { it.socket.close() } catch (_: IOException) {} }
         clients.clear()
+        pcConectados = 0
         ioPool.shutdownNow()
         sender.shutdownNow()
         wakeLock?.let { if (it.isHeld) it.release() }
@@ -220,6 +223,7 @@ class BridgeService : Service() {
             }
             socket.soTimeout = 30_000 // el PC manda ping cada 5 s
             clients.add(client)
+            pcConectados = clients.size
             client.send(JSONObject().put("type", "auth_ok"))
             client.send(stateJson())
             while (true) {
@@ -234,6 +238,7 @@ class BridgeService : Service() {
             Log.d(TAG, "Cliente desconectado: ${e.message}")
         } finally {
             clients.remove(client)
+            pcConectados = clients.size
             try { socket.close() } catch (_: IOException) {}
         }
     }

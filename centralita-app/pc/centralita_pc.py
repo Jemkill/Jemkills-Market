@@ -3,6 +3,8 @@
 
 Solo usa la biblioteca estándar de Python (3.9 o superior).
 Atajos globales en Windows: Ctrl+Alt+A contestar, Ctrl+Alt+H colgar.
+Al entrar una llamada suena un tono propio y la voz de Windows dice quién llama
+(por la salida de sonido predeterminada, p. ej. los cascos).
 """
 import json
 import os
@@ -10,6 +12,7 @@ import queue
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import tkinter as tk
@@ -23,7 +26,8 @@ except ImportError:
 
 PORT = 8765
 CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), "config.json")
-DEFAULT_CONFIG = {"mode": "wifi", "host": "", "token": "", "adb_path": "adb"}
+DEFAULT_CONFIG = {"mode": "wifi", "host": "", "token": "", "adb_path": "adb", "ring": True, "speak": True}
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def load_config():
@@ -133,10 +137,9 @@ class PhoneLink:
 
     def _adb_forward(self):
         adb = self.cfg.get("adb_path") or "adb"
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         try:
             r = subprocess.run([adb, "forward", f"tcp:{PORT}", f"tcp:{PORT}"],
-                               capture_output=True, text=True, timeout=10, creationflags=flags)
+                               capture_output=True, text=True, timeout=10, creationflags=NO_WINDOW)
         except FileNotFoundError:
             raise RuntimeError("no se encuentra adb (instala platform-tools)")
         if r.returncode != 0:
@@ -168,9 +171,193 @@ def fmt_duration(seconds):
     return f"{m:02d}:{s:02d}"
 
 
+# ---------- Aviso sonoro ----------
+
+PS_SPEAK = r"""
+Add-Type -AssemblyName System.Speech
+$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+$v = $s.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -like 'es*' } | Select-Object -First 1
+if ($v) { $s.SelectVoice($v.VoiceInfo.Name) }
+[Console]::Out.WriteLine('listo')
+[Console]::Out.Flush()
+$s.Speak($env:CENTRALITA_TEXTO)
+"""
+
+
+def write_ringtone(path, rate=22050):
+    """Crea el tono de llamada: tres notas subiendo y una pausa (se repite en bucle)."""
+    import math
+    import struct
+    import wave
+
+    def tone(freq, secs):
+        n, fade = int(rate * secs), int(rate * 0.01)
+        out = []
+        for i in range(n):
+            env = min(1.0, i / fade, (n - i) / fade)
+            t = 2 * math.pi * freq * i / rate
+            out.append(int(32767 * 0.3 * env * (math.sin(t) + 0.4 * math.sin(2 * t)) / 1.4))
+        return out
+
+    def silence(secs):
+        return [0] * int(rate * secs)
+
+    samples = (tone(880, 0.12) + silence(0.06) + tone(1175, 0.12) + silence(0.06)
+               + tone(1568, 0.22) + silence(1.2))
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(struct.pack(f"<{len(samples)}h", *samples))
+
+
+def caller_text(name, number):
+    if name:
+        return f"Llamada de {name}"
+    digits = [c for c in number if c.isdigit()]
+    if digits:
+        return "Llamada del " + " ".join(digits)
+    return "Llamada entrante"
+
+
+class Ringer:
+    """Tono de llamada en bucle y voz de Windows que dice quién llama."""
+
+    def __init__(self):
+        self.path = os.path.join(tempfile.gettempdir(), "centralita_tono.wav")
+        try:
+            write_ringtone(self.path)
+        except OSError:
+            self.path = None
+        self._active = False
+        self._speech = None
+
+    def _play(self, loop):
+        if not (winsound and self.path):
+            return
+        flags = winsound.SND_FILENAME | winsound.SND_ASYNC | (winsound.SND_LOOP if loop else 0)
+        try:
+            winsound.PlaySound(self.path, flags)
+        except RuntimeError:
+            pass
+
+    def _silence(self):
+        if winsound:
+            try:
+                winsound.PlaySound(None, 0)
+            except RuntimeError:
+                pass
+
+    def start(self, ring):
+        self._active = True
+        if ring:
+            self._play(loop=True)
+
+    def stop(self):
+        self._active = False
+        self._silence()
+        p, self._speech = self._speech, None
+        if p and p.poll() is None:
+            p.kill()
+
+    def announce(self, text, ring, test=False):
+        """Calla el tono mientras habla la voz y luego lo retoma si sigue sonando la llamada."""
+        if sys.platform != "win32":
+            return
+
+        def run():
+            env = dict(os.environ, CENTRALITA_TEXTO=text)
+            try:
+                p = subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", PS_SPEAK],
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                     env=env, creationflags=NO_WINDOW)
+            except OSError:
+                return
+            self._speech = p
+            p.stdout.readline()  # la voz ya está cargada
+            if not (self._active or test):
+                p.kill()
+                return
+            self._silence()
+            p.wait()
+            if self._active and ring:
+                self._play(loop=True)
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def test(self, ring, speak):
+        if ring:
+            self._play(loop=False)
+        if speak:
+            threading.Timer(2.0 if ring else 0, lambda: self.announce("Llamada de prueba", False, test=True)).start()
+
+
+# ---------- Ventana (modo oscuro) ----------
+
+BG = "#0f1115"
+CARD = "#1a1d23"
+FIELD = "#252a32"
+TEXT = "#e8eaed"
+MUTED = "#8a93a0"
+GREEN = "#2e9d4f"
+GREEN_H = "#38b65c"
+GREEN_T = "#4cd07d"
+RED = "#d64545"
+RED_H = "#e85a5a"
+BLUE = "#3d7eea"
+BLUE_H = "#5590f0"
+AMBER = "#f0b429"
+RING_BG = "#3a1a1e"
+DISABLED = "#2a2f38"
+FONT = "Segoe UI"
+
+
+def dark_title_bar(root):
+    """Barra de título oscura en Windows 10/11."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        root.update_idletasks()
+        hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
+        value = ctypes.c_int(1)
+        for attr in (20, 19):
+            if ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(value), ctypes.sizeof(value)) == 0:
+                break
+    except Exception:
+        pass
+
+
+def flat_button(parent, text, color, hover, command, **kw):
+    b = tk.Button(parent, text=text, bg=color, fg="white", activebackground=hover, activeforeground="white",
+                  disabledforeground="#5b6370", relief="flat", bd=0, highlightthickness=0, cursor="hand2",
+                  command=command, **kw)
+    b.colors = (color, hover)
+    b.bind("<Enter>", lambda _e: b.cget("state") != "disabled" and b.config(bg=b.colors[1]))
+    b.bind("<Leave>", lambda _e: b.config(bg=b.colors[0] if b.cget("state") != "disabled" else DISABLED))
+    return b
+
+
+def set_enabled(button, on):
+    button.config(state="normal" if on else "disabled", bg=button.colors[0] if on else DISABLED,
+                  cursor="hand2" if on else "arrow")
+
+
+def field(parent, var, **kw):
+    return tk.Entry(parent, textvariable=var, bg=FIELD, fg=TEXT, insertbackground=TEXT, relief="flat",
+                    highlightthickness=1, highlightbackground=FIELD, highlightcolor=BLUE,
+                    font=(FONT, 11), **kw)
+
+
+def check(parent, text, var):
+    return tk.Checkbutton(parent, text=text, variable=var, bg=BG, fg=TEXT, selectcolor=FIELD,
+                          activebackground=BG, activeforeground=TEXT, font=(FONT, 10), bd=0,
+                          highlightthickness=0, cursor="hand2")
+
+
 class App:
-    STATE_TEXT = {"IDLE": "Libre", "RINGING": "LLAMADA ENTRANTE", "OFFHOOK": "En llamada"}
-    STATE_COLOR = {"IDLE": "#555555", "RINGING": "#c62828", "OFFHOOK": "#2e7d32"}
+    STATE_TEXT = {"IDLE": "LIBRE", "RINGING": "LLAMADA ENTRANTE", "OFFHOOK": "EN LLAMADA"}
+    STATE_COLOR = {"IDLE": MUTED, "RINGING": RED_H, "OFFHOOK": GREEN_T}
 
     def __init__(self, root):
         self.root = root
@@ -182,12 +369,14 @@ class App:
         self.incoming = False
         self.answered = False
         self.call_start = None
-        self.last_beep = 0.0
+        self.pulse = False
         self.history = []  # solo en memoria: no se guarda nada en disco
+        self.ringer = Ringer()
         self._build()
         self.link = PhoneLink(self.cfg, self.events)
         if sys.platform == "win32":
             threading.Thread(target=hotkey_loop, args=(self.events,), daemon=True).start()
+        self.root.protocol("WM_DELETE_WINDOW", self._quit)
         self.root.after(20, self._poll)
         self.root.after(500, self._tick)
 
@@ -196,80 +385,144 @@ class App:
     def _build(self):
         r = self.root
         r.title("Centralita PC")
-        r.minsize(380, 520)
-        main = ttk.Frame(r, padding=12)
+        r.configure(bg=BG)
+        r.geometry("430x700")
+        r.minsize(400, 600)
+        main = tk.Frame(r, bg=BG, padx=16, pady=14)
         main.pack(fill="both", expand=True)
 
-        conn = ttk.LabelFrame(main, text="Conexión con el móvil", padding=8)
-        conn.pack(fill="x")
-        self.mode_var = tk.StringVar(value=self.cfg.get("mode", "wifi"))
-        ttk.Radiobutton(conn, text="WiFi", value="wifi", variable=self.mode_var).grid(row=0, column=0, sticky="w")
-        ttk.Radiobutton(conn, text="USB (adb)", value="usb", variable=self.mode_var).grid(row=0, column=1, sticky="w")
-        ttk.Label(conn, text="IP del móvil").grid(row=1, column=0, sticky="w", pady=2)
-        self.host_var = tk.StringVar(value=self.cfg.get("host", ""))
-        ttk.Entry(conn, textvariable=self.host_var, width=18).grid(row=1, column=1, sticky="ew")
-        ttk.Label(conn, text="Token").grid(row=2, column=0, sticky="w", pady=2)
-        self.token_var = tk.StringVar(value=self.cfg.get("token", ""))
-        ttk.Entry(conn, textvariable=self.token_var, width=18, show="•").grid(row=2, column=1, sticky="ew")
-        ttk.Button(conn, text="Conectar", command=self.connect).grid(row=1, column=2, rowspan=2, padx=(8, 0), sticky="ns")
-        conn.columnconfigure(1, weight=1)
+        # Cabecera: título, estado de la conexión y botón de ajustes
+        self.header = tk.Frame(main, bg=BG)
+        self.header.pack(fill="x")
+        tk.Label(self.header, text="Centralita", bg=BG, fg=TEXT, font=(FONT, 18, "bold")).pack(side="left")
+        flat_button(self.header, "⚙", BG, FIELD, self._toggle_conn, font=(FONT, 13), width=3
+                    ).pack(side="right")
+        self.status_var = tk.StringVar(value="● Iniciando…")
+        self.status_lbl = tk.Label(self.header, textvariable=self.status_var, bg=BG, fg=MUTED, font=(FONT, 10))
+        self.status_lbl.pack(side="right", padx=(0, 6))
 
-        self.status_var = tk.StringVar(value="Iniciando…")
-        self.status_lbl = tk.Label(main, textvariable=self.status_var, anchor="w", fg="#888888")
-        self.status_lbl.pack(fill="x", pady=(6, 0))
         self.info_var = tk.StringVar()
-        tk.Label(main, textvariable=self.info_var, anchor="w", fg="#b26a00").pack(fill="x")
+        tk.Label(main, textvariable=self.info_var, bg=BG, fg=AMBER, anchor="w", font=(FONT, 10)
+                 ).pack(fill="x", pady=(2, 0))
 
-        call = ttk.Frame(main, padding=(0, 10))
-        call.pack(fill="x")
-        self.state_lbl = tk.Label(call, text="Libre", font=("Segoe UI", 16, "bold"), fg=self.STATE_COLOR["IDLE"])
+        # Conexión (se esconde con ⚙)
+        self.conn = tk.Frame(main, bg=CARD, padx=14, pady=12)
+        self.mode_var = tk.StringVar(value=self.cfg.get("mode", "wifi"))
+        modes = tk.Frame(self.conn, bg=CARD)
+        modes.grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 6))
+        for text, value in (("WiFi", "wifi"), ("USB (adb)", "usb")):
+            tk.Radiobutton(modes, text=text, value=value, variable=self.mode_var, bg=CARD, fg=TEXT,
+                           selectcolor=FIELD, activebackground=CARD, activeforeground=TEXT, font=(FONT, 10),
+                           bd=0, highlightthickness=0, cursor="hand2").pack(side="left", padx=(0, 14))
+        tk.Label(self.conn, text="IP del móvil", bg=CARD, fg=MUTED, font=(FONT, 10)).grid(row=1, column=0, sticky="w")
+        self.host_var = tk.StringVar(value=self.cfg.get("host", ""))
+        field(self.conn, self.host_var, width=16).grid(row=1, column=1, sticky="ew", pady=3, ipady=3)
+        tk.Label(self.conn, text="Token", bg=CARD, fg=MUTED, font=(FONT, 10)).grid(row=2, column=0, sticky="w")
+        self.token_var = tk.StringVar(value=self.cfg.get("token", ""))
+        field(self.conn, self.token_var, width=16, show="•").grid(row=2, column=1, sticky="ew", pady=3, ipady=3)
+        flat_button(self.conn, "Conectar", BLUE, BLUE_H, self.connect, font=(FONT, 10, "bold"), padx=12
+                    ).grid(row=1, column=2, rowspan=2, sticky="ns", padx=(10, 0), pady=3)
+        self.conn.columnconfigure(1, weight=1)
+        self.conn_visible = False
+        if not self.cfg.get("token") or (self.cfg.get("mode") != "usb" and not self.cfg.get("host")):
+            self._toggle_conn()
+
+        # Tarjeta de la llamada
+        self.call = tk.Frame(main, bg=CARD, padx=16, pady=18)
+        self.call.pack(fill="x", pady=(10, 0))
+        self.state_lbl = tk.Label(self.call, font=(FONT, 10, "bold"))
         self.state_lbl.pack()
-        self.number_var = tk.StringVar()
-        tk.Label(call, textvariable=self.number_var, font=("Segoe UI", 20)).pack()
-        self.name_var = tk.StringVar()
-        tk.Label(call, textvariable=self.name_var, font=("Segoe UI", 12)).pack()
+        self.who_var = tk.StringVar()
+        self.who_lbl = tk.Label(self.call, textvariable=self.who_var, font=(FONT, 22, "bold"), wraplength=360)
+        self.who_lbl.pack(pady=(6, 0))
+        self.sub_var = tk.StringVar()
+        self.sub_lbl = tk.Label(self.call, textvariable=self.sub_var, font=(FONT, 12))
+        self.sub_lbl.pack()
         self.timer_var = tk.StringVar()
-        tk.Label(call, textvariable=self.timer_var, font=("Segoe UI", 12)).pack()
+        self.timer_lbl = tk.Label(self.call, textvariable=self.timer_var, font=(FONT, 20))
+        self.timer_lbl.pack()
 
-        btns = ttk.Frame(main)
-        btns.pack(fill="x", pady=4)
-        self.answer_btn = tk.Button(btns, text="Contestar\nCtrl+Alt+A", bg="#2e7d32", fg="white",
-                                    activebackground="#1b5e20", font=("Segoe UI", 11, "bold"),
-                                    height=2, command=self.answer)
-        self.answer_btn.pack(side="left", fill="x", expand=True, padx=(0, 4))
-        tk.Button(btns, text="Colgar\nCtrl+Alt+H", bg="#c62828", fg="white", activebackground="#8e0000",
-                  font=("Segoe UI", 11, "bold"), height=2, command=self.hangup
-                  ).pack(side="left", fill="x", expand=True, padx=(4, 0))
+        # Contestar y colgar
+        btns = tk.Frame(main, bg=BG)
+        btns.pack(fill="x", pady=(10, 0))
+        self.answer_btn = flat_button(btns, "Contestar\nCtrl+Alt+A", GREEN, GREEN_H, self.answer,
+                                      font=(FONT, 12, "bold"), height=2)
+        self.answer_btn.pack(side="left", fill="x", expand=True, padx=(0, 5))
+        self.hangup_btn = flat_button(btns, "Colgar\nCtrl+Alt+H", RED, RED_H, self.hangup,
+                                      font=(FONT, 12, "bold"), height=2)
+        self.hangup_btn.pack(side="left", fill="x", expand=True, padx=(5, 0))
 
-        dial = ttk.Frame(main)
-        dial.pack(fill="x", pady=(10, 4))
+        # Aviso sonoro
+        opts = tk.Frame(main, bg=BG)
+        opts.pack(fill="x", pady=(8, 0))
+        self.ring_var = tk.BooleanVar(value=self.cfg.get("ring", True))
+        self.speak_var = tk.BooleanVar(value=self.cfg.get("speak", True))
+        check(opts, "Tono de llamada", self.ring_var).pack(side="left")
+        check(opts, "Decir quién llama", self.speak_var).pack(side="left", padx=(10, 0))
+        self.ring_var.trace_add("write", lambda *_: self._save_sound())
+        self.speak_var.trace_add("write", lambda *_: self._save_sound())
+        flat_button(opts, "Probar", FIELD, DISABLED, self._test_sound, font=(FONT, 9), padx=8
+                    ).pack(side="right")
+
+        # Marcar
+        dial = tk.Frame(main, bg=BG)
+        dial.pack(fill="x", pady=(12, 0))
         self.dial_var = tk.StringVar()
-        entry = ttk.Entry(dial, textvariable=self.dial_var, font=("Segoe UI", 12))
-        entry.pack(side="left", fill="x", expand=True)
+        entry = field(dial, self.dial_var)
+        entry.config(font=(FONT, 13))
+        entry.pack(side="left", fill="x", expand=True, ipady=5)
         entry.bind("<Return>", lambda _e: self.dial())
-        ttk.Button(dial, text="Llamar", command=self.dial).pack(side="left", padx=(6, 0))
+        flat_button(dial, "Llamar", BLUE, BLUE_H, self.dial, font=(FONT, 10, "bold"), padx=14
+                    ).pack(side="left", fill="y", padx=(8, 0))
 
-        ttk.Label(main, text="Historial de esta sesión (doble clic para rellamar)").pack(anchor="w", pady=(8, 2))
-        self.history_box = tk.Listbox(main, height=8, font=("Consolas", 10))
+        # Historial
+        tk.Label(main, text="Historial de esta sesión · doble clic para rellamar", bg=BG, fg=MUTED,
+                 font=(FONT, 9), anchor="w").pack(fill="x", pady=(14, 4))
+        self.history_box = tk.Listbox(main, height=8, font=("Consolas", 10), bg=CARD, fg=TEXT,
+                                      selectbackground=BLUE, selectforeground="white", relief="flat",
+                                      bd=0, highlightthickness=0, activestyle="none")
         self.history_box.pack(fill="both", expand=True)
         self.history_box.bind("<Double-Button-1>", self._redial)
 
         self._render()
 
+    def _toggle_conn(self):
+        if self.conn_visible:
+            self.conn.pack_forget()
+        else:
+            self.conn.pack(fill="x", pady=(8, 0), after=self.header)
+        self.conn_visible = not self.conn_visible
+
+    def _card_bg(self, color):
+        for w in (self.call, self.state_lbl, self.who_lbl, self.sub_lbl, self.timer_lbl):
+            w.config(bg=color)
+
     def _set_status(self, text, connected):
-        self.status_var.set(text)
-        self.status_lbl.config(fg="#2e7d32" if connected else "#888888")
+        self.status_var.set("● " + text)
+        color = GREEN_T if connected else (AMBER if text == "Token incorrecto" else MUTED)
+        self.status_lbl.config(fg=color)
         if not connected:
             self.info_var.set("")
 
     def _render(self):
-        self.state_lbl.config(text=self.STATE_TEXT.get(self.state, self.state),
-                              fg=self.STATE_COLOR.get(self.state, "#555555"))
-        self.number_var.set(self.number if self.state != "IDLE" else "")
-        self.name_var.set(self.name if self.state != "IDLE" else "")
-        self.answer_btn.config(state="normal" if self.state == "RINGING" else "disabled")
-        if self.state != "OFFHOOK":
+        st = self.state
+        self.state_lbl.config(text=self.STATE_TEXT.get(st, st), fg=self.STATE_COLOR.get(st, MUTED))
+        if st == "IDLE":
+            self.who_var.set("Sin llamadas")
+            self.sub_var.set("")
+            self.who_lbl.config(fg=MUTED)
+        else:
+            self.who_var.set(self.name or self.number or "Número oculto")
+            self.sub_var.set(self.number if self.name else "")
+            self.who_lbl.config(fg=TEXT)
+        self.sub_lbl.config(fg=MUTED)
+        self.timer_lbl.config(fg=GREEN_T)
+        if st != "OFFHOOK":
             self.timer_var.set("")
+        if st != "RINGING":
+            self._card_bg(CARD)
+        set_enabled(self.answer_btn, st == "RINGING")
+        set_enabled(self.hangup_btn, st != "IDLE")
 
     # ---------- Acciones ----------
 
@@ -279,16 +532,25 @@ class App:
         save_config(self.cfg)
         self.link.reconnect()
 
+    def _save_sound(self):
+        self.cfg.update(ring=self.ring_var.get(), speak=self.speak_var.get())
+        save_config(self.cfg)
+
+    def _test_sound(self):
+        self.ringer.test(self.ring_var.get(), self.speak_var.get())
+
     def _send(self, msg):
         if not self.link.send(msg):
             self.info_var.set("No hay conexión con el móvil")
 
     def answer(self):
         if self.state == "RINGING":
+            self.ringer.stop()
             self._send({"type": "answer"})
 
     def hangup(self):
         if self.state != "IDLE":
+            self.ringer.stop()
             self._send({"type": "hangup"})
 
     def dial(self):
@@ -301,6 +563,10 @@ class App:
         if sel and self.history[sel[0]][1]:
             self.dial_var.set(self.history[sel[0]][1])
             self.dial()
+
+    def _quit(self):
+        self.ringer.stop()
+        self.root.destroy()
 
     # ---------- Eventos ----------
 
@@ -337,6 +603,7 @@ class App:
             self.info_var.set("")
             self._alert()
         elif st == "OFFHOOK" and prev != "OFFHOOK":
+            self.ringer.stop()
             self.call_start = time.time()
             if prev == "RINGING":
                 self.answered = True
@@ -344,6 +611,7 @@ class App:
                 self.incoming = False
             self.root.attributes("-topmost", False)
         elif st == "IDLE" and prev != "IDLE":
+            self.ringer.stop()
             self._add_history()
             self.call_start = None
             self.number = self.name = ""
@@ -356,25 +624,30 @@ class App:
         self.root.attributes("-topmost", True)
         self.root.lift()
         self.root.focus_force()
-        self._beep()
-
-    def _beep(self):
-        self.last_beep = time.time()
-        if winsound:
-            winsound.MessageBeep(winsound.MB_ICONASTERISK)
-        else:
+        ring, speak = self.ring_var.get(), self.speak_var.get()
+        self.ringer.start(ring)
+        if speak:
+            # El número suele llegar en un segundo aviso del móvil: esperamos un poco antes de hablar.
+            self.root.after(700, self._announce)
+        elif not (ring and winsound):
             self.root.bell()
+
+    def _announce(self):
+        if self.state == "RINGING":
+            self.ringer.announce(caller_text(self.name, self.number), self.ring_var.get())
 
     def _add_history(self):
         if self.incoming:
             kind = "Entrante" if self.answered else "Perdida"
         else:
             kind = "Saliente"
+        icon = {"Entrante": "↙", "Perdida": "✖", "Saliente": "↗"}[kind]
         dur = fmt_duration(time.time() - self.call_start) if self.call_start else ""
         who = self.name or self.number or "Desconocido"
-        label = f"{datetime.now():%H:%M}  {kind:<8}  {who}  {dur}"
+        label = f" {datetime.now():%H:%M}  {icon} {kind:<8}  {who}  {dur}"
         self.history.insert(0, (label, self.number))
         self.history_box.insert(0, label)
+        self.history_box.itemconfig(0, fg=RED_H if kind == "Perdida" else TEXT)
         if len(self.history) > 50:
             self.history.pop()
             self.history_box.delete(50)
@@ -382,8 +655,9 @@ class App:
     def _tick(self):
         if self.state == "OFFHOOK" and self.call_start:
             self.timer_var.set(fmt_duration(time.time() - self.call_start))
-        elif self.state == "RINGING" and time.time() - self.last_beep > 2:
-            self._beep()
+        elif self.state == "RINGING":
+            self.pulse = not self.pulse
+            self._card_bg(RING_BG if self.pulse else CARD)
         self.root.after(500, self._tick)
 
 
@@ -396,6 +670,7 @@ def main():
             pass
     root = tk.Tk()
     App(root)
+    dark_title_bar(root)
     root.mainloop()
 
 

@@ -28,6 +28,12 @@ Android no deja a las apps capturar el audio de una llamada, así que la voz va 
 - **Opción B – auriculares Bluetooth emparejados con el móvil:** es lo más simple y sin retraso.
 
 ## Uso
+- Al entrar una llamada suena un **tono propio** y la **voz de Windows dice quién llama** (nombre del contacto o
+  número), por la salida de sonido predeterminada del PC: si son los cascos, lo oyes en los cascos. Se activan o
+  quitan con «Tono de llamada» y «Decir quién llama», y «Probar» los hace sonar.
+- El botón ⚙ enseña u oculta los datos de conexión.
+- En el móvil no hace falta tener la app abierta: basta con que el servicio esté **Activo**. Con «Arrancar al
+  encender el móvil» (activado de serie) vuelve a arrancar solo al reiniciar y al actualizar la app.
 - **Ctrl+Alt+A** contesta y **Ctrl+Alt+H** cuelga o rechaza, aunque la ventana esté minimizada.
 - Al entrar una llamada, la ventana salta al frente y suena un aviso.
 - Puedes llamar escribiendo el número, y hacer doble clic en el historial para rellamar.
