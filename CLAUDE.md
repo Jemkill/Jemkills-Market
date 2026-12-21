@@ -219,9 +219,11 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
 - `seeker-app/` → app **Seeker** (paquete `com.catapult.seeker`, workflow `seeker-apk.yml`, release «Seeker (build N)»,
   `seeker-N.apk`), creada el 2026-12-21 a petición del usuario: lista de deseos (productos y vuelos) que busca el
   precio cada X horas en sitios fiables y avisa de bajadas, mínimos históricos y precio objetivo. Todo gratis:
-  enlaces guardados/compartidos, DuckDuckGo con `site:` a tiendas fiables (JSON-LD de las fichas), Gemini con
-  búsqueda de Google (clave opcional, precios comprobados en la página); vuelos con Ryanair (sin cuenta),
-  Travelpayouts (token gratis) y Gemini. Detalles en su README. **Sin probar en el móvil.**
+  enlaces guardados/compartidos, buscadores propios de Amazon, MediaMarkt, GAME y El Corte Inglés + Bing con
+  `site:` (DuckDuckGo ya no sirve: pantalla antirrobots), Gemini con búsqueda de Google (clave opcional); vuelos
+  con Ryanair (sin cuenta), Travelpayouts (token gratis) y Gemini. Detalles en su README. **Probado por ADB en el
+  Redmi (build 3): funciona** (Switch 2 a 479 € en Amazon, vuelo de Ryanair y aviso por precio objetivo).
+  Ojo: Chup Chup usa DuckDuckGo en `importar/BuscadorWeb.kt` y probablemente esa parte también haya dejado de ir.
 - `mi-dieta-app/` (workflow `mi-dieta-apk.yml`): solo se compila cuando cambia su carpeta. Antes se compilaba
   en cada push y su release salía como «Latest» tapando la de Catapult.
 - `escudo-app/` → app **Calladito** (workflow `escudo-apk.yml`, release «Calladito (build N)»,

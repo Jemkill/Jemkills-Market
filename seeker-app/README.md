@@ -13,17 +13,22 @@ es buen momento para comprar.
 **Productos** (`buscar/`):
 
 1. **Enlaces que guardes** (o compartas con Seeker desde Amazon, el navegador…): se lee la ficha.
-2. **Tiendas fiables**: DuckDuckGo limitado con `site:` a la lista de Ajustes (Amazon, PcComponentes,
-   MediaMarkt, El Corte Inglés, Fnac, Carrefour, Worten, GAME, Xtralife…). De cada ficha se saca el precio.
+2. **Tiendas fiables** (`BuscadorTiendas.kt`): se pregunta al buscador de cada tienda que lo permite (Amazon
+   trae el precio en el listado, MediaMarkt y GAME publican un `ItemList` de schema.org, El Corte Inglés da
+   las fichas en sus enlaces) y Bing con `site:` para las demás tiendas de la lista. **DuckDuckGo ya no
+   sirve**: desde diciembre de 2026 contesta con su pantalla antirrobots (`anomaly`, HTTP 202). Probado desde
+   el PC: PcComponentes, Carrefour, Worten e idealo dan 403; Mojeek y Startpage, captcha.
 3. **Gemini con búsqueda de Google** (opcional, con la clave gratis de AI Studio, la misma que Chup Chup):
    encuentra más tiendas. Sus precios se **comprueban en la propia página**; si no se puede, solo se aceptan
    de tiendas de la lista.
 
 El precio de una ficha (`PrecioWeb.kt`) sale del JSON-LD de schema.org (lo que publican casi todas las
 tiendas para Google), si no de las etiquetas `meta` de precio y, en Amazon, de `priceAmount` / `a-offscreen`.
-Para no colar accesorios (`Texto.coincide`): el título debe tener **todos los números** del nombre («Switch 2»
-≠ «Switch») y el 75 % de las palabras, sin ninguna palabra excluida (fundas, reacondicionado…); y se tiran los
-precios por debajo del 55 % de la mediana.
+Para no colar accesorios ni juegos (`Texto.coincide`): el título debe tener **todos los números** del nombre
+(«Switch 2» ≠ «Switch») y el 75 % de las palabras; delante del nombre solo puede haber relleno («Consola»),
+así que «Zelda… – Nintendo Switch 2» queda fuera; sin packs («+», pack, bundle) salvo que se pidan y sin
+palabras excluidas (fundas, mando, reacondicionado…). Después se tiran los precios por debajo del 55 % del
+percentil 75 del grupo (los juegos baratos que aún se cuelen).
 
 **Vuelos** (`buscar/Vuelos.kt`):
 
@@ -48,7 +53,13 @@ restricciones» para que revise con la app cerrada.
 
 Datos: `files/deseos.json` (`datos/Almacen.kt`), ajustes en SharedPreferences `ajustes`.
 
-## Sin probar
+## Probado por ADB en el Redmi 17 5G (build 3, 2026-12-21)
 
-Nada probado en el móvil todavía. Lo más frágil: que DuckDuckGo no corte las búsquedas (si pasa, la
-alternativa es Gemini), que Amazon devuelva la ficha a una app (a veces da un captcha) y el buscador de Ryanair.
+- «Nintendo Switch 2»: Amazon 479 €, MediaMarkt 489 €, GAME 499,99 € (la consola, sin juegos ni packs).
+  El Corte Inglés da 403 al móvil (al PC no).
+- Vuelo SDR → STN, 23 ene ± 4 días, solo ida: Ryanair 18,99 € el 27 ene; el enlace abre su web con el vuelo.
+- Con objetivo 500 € llega el aviso «🛒 Nintendo Switch 2: 479 € en Amazon — Por debajo de tu precio».
+- La revisión periódica queda programada en WorkManager (cada 6 h).
+
+Sin probar: Gemini y Travelpayouts (no hay clave/token en el móvil), compartir un enlace desde otra app y
+avisos por bajada o mínimo histórico (hace falta que el precio cambie).
