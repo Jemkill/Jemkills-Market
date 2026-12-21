@@ -98,10 +98,13 @@ object Gemini {
             .apply { if (buscar) put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject()))) }
             .put("generationConfig", JSONObject().put("temperature", 0.1))
             .toString()
+        if (buscar && !Cupo.disponible(Cupo.Clave.GEMINI)) throw Fallo("se ha gastado el cupo gratis de búsquedas de Google por hoy (se renueva cada día)", sinCupo = true)
         var ultimo: Fallo? = null
+        var diario = false
         for (m in MODELOS) {
             try {
-                val r = peticion("$BASE/$m:generateContent", clave, cuerpo)
+                val r = peticion("$BASE/$m:generateContent", clave, cuerpo) { porDia -> if (porDia) diario = true }
+                if (buscar) Cupo.usada(Cupo.Clave.GEMINI)
                 val partes = r.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") ?: JSONArray()
                 return (0 until partes.length()).joinToString("") { partes.optJSONObject(it)?.optString("text").orEmpty() }
             } catch (e: Fallo) {
@@ -111,6 +114,8 @@ object Gemini {
                 Log.i(TAG, "Gemini $m: ${e.message}; se prueba otro")
             }
         }
+        // Agotado en todos los modelos y por el cupo del día (no el de por minuto): no se vuelve a llamar hasta mañana.
+        if (buscar && diario) Cupo.agotada(Cupo.Clave.GEMINI)
         throw ultimo ?: Fallo("Gemini no responde")
     }
 
@@ -133,7 +138,7 @@ object Gemini {
         }
     }
 
-    private fun peticion(url: String, clave: String, cuerpo: String): JSONObject {
+    private fun peticion(url: String, clave: String, cuerpo: String, cupo: (porDia: Boolean) -> Unit = {}): JSONObject {
         val con = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 20_000
@@ -146,10 +151,9 @@ object Gemini {
             con.outputStream.use { it.write(cuerpo.toByteArray()) }
             val codigo = con.responseCode
             if (codigo !in 200..299) {
-                val error = runCatching {
-                    val t = con.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
-                    JSONObject(t).optJSONObject("error")?.optString("message") ?: t
-                }.getOrDefault("")
+                val t = runCatching { con.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty() }.getOrDefault("")
+                val error = runCatching { JSONObject(t).optJSONObject("error")?.optString("message") ?: t }.getOrDefault(t)
+                if (codigo == 429) cupo(!t.contains("PerMinute"))
                 throw falloHttp(codigo, error)
             }
             return JSONObject(con.inputStream.bufferedReader().use { it.readText() })

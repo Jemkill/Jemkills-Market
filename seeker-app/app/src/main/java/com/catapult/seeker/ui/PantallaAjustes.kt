@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.catapult.seeker.buscar.Cupo
 import com.catapult.seeker.buscar.IA
 import com.catapult.seeker.buscar.ServicioIA
 import com.catapult.seeker.buscar.Tiendas
@@ -178,6 +181,7 @@ fun PantallaAjustes(atras: () -> Unit) {
                     clave = claves[srv].orEmpty(),
                     cambiar = { claves = claves + (srv to it.trim()); pruebas = pruebas - srv.name },
                     prueba = pruebas[srv.name],
+                    cupo = Cupo.deServicio(srv),
                     conseguir = { abrir(srv.webClave) },
                     probar = {
                         pruebas = pruebas + (srv.name to "Probando…")
@@ -195,6 +199,7 @@ fun PantallaAjustes(atras: () -> Unit) {
                 clave = tavily,
                 cambiar = { tavily = it.trim(); pruebas = pruebas - "tavily" },
                 prueba = pruebas["tavily"],
+                cupo = Cupo.Clave.TAVILY,
                 conseguir = { abrir("https://app.tavily.com/") },
                 probar = {
                     pruebas = pruebas + ("tavily" to "Probando…")
@@ -225,7 +230,7 @@ fun PantallaAjustes(atras: () -> Unit) {
 @Composable
 private fun TarjetaClave(
     titulo: String, detalle: String, clave: String, cambiar: (String) -> Unit,
-    prueba: String?, conseguir: () -> Unit, probar: () -> Unit,
+    prueba: String?, conseguir: () -> Unit, probar: () -> Unit, cupo: Cupo.Clave? = null,
 ) {
     androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -240,7 +245,50 @@ private fun TarjetaClave(
                 OutlinedButton(enabled = clave.isNotBlank(), onClick = probar) { Text("Probar") }
             }
             prueba?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            if (cupo != null && clave.isNotBlank()) Medidor(cupo, prueba)
         }
+    }
+}
+
+/** Barra de lo que le queda a una IA hoy (o este mes, Tavily). */
+@Composable
+private fun Medidor(c: Cupo.Clave, refrescar: Any?) {
+    // Se vuelve a leer al entrar, tras «Probar» y cada minuto (por si una revisión en segundo plano gasta).
+    var tic by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); tic++ } }
+    val e = remember(refrescar, tic) { Cupo.estado(c) }
+    val periodo = if (c.mensual) "este mes" else "hoy"
+    val color = when {
+        e.agotada -> MaterialTheme.colorScheme.error
+        (e.fraccion ?: 1f) < 0.2f -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(c.nombre, style = MaterialTheme.typography.labelMedium)
+        val f = e.fraccion
+        if (f != null) {
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { f }, modifier = Modifier.fillMaxWidth().height(8.dp), color = color,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant, drawStopIndicator = {},
+            )
+        } else {
+            // Límite aún desconocido: barra llena (hay cupo) hasta que se agote la primera vez.
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { 1f }, modifier = Modifier.fillMaxWidth().height(8.dp),
+                color = color.copy(alpha = 0.45f), trackColor = MaterialTheme.colorScheme.surfaceVariant, drawStopIndicator = {},
+            )
+        }
+        val hasta = java.time.Instant.ofEpochMilli(e.agotadaHasta).atZone(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern("d MMM, H:mm", java.util.Locale("es", "ES")))
+        Text(
+            when {
+                e.agotada -> "Agotado · vuelve el $hasta"
+                e.quedan != null && e.limite != null ->
+                    "Quedan ${e.quedan} de ${e.limite} $periodo" + if (e.exacto) "" else " (aprox.: cuenta de Seeker)"
+                else -> "${e.usadas} usadas $periodo · el límite se sabrá cuando se agote la primera vez"
+            },
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

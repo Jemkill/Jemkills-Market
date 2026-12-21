@@ -10,6 +10,7 @@ class SeekerApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Ajustes.iniciar(this)
+        com.catapult.seeker.buscar.Cupo.iniciar(this)
         Almacen.iniciar(this)
         Avisos.crearCanal(this)
         Programador.programar(this)

@@ -26,6 +26,7 @@ import java.util.concurrent.TimeUnit
 class TrabajoRevision(contexto: Context, parametros: WorkerParameters) : CoroutineWorker(contexto, parametros) {
     override suspend fun doWork(): Result {
         Ajustes.iniciar(applicationContext)
+        com.catapult.seeker.buscar.Cupo.iniciar(applicationContext)
         Almacen.iniciar(applicationContext)
         // En primer plano (con su notificación): si no, HyperOS mata la búsqueda en cuanto se sale de la app.
         runCatching { setForeground(enPrimerPlano()) }

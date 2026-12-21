@@ -66,7 +66,7 @@ object Revisor {
         //    las apps). Solo entonces: la búsqueda de Google de la clave gratis tiene poco cupo al día.
         val tiendasConPrecio = primeras.map { it.tienda }.distinct().size
         val deGemini = if (d.buscarEnTiendas && IA.hayAlguna(a) && tiendasConPrecio < 3) {
-            IA.producto(a, d.nombre, tiendas.map { it.dominio }, excluir, errores)
+            IA.producto(a, d.nombre, tiendas.map { it.dominio }, excluir, errores).ifEmpty { anteriores(d, primeras) }
         } else emptyList()
         val todas = primeras + deGemini
         // Las agotadas de los enlaces se enseñan pero no cuentan como mejor precio.
@@ -75,12 +75,26 @@ object Revisor {
         Resultado(unicas.sortedBy { it.precio }, errores)
     }
 
+    private const val ANTERIOR = "de la revisión anterior"
+    private val FUENTES_FIJAS = listOf("Enlace", "Tiendas", "Ryanair", "Travelpayouts")
+
+    /**
+     * Si esta vez las IAs no han podido (sin cupo, sin respuesta), se conservan una sola vez los precios que
+     * encontraron en la revisión anterior, marcados, para que no desaparezcan de golpe.
+     */
+    private fun anteriores(d: Deseo, nuevas: List<Oferta>): List<Oferta> {
+        val urls = nuevas.map { it.url }.toSet()
+        return d.ofertas
+            .filter { o -> FUENTES_FIJAS.none { o.fuente.startsWith(it) } && ANTERIOR !in o.detalle && o.url !in urls }
+            .map { it.copy(detalle = listOf(it.detalle, ANTERIOR).filter { t -> t.isNotBlank() }.joinToString(" · ")) }
+    }
+
     /** Alojamientos y entradas: no hay API gratis, solo la cadena de IAs. */
     private suspend fun conIA(d: Deseo, a: Ajustes.Valores, buscar: suspend (MutableList<String>) -> List<Oferta>): Resultado {
         if (d.alojamiento == null && d.evento == null) return Resultado(emptyList(), listOf("Faltan los datos"))
         if (!IA.hayAlguna(a)) return Resultado(emptyList(), listOf("Para alojamientos y entradas hace falta una IA en Ajustes (Mistral o Gemini, gratis)"))
         val errores = java.util.Collections.synchronizedList(mutableListOf<String>())
-        val l = buscar(errores)
+        val l = buscar(errores).ifEmpty { anteriores(d, emptyList()) }
         if (l.isEmpty() && errores.isEmpty()) errores += "Las IAs no han encontrado precios"
         return Resultado(l.sortedBy { it.precio }, errores)
     }

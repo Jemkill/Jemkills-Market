@@ -129,6 +129,8 @@ object IA {
         for (s in ServicioIA.entries.filter { it.buscaEnInternet }) {
             val k = clave(a, s)
             if (k.isBlank()) continue
+            val c = Cupo.deServicio(s)
+            if (!Cupo.disponible(c)) { errores += "${s.nombre}: sin cupo hasta ${hora(Cupo.estado(c).agotadaHasta)}"; continue }
             try {
                 val texto = if (s == ServicioIA.GEMINI) Gemini.preguntar(k, prompt) else mistralBuscando(k, prompt)
                 val l = ofertas(texto, s.nombre.substringBefore(" ("))
@@ -140,6 +142,7 @@ object IA {
         }
         // 2. Tavily busca y una IA lee.
         if (a.claveTavily.isBlank()) return@withContext emptyList()
+        if (!Cupo.disponible(Cupo.Clave.TAVILY)) { errores += "Tavily: sin búsquedas hasta el mes que viene"; return@withContext emptyList() }
         val resultados = try { tavily(a.claveTavily, consulta, dominios) } catch (e: Exception) {
             errores += "Tavily: ${e.message}"; return@withContext emptyList()
         }
@@ -150,6 +153,7 @@ object IA {
         for (s in ServicioIA.entries) {
             val k = clave(a, s)
             if (k.isBlank()) continue
+            if (s != ServicioIA.GEMINI && s != ServicioIA.MISTRAL && !Cupo.disponible(Cupo.deServicio(s))) continue
             try {
                 val texto = if (s == ServicioIA.GEMINI) Gemini.preguntar(k, lectura, buscar = false) else chat(s, k, lectura)
                 val l = ofertas(texto, "Tavily + ${s.nombre.substringBefore(" (")}")
@@ -197,7 +201,9 @@ object IA {
             try {
                 val cuerpo = JSONObject().put("model", m).put("temperature", 0.1)
                     .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
-                val r = JSONObject(post("${s.base}/chat/completions", clave, cuerpo.toString()))
+                val c = if (s == ServicioIA.MISTRAL) null else Cupo.deServicio(s)
+                val r = JSONObject(post("${s.base}/chat/completions", clave, cuerpo.toString(), cupo = c))
+                c?.let { Cupo.usada(it) }
                 return r.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
             } catch (e: Fallo) {
                 ultimo = e
@@ -229,13 +235,15 @@ object IA {
         val intentos = ServicioIA.MISTRAL.preferidos.flatMap { listOf(it, it) }
         for ((i, m) in intentos.withIndex()) {
             if (i % 2 == 1 && ultimo?.message?.startsWith("demasiadas") != true) continue
+            if (!Cupo.disponible(Cupo.Clave.MISTRAL)) break
             if (i % 2 == 1) Thread.sleep(35_000)
             try {
                 val cuerpo = JSONObject().put("model", m).put("store", false)
                     .put("inputs", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
                     .put("tools", JSONArray().put(JSONObject().put("type", "web_search")))
                     .put("completion_args", JSONObject().put("temperature", 0.1))
-                val r = JSONObject(post("${ServicioIA.MISTRAL.base}/conversations", clave, cuerpo.toString(), 120_000))
+                val r = JSONObject(post("${ServicioIA.MISTRAL.base}/conversations", clave, cuerpo.toString(), 120_000, Cupo.Clave.MISTRAL))
+                Cupo.usada(Cupo.Clave.MISTRAL)
                 val salidas = r.optJSONArray("outputs") ?: JSONArray()
                 return (0 until salidas.length()).mapNotNull { salidas.optJSONObject(it) }
                     .filter { it.optString("type") == "message.output" }
@@ -252,7 +260,7 @@ object IA {
                 if (!e.sinCupo) throw e
             }
         }
-        throw ultimo ?: Fallo("no responde")
+        throw ultimo ?: Fallo("sin cupo hasta ${hora(Cupo.estado(Cupo.Clave.MISTRAL).agotadaHasta)}", sinCupo = true)
     }
 
     /** Tavily: [(url, texto)] de las primeras páginas, solo de [dominios] si se dan. */
@@ -260,14 +268,19 @@ object IA {
         val cuerpo = JSONObject().put("query", consulta).put("search_depth", "basic").put("max_results", 8)
             .put("country", "spain")
             .apply { if (dominios.isNotEmpty()) put("include_domains", JSONArray(dominios.take(50))) }
-        val r = JSONObject(post("https://api.tavily.com/search", clave, cuerpo.toString()))
+        val r = JSONObject(post("https://api.tavily.com/search", clave, cuerpo.toString(), cupo = Cupo.Clave.TAVILY))
+        Cupo.usada(Cupo.Clave.TAVILY)
         val l = r.optJSONArray("results") ?: JSONArray()
         return (0 until l.length()).mapNotNull { l.optJSONObject(it) }.map {
             it.optString("url") to (it.optString("title") + "\n" + it.optString("content").take(1500))
         }.filter { it.first.startsWith("http") }
     }
 
-    private fun post(url: String, clave: String, cuerpo: String, lecturaMs: Int = 60_000): String {
+    private fun hora(ms: Long): String =
+        java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern(if (ms - System.currentTimeMillis() > 20 * 3600_000L) "d MMM H:mm" else "H:mm", java.util.Locale("es", "ES")))
+
+    private fun post(url: String, clave: String, cuerpo: String, lecturaMs: Int = 60_000, cupo: Cupo.Clave? = null): String {
         val con = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 20_000
@@ -280,6 +293,7 @@ object IA {
         try {
             con.outputStream.use { it.write(cuerpo.toByteArray()) }
             val codigo = con.responseCode
+            cupo?.let { c -> Cupo.deCabeceras(c) { con.getHeaderField(it) } }
             if (codigo !in 200..299) {
                 val t = runCatching { con.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty() }.getOrDefault("")
                 val m = runCatching {
@@ -287,7 +301,18 @@ object IA {
                     j.optJSONObject("error")?.optString("message") ?: j.optString("message").ifBlank { j.optString("detail").ifBlank { j.optString("error") } }
                 }.getOrDefault(t).take(160)
                 Log.w(TAG, "$url → $codigo $m")
+                val ml = m.lowercase()
+                // Límites por rato (Mistral: búsquedas web) o por minuto (tokens): no cuentan como cupo del día.
+                val porMinuto = codigo == 429 && ("token rate limit" in ml || "per minute" in ml || "tokens per" in ml || "per-min" in ml)
+                if (cupo != null && codigo == 429 && !porMinuto) {
+                    val espera = con.getHeaderField("retry-after")?.toLongOrNull()?.takeIf { it in 1..86_400 }
+                    Cupo.agotada(cupo, espera?.let { System.currentTimeMillis() + it * 1000 }, porRato = "web_search" in ml)
+                }
+                if (cupo != null && (codigo == 432 || codigo == 433)) Cupo.agotada(cupo)
                 throw when {
+                    codigo == 402 -> Fallo("no entra en el plan gratis", sinCupo = true)
+                    codigo == 429 && "web_search" in ml -> Fallo("se han gastado las búsquedas web gratis por ahora", sinCupo = true)
+                    porMinuto -> Fallo("demasiadas peticiones seguidas", sinCupo = true)
                     codigo == 403 && ("tier" in m || "not available" in m || "subscription" in m) -> Fallo("no entra en el plan gratis", sinCupo = true)
                     codigo == 401 || codigo == 403 -> Fallo("la clave no es válida")
                     codigo == 429 && ("rate limit" in m.lowercase()) -> Fallo("demasiadas peticiones seguidas", sinCupo = true)
