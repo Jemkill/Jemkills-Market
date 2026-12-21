@@ -156,6 +156,9 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply {
             setBackgroundColor(fondo)
             isFillViewport = true
+            // Sin esto, Android se desplaza hasta el token (texto seleccionable) y el título queda fuera.
+            descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            isFocusableInTouchMode = true
             addView(root)
         })
     }
