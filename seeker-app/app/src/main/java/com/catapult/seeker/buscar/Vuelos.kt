@@ -67,19 +67,29 @@ object Vuelos {
 
     suspend fun travelpayouts(token: String, v: Vuelo): List<Oferta> = withContext(Dispatchers.IO) {
         val (desde, hasta) = rango(v.ida, v.flexDias)
-        // Con margen se pide el mes entero y se filtra aquí; si no, el día exacto.
-        val salida = if (v.flexDias > 0) v.ida.take(7) else v.ida
+        // Se pide el mes entero y se filtra aquí: con el día exacto casi nunca hay precio guardado, y así se
+        // puede decir cuál es la fecha más cercana que sí lo tiene.
         val parametros = buildString {
-            append("origin=${v.origen}&destination=${v.destino}&departure_at=$salida")
-            v.vuelta?.let { append("&return_at=${if (v.flexDias > 0) it.take(7) else it}") }
+            append("origin=${v.origen}&destination=${v.destino}&departure_at=${v.ida.take(7)}")
+            v.vuelta?.let { append("&return_at=${it.take(7)}") }
             append("&one_way=${v.vuelta == null}&direct=${v.soloDirectos}&currency=eur&sorting=price&limit=30&market=es")
             append("&token=").append(URLEncoder.encode(token, "UTF-8"))
         }
-        val json = JSONObject(Http.get("https://api.travelpayouts.com/aviasales/v3/prices_for_dates?$parametros", mapOf("Accept" to "application/json")))
+        val json = try {
+            JSONObject(Http.get("https://api.travelpayouts.com/aviasales/v3/prices_for_dates?$parametros", mapOf("Accept" to "application/json")))
+        } catch (e: Fallo) {
+            val m = e.message.orEmpty()
+            throw when {
+                "not flightable" in m || "airport" in m ->
+                    Fallo("«${Regex("airport ([A-Z]{3})").find(m)?.groupValues?.get(1) ?: "${v.origen}/${v.destino}"}» no es un código de aeropuerto ni de ciudad. Edita el vuelo y elígelo de la lista (Tokio es TYO)")
+                "401" in m -> Fallo("el token no es válido (Ajustes)")
+                else -> e
+            }
+        }
         if (!json.optBoolean("success", true)) throw Fallo("Travelpayouts: ${json.optString("error").ifBlank { "token no válido" }}")
         val datos = json.optJSONArray("data") ?: return@withContext emptyList()
         val vueltaRango = v.vuelta?.let { rango(it, v.flexDias) }
-        (0 until datos.length()).mapNotNull { i ->
+        val ofertas = (0 until datos.length()).mapNotNull { i ->
             val d = datos.optJSONObject(i) ?: return@mapNotNull null
             val fIda = runCatching { LocalDate.parse(d.optString("departure_at").take(10)) }.getOrNull() ?: return@mapNotNull null
             if (fIda < desde || fIda > hasta) return@mapNotNull null
@@ -103,6 +113,19 @@ object Vuelos {
                 detalle = detalle,
             )
         }.sortedBy { it.precio }.take(5)
+        if (ofertas.isEmpty() && datos.length() > 0) {
+            // Nada en esas fechas, pero sí en el mes: se dice la opción más cercana.
+            val ida = LocalDate.parse(v.ida)
+            val cercana = (0 until datos.length()).mapNotNull { datos.optJSONObject(it) }
+                .mapNotNull { d -> runCatching { LocalDate.parse(d.optString("departure_at").take(10)) to d }.getOrNull() }
+                .minByOrNull { (f, d) -> Math.abs(f.toEpochDay() - ida.toEpochDay()) * 10_000 + d.optDouble("price") }
+            if (cercana != null) {
+                val (f, d) = cercana
+                val vu = d.optString("return_at").take(10).takeIf { it.length == 10 }?.let { " · vuelta " + LocalDate.parse(it).format(CORTA) }.orEmpty()
+                throw Fallo("no hay precio guardado para esos días. Lo más cercano: ida ${f.format(CORTA)}$vu, ${(d.optDouble("price") * v.pasajeros).toInt()} €. Amplía el margen de días para incluirlo")
+            }
+        }
+        ofertas
     }
 
     private fun nombreAerolinea(iata: String) = when (iata.uppercase()) {

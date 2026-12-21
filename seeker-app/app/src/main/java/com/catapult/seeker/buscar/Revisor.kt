@@ -59,11 +59,14 @@ object Revisor {
         if (d.buscarEnTiendas) tareas += async {
             try { BuscadorTiendas.buscar(d.nombre, tiendas, excluir) } catch (e: Exception) { errores += "Búsqueda: ${e.message}"; emptyList() }
         }
-        // 3. Gemini con Google, si hay clave (llega también a las tiendas que bloquean a las apps).
-        if (d.buscarEnTiendas && a.claveGemini.isNotBlank()) tareas += async {
+        val primeras = tareas.awaitAll().flatten()
+        // 3. Gemini con Google, si hay clave y las tiendas han dado poco (llega también a las que bloquean a
+        //    las apps). Solo entonces: la búsqueda de Google de la clave gratis tiene poco cupo al día.
+        val tiendasConPrecio = primeras.map { it.tienda }.distinct().size
+        val deGemini = if (d.buscarEnTiendas && a.claveGemini.isNotBlank() && tiendasConPrecio < 3) {
             try { Gemini.producto(a.claveGemini, d.nombre, tiendas.map { it.dominio }, excluir) } catch (e: Exception) { errores += "Gemini: ${e.message}"; emptyList() }
-        }
-        val todas = tareas.awaitAll().flatten()
+        } else emptyList()
+        val todas = primeras + deGemini
         // Las agotadas de los enlaces se enseñan pero no cuentan como mejor precio.
         val validas = todas.filterNot { it.fuente.endsWith("(agotado)") }
         val unicas = validas.groupBy { normalizarUrl(it.url) }.map { (_, l) -> l.first() }
@@ -80,11 +83,12 @@ object Revisor {
         if (a.tokenTravelpayouts.isNotBlank()) tareas += async {
             try { Vuelos.travelpayouts(a.tokenTravelpayouts, v) } catch (e: Exception) { errores += "Travelpayouts: ${e.message}"; emptyList() }
         }
-        if (a.claveGemini.isNotBlank()) tareas += async {
+        if (tareas.isEmpty() && a.claveGemini.isBlank()) return@coroutineScope Resultado(emptyList(), listOf("Activa alguna fuente de vuelos en Ajustes"))
+        val primeras = tareas.awaitAll().flatten()
+        // Gemini solo si las demás no encuentran nada (poco cupo gratis de búsquedas de Google).
+        val todas = if (primeras.isEmpty() && a.claveGemini.isNotBlank()) {
             try { Gemini.vuelo(a.claveGemini, v) } catch (e: Exception) { errores += "Gemini: ${e.message}"; emptyList() }
-        }
-        if (tareas.isEmpty()) return@coroutineScope Resultado(emptyList(), listOf("Activa alguna fuente de vuelos en Ajustes"))
-        val todas = tareas.awaitAll().flatten()
+        } else primeras
         if (todas.isEmpty() && errores.isEmpty()) errores += "No hay vuelos con esas fechas en las fuentes activas" +
             if (a.tokenTravelpayouts.isBlank() && a.claveGemini.isBlank()) " (solo Ryanair: añade Travelpayouts o Gemini en Ajustes para el resto de aerolíneas)" else ""
         Resultado(todas.sortedBy { it.precio }, errores)

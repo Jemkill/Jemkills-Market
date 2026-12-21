@@ -22,7 +22,8 @@ object Gemini {
     private const val BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
     /** Del mejor al de más cupo gratis. Si uno no existe o se queda sin cupo, se prueba el siguiente. */
-    private val MODELOS = listOf("gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite")
+    // Los «-latest» siguen al modelo vigente (gemini-2.5-flash ya no se da a cuentas nuevas: 404).
+    private val MODELOS = listOf("gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.5-flash-lite")
 
     suspend fun producto(clave: String, nombre: String, tiendas: List<String>, excluir: List<String>): List<Oferta> = withContext(Dispatchers.IO) {
         val prompt = """
@@ -96,7 +97,8 @@ object Gemini {
                 val partes = r.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") ?: JSONArray()
                 return (0 until partes.length()).joinToString("") { partes.optJSONObject(it)?.optString("text").orEmpty() }
             } catch (e: Fallo) {
-                ultimo = e
+                // Que un modelo retirado (404) no tape el motivo de verdad (cupo agotado, saturado…).
+                if (ultimo == null || !e.message.orEmpty().startsWith("Modelo")) ultimo = e
                 if (!e.sinCupo) throw e
                 Log.i(TAG, "Gemini $m: ${e.message}; se prueba otro")
             }
@@ -156,7 +158,7 @@ object Gemini {
         Log.w(TAG, "Gemini HTTP $codigo: $mensaje")
         val m = mensaje.lowercase()
         return when {
-            codigo == 429 || "quota" in m || "resource_exhausted" in m -> Fallo("Sin cupo gratis de Gemini por ahora", sinCupo = true)
+            codigo == 429 || "quota" in m || "resource_exhausted" in m -> Fallo("se ha gastado el cupo gratis de búsquedas de Google por hoy (se renueva cada día)", sinCupo = true)
             codigo == 503 || codigo == 500 || "overloaded" in m -> Fallo("Gemini está saturado", sinCupo = true)
             codigo == 404 -> Fallo("Modelo de Gemini no disponible", sinCupo = true)
             "api key" in m || codigo == 401 || codigo == 403 -> Fallo("La clave de Gemini no es válida (Ajustes)")

@@ -30,7 +30,15 @@ object Http {
         }
         try {
             val codigo = con.responseCode
-            if (codigo !in 200..299) throw Fallo("La web respondió $codigo")
+            if (codigo !in 200..299) {
+                // Las API dicen el motivo en el cuerpo ({"error": "..."}): se añade al mensaje.
+                val motivo = runCatching {
+                    val t = con.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty().take(2000)
+                    val j = org.json.JSONObject(t)
+                    j.optString("error").ifBlank { j.optJSONObject("error")?.optString("message").orEmpty() }.ifBlank { j.optString("message") }
+                }.getOrDefault("")
+                throw Fallo("La web respondió $codigo" + if (motivo.isNotBlank()) " ($motivo)" else "")
+            }
             val bytes = con.inputStream.use { entrada ->
                 val salida = java.io.ByteArrayOutputStream()
                 val trozo = ByteArray(16_384)

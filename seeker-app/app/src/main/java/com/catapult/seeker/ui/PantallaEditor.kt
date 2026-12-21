@@ -12,7 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -122,7 +122,7 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
         } else {
             val o = origen.trim().uppercase()
             val de = destino.trim().uppercase()
-            if (o.length != 3 || de.length != 3) { error = "Origen y destino: código de 3 letras del aeropuerto (SDR, MAD, BCN…)"; return }
+            if (o.length != 3 || de.length != 3) { error = "Elige el origen y el destino de la lista"; return }
             val fIda = ida ?: run { error = "Elige la fecha de ida"; return }
             val fVuelta = if (conVuelta) vuelta ?: run { error = "Elige la fecha de vuelta"; return } else null
             if (fVuelta != null && fVuelta < fIda) { error = "La vuelta es antes que la ida"; return }
@@ -138,6 +138,16 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
             }
         }
         alcance.launch {
+            nuevo.vuelo?.let { v ->
+                for (c in listOf(v.origen, v.destino)) {
+                    // Con conexión, se comprueba que el código existe (TOK no: Tokio es TYO).
+                    val lista = runCatching { com.catapult.seeker.buscar.Lugares.buscar(c) }.getOrNull() ?: continue
+                    if (lista.none { it.codigo == c }) {
+                        error = "«$c» no es un aeropuerto ni una ciudad" + (lista.firstOrNull()?.let { " (¿${it.corto}?)" } ?: "") + ". Escribe el nombre y elígelo de la lista"
+                        return@launch
+                    }
+                }
+            }
             Almacen.guardar(nuevo)
             Programador.revisarUno(contexto, nuevo.id)
             guardado(nuevo.id)
@@ -167,19 +177,13 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        origen, { origen = it.take(3) }, Modifier.weight(1f), label = { Text("Desde") }, placeholder = { Text("SDR") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                    )
-                    IconButton(onClick = { val t = origen; origen = destino; destino = t }) { Icon(Icons.Filled.SwapHoriz, "Intercambiar") }
-                    OutlinedTextField(
-                        destino, { destino = it.take(3) }, Modifier.weight(1f), label = { Text("Hasta") }, placeholder = { Text("MAD") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                    )
+                CampoLugar("Desde", "Santander", origen, { origen = it })
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    IconButton(onClick = { val t = origen; origen = destino; destino = t }) { Icon(Icons.Filled.SwapVert, "Intercambiar") }
                 }
+                CampoLugar("Hasta", "Tokio", destino, { destino = it })
                 Text(
-                    "Código IATA de 3 letras: Santander SDR, Bilbao BIO, Madrid MAD, Barcelona BCN, Londres (todos) LON, París PAR…",
+                    "Escribe la ciudad o el aeropuerto y elígelo de la lista. La ciudad entera (Tokio, Londres…) busca en todos sus aeropuertos.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
