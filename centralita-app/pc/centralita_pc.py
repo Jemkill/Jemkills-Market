@@ -669,6 +669,10 @@ def main():
         except Exception:
             pass
     root = tk.Tk()
+    try:
+        root.iconbitmap(os.path.join(os.path.dirname(os.path.abspath(__file__)), "centralita.ico"))
+    except tk.TclError:
+        pass
     App(root)
     dark_title_bar(root)
     root.mainloop()

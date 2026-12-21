@@ -79,7 +79,7 @@ jobs:
         run: |
           python -m py_compile centralita_pc.py
           pip install pyinstaller
-          pyinstaller --onefile --noconsole --name CentralitaPC centralita_pc.py
+          pyinstaller --onefile --noconsole --name CentralitaPC --icon centralita.ico --add-data "centralita.ico;." centralita_pc.py
       - uses: actions/upload-artifact@v4
         with:
           name: centralita-pc
