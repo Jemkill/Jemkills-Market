@@ -147,7 +147,10 @@ object BuscadorTiendas {
                 ?: Regex("""<h2[^>]*>.*?<span[^>]*>([^<]+)</span>""", RegexOption.DOT_MATCHES_ALL).find(t)?.groupValues?.get(1)
                 ?: return@mapIndexedNotNull null
             val precio = Regex("""class="a-offscreen">([^<]+)<""").find(t)?.groupValues?.get(1)?.let { Texto.precio(it) }
-            Candidato(PrecioWeb.limpiar(titulo), "https://www.amazon.es/dp/${m.groupValues[1]}", precio)
+            // En moda la marca va en su propia línea («NIKE») y el título no la lleva.
+            val marca = Regex("""<h2 class="a-size-mini[^"]*"><span[^>]*>([^<]+)</span>""").find(t)?.groupValues?.get(1)?.trim()
+            val completo = if (marca != null && !titulo.contains(marca, ignoreCase = true)) "$marca $titulo" else titulo
+            Candidato(PrecioWeb.limpiar(completo), "https://www.amazon.es/dp/${m.groupValues[1]}", precio)
         }
     }
 
