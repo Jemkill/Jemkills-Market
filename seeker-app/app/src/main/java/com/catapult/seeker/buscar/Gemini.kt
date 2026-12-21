@@ -26,8 +26,11 @@ object Gemini {
     private val MODELOS = listOf("gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.5-flash-lite")
 
     suspend fun producto(clave: String, nombre: String, tiendas: List<String>, excluir: List<String>): List<Oferta> = withContext(Dispatchers.IO) {
-        val prompt = """
-            Busca en Google el precio actual en España de este producto NUEVO: «$nombre».
+        comprobar(ofertasDe(preguntar(clave, promptProducto(nombre, tiendas, excluir))), nombre, tiendas, excluir, "Gemini")
+    }
+
+    fun promptProducto(nombre: String, tiendas: List<String>, excluir: List<String>) = """
+            Busca en internet el precio actual en España de este producto NUEVO: «$nombre».
             Mira solo tiendas online fiables, sobre todo estas: ${tiendas.joinToString(", ")}.
             No cuentes accesorios, packs con otras cosas, productos de segunda mano, reacondicionados ni
             vendedores de marketplace dudosos.${if (excluir.isNotEmpty()) " Descarta lo que sea: ${excluir.joinToString(", ")}." else ""}
@@ -35,36 +38,40 @@ object Gemini {
             {"ofertas":[{"tienda":"PcComponentes","precio":449.95,"url":"https://...ficha del producto...","titulo":"nombre en la tienda"}]}
             Precio en euros con IVA, como número. Si no encuentras nada fiable: {"ofertas":[]}
         """.trimIndent()
-        val respuesta = preguntar(clave, prompt)
-        val ofertas = ofertasDe(respuesta)
+
+    /** Cada precio se comprueba en su ficha (manda sobre lo que diga la IA); si no se puede, solo de tiendas fiables. */
+    fun comprobar(ofertas: List<Oferta>, nombre: String, tiendas: List<String>, excluir: List<String>, fuente: String): List<Oferta> =
         ofertas.mapNotNull { o ->
             if (o.url.isBlank()) return@mapNotNull null
             // Se comprueba en la propia página; la ficha manda sobre lo que diga Gemini.
             val leido = runCatching { PrecioWeb.leer(o.url) }.getOrNull()
             when {
                 leido != null && Http.esFiable(o.url, tiendas) && Texto.coincide(nombre, leido.titulo.ifBlank { o.titulo }, excluir) ->
-                    o.copy(tienda = Http.tienda(o.url), precio = leido.precio, titulo = leido.titulo.ifBlank { o.titulo }, fuente = "Gemini ✔")
+                    o.copy(tienda = Http.tienda(o.url), precio = leido.precio, titulo = leido.titulo.ifBlank { o.titulo }, fuente = "$fuente ✔")
                 Http.esFiable(o.url, tiendas) && Texto.coincide(nombre, o.titulo, excluir) ->
-                    o.copy(tienda = Http.tienda(o.url), fuente = "Gemini")
+                    o.copy(tienda = Http.tienda(o.url), fuente = fuente)
                 else -> null
             }
         }
-    }
 
     suspend fun vuelo(clave: String, v: Vuelo): List<Oferta> = withContext(Dispatchers.IO) {
+        ofertasDe(preguntar(clave, promptVuelo(v))).map { it.copy(fuente = "Gemini") }
+    }
+
+    fun promptVuelo(v: Vuelo): String {
         val fechas = buildString {
             append("ida el ${v.ida}")
             v.vuelta?.let { append(" y vuelta el $it") } ?: append(" (solo ida)")
             if (v.flexDias > 0) append(", con ${v.flexDias} días de margen antes o después")
         }
         val prompt = """
-            Busca en Google el vuelo más barato de ${v.origen} a ${v.destino}, $fechas, para ${v.pasajeros} adulto(s)${if (v.soloDirectos) ", solo directos" else ""}.
+            Busca en internet el vuelo más barato de ${v.origen} a ${v.destino}, $fechas, para ${v.pasajeros} adulto(s)${if (v.soloDirectos) ", solo directos" else ""}.
             Usa fuentes fiables (webs de las aerolíneas, Google Flights, Skyscanner, Kayak, eDreams).
             Responde SOLO con un JSON, sin texto alrededor, con esta forma:
             {"ofertas":[{"tienda":"Iberia","precio":89.0,"url":"https://...","titulo":"SDR → MAD","detalle":"15 ene 07:10, directo"}]}
             Precio total en euros para todos los pasajeros, como número. Como mucho 5 ofertas. Si no encuentras nada: {"ofertas":[]}
         """.trimIndent()
-        ofertasDe(preguntar(clave, prompt)).map { it.copy(fuente = "Gemini") }
+        return prompt
     }
 
     /** Comprueba la clave (sin búsqueda, para no gastar cupo de la búsqueda de Google). */
@@ -84,10 +91,11 @@ object Gemini {
 
     // ------------------------------------------------------------------ petición
 
-    private fun preguntar(clave: String, prompt: String): String {
+    /** Pregunta a Gemini; con [buscar] usa la búsqueda de Google (poco cupo al día), sin ella solo lee. */
+    fun preguntar(clave: String, prompt: String, buscar: Boolean = true): String {
         val cuerpo = JSONObject()
             .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
-            .put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
+            .apply { if (buscar) put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject()))) }
             .put("generationConfig", JSONObject().put("temperature", 0.1))
             .toString()
         var ultimo: Fallo? = null
@@ -106,7 +114,7 @@ object Gemini {
         throw ultimo ?: Fallo("Gemini no responde")
     }
 
-    private fun ofertasDe(texto: String): List<Oferta> {
+    fun ofertasDe(texto: String): List<Oferta> {
         val inicio = texto.indexOf('{')
         val fin = texto.lastIndexOf('}')
         if (inicio < 0 || fin <= inicio) return emptyList()

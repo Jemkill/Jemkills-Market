@@ -28,6 +28,10 @@ object Ajustes {
         val tiendasExtra: List<String> = emptyList(),
         val excluir: List<String> = EXCLUIR_DE_SERIE,
         val claveGemini: String = "",
+        /** Claves de las demás IAs ([com.catapult.seeker.buscar.ServicioIA], por su nombre). */
+        val clavesIA: Map<String, String> = emptyMap(),
+        /** Tavily: buscador para IAs (1.000 búsquedas gratis al mes). */
+        val claveTavily: String = "",
         val tokenTravelpayouts: String = "",
         val usarRyanair: Boolean = true,
         val soloConWifi: Boolean = false,
@@ -51,6 +55,9 @@ object Ajustes {
         tiendasExtra = prefs.getString("tiendas_extra", "").orEmpty().lineas(),
         excluir = prefs.getString("excluir", null)?.lineas() ?: EXCLUIR_DE_SERIE,
         claveGemini = prefs.getString("gemini", "").orEmpty(),
+        clavesIA = prefs.all.filterKeys { it.startsWith("ia_") }
+            .mapNotNull { (k, v) -> (v as? String)?.takeIf { it.isNotBlank() }?.let { k.removePrefix("ia_") to it } }.toMap(),
+        claveTavily = prefs.getString("tavily", "").orEmpty(),
         tokenTravelpayouts = prefs.getString("travelpayouts", "").orEmpty(),
         usarRyanair = prefs.getBoolean("ryanair", true),
         soloConWifi = prefs.getBoolean("wifi", false),
@@ -64,6 +71,11 @@ object Ajustes {
             .putString("tiendas_extra", v.tiendasExtra.joinToString("\n"))
             .putString("excluir", v.excluir.joinToString("\n"))
             .putString("gemini", v.claveGemini.trim())
+            .putString("tavily", v.claveTavily.trim())
+            .apply {
+                prefs.all.keys.filter { it.startsWith("ia_") }.forEach { remove(it) }
+                v.clavesIA.forEach { (k, c) -> if (c.isNotBlank()) putString("ia_$k", c.trim()) }
+            }
             .putString("travelpayouts", v.tokenTravelpayouts.trim())
             .putBoolean("ryanair", v.usarRyanair)
             .putBoolean("wifi", v.soloConWifi)

@@ -1,0 +1,243 @@
+package com.catapult.seeker.buscar
+
+import android.util.Log
+import com.catapult.seeker.datos.Ajustes
+import com.catapult.seeker.datos.Oferta
+import com.catapult.seeker.datos.Vuelo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** IAs con plan gratis (solo clave, sin tarjeta), como en Chup Chup. Se prueban en este orden. */
+enum class ServicioIA(
+    val nombre: String,
+    /** Dónde se saca la clave. */
+    val webClave: String,
+    val detalle: String,
+    /** Busca en internet ella sola; si no, solo lee lo que encuentra Tavily. */
+    val buscaEnInternet: Boolean,
+    /** API compatible con la de OpenAI (Mistral también, para leer). */
+    val base: String = "",
+    /** Modelos preferidos; si ninguno existe ya, se elige de la lista del servicio. */
+    val preferidos: List<String> = emptyList(),
+) {
+    GEMINI(
+        "Gemini (Google)", "https://aistudio.google.com/apikey",
+        "Busca con Google. Poco cupo de búsquedas al día; sin buscar (leyendo lo de Tavily) tiene mucho más.", true,
+    ),
+    MISTRAL(
+        "Mistral", "https://console.mistral.ai/api-keys",
+        "Busca en internet con su propio buscador. Plan gratuito «Experiment» (pide un teléfono al crear la cuenta).", true,
+        "https://api.mistral.ai/v1", listOf("mistral-medium-latest", "mistral-small-latest", "mistral-large-latest"),
+    ),
+    GROQ(
+        "Groq", "https://console.groq.com/keys",
+        "No busca (ya no lo da gratis): lee lo que encuentra Tavily. Muy rápido.", false,
+        "https://api.groq.com/openai/v1", listOf("openai/gpt-oss-120b", "llama-3.3-70b-versatile", "qwen/qwen3-32b"),
+    ),
+    CEREBRAS(
+        "Cerebras", "https://cloud.cerebras.ai/",
+        "No busca: lee lo que encuentra Tavily. Mucho cupo diario.", false,
+        "https://api.cerebras.ai/v1", listOf("gpt-oss-120b", "llama-3.3-70b", "qwen-3-235b-a22b-instruct-2507"),
+    ),
+    OPENROUTER(
+        "OpenRouter", "https://openrouter.ai/keys",
+        "No busca: lee lo que encuentra Tavily con sus modelos «:free».", false,
+        "https://openrouter.ai/api/v1",
+    ),
+}
+
+/**
+ * La cadena de IAs para buscar precios donde las tiendas no dejan entrar a la app:
+ * 1. las que buscan solas (Gemini con Google, Mistral con su buscador);
+ * 2. si no dan nada, Tavily busca en las tiendas fiables y cualquier IA de la lista lee los resultados.
+ * Los precios de productos se comprueban en la ficha ([Gemini.comprobar]).
+ */
+object IA {
+
+    private const val TAG = "Seeker"
+
+    fun clave(a: Ajustes.Valores, s: ServicioIA): String =
+        if (s == ServicioIA.GEMINI) a.claveGemini else a.clavesIA[s.name].orEmpty()
+
+    fun hayAlguna(a: Ajustes.Valores) = ServicioIA.entries.any { s -> s.buscaEnInternet && clave(a, s).isNotBlank() } ||
+        (a.claveTavily.isNotBlank() && ServicioIA.entries.any { clave(a, it).isNotBlank() })
+
+    suspend fun producto(a: Ajustes.Valores, nombre: String, tiendas: List<String>, excluir: List<String>, errores: MutableList<String>): List<Oferta> =
+        buscar(a, Gemini.promptProducto(nombre, tiendas, excluir), "$nombre precio", tiendas, errores) { texto, fuente ->
+            Gemini.comprobar(Gemini.ofertasDe(texto), nombre, tiendas, excluir, fuente)
+        }
+
+    suspend fun vuelo(a: Ajustes.Valores, v: Vuelo, errores: MutableList<String>): List<Oferta> =
+        buscar(a, Gemini.promptVuelo(v), "vuelo ${v.origen} ${v.destino} ${v.ida} precio euros", emptyList(), errores) { texto, fuente ->
+            Gemini.ofertasDe(texto).map { it.copy(fuente = fuente) }
+        }
+
+    private suspend fun buscar(
+        a: Ajustes.Valores, prompt: String, consulta: String, dominios: List<String>, errores: MutableList<String>,
+        ofertas: (String, String) -> List<Oferta>,
+    ): List<Oferta> = withContext(Dispatchers.IO) {
+        // 1. Las que buscan en internet ellas solas.
+        for (s in ServicioIA.entries.filter { it.buscaEnInternet }) {
+            val k = clave(a, s)
+            if (k.isBlank()) continue
+            try {
+                val texto = if (s == ServicioIA.GEMINI) Gemini.preguntar(k, prompt) else mistralBuscando(k, prompt)
+                val l = ofertas(texto, s.nombre.substringBefore(" ("))
+                Log.i(TAG, "${s.nombre}: ${l.size} ofertas")
+                if (l.isNotEmpty()) return@withContext l
+            } catch (e: Exception) {
+                errores += "${s.nombre}: ${e.message}"
+            }
+        }
+        // 2. Tavily busca y una IA lee.
+        if (a.claveTavily.isBlank()) return@withContext emptyList()
+        val resultados = try { tavily(a.claveTavily, consulta, dominios) } catch (e: Exception) {
+            errores += "Tavily: ${e.message}"; return@withContext emptyList()
+        }
+        Log.i(TAG, "Tavily: ${resultados.size} resultados")
+        if (resultados.isEmpty()) return@withContext emptyList()
+        val lectura = prompt.replace("Busca en internet", "Con SOLO estos resultados de búsqueda (no inventes nada), busca") +
+            "\n\nResultados:\n" + resultados.joinToString("\n\n") { "URL: ${it.first}\n${it.second}" }
+        for (s in ServicioIA.entries) {
+            val k = clave(a, s)
+            if (k.isBlank()) continue
+            try {
+                val texto = if (s == ServicioIA.GEMINI) Gemini.preguntar(k, lectura, buscar = false) else chat(s, k, lectura)
+                val l = ofertas(texto, "Tavily + ${s.nombre.substringBefore(" (")}")
+                Log.i(TAG, "Tavily + ${s.nombre}: ${l.size} ofertas")
+                return@withContext l
+            } catch (e: Exception) {
+                errores += "${s.nombre} (leyendo Tavily): ${e.message}"
+            }
+        }
+        emptyList()
+    }
+
+    /** Comprueba una clave: una pregunta corta, sin búsqueda. */
+    suspend fun probar(s: ServicioIA, clave: String): String = withContext(Dispatchers.IO) {
+        if (s == ServicioIA.GEMINI) return@withContext Gemini.probar(clave)
+        val r = chat(s, clave, "Di solo: ok")
+        "✔ Funciona" + if (r.isNotBlank()) "" else " (respuesta vacía)"
+    }
+
+    suspend fun probarTavily(clave: String): String = withContext(Dispatchers.IO) {
+        "✔ Funciona (${tavily(clave, "Nintendo Switch 2 precio", listOf("amazon.es")).size} resultados de prueba)"
+    }
+
+    // ------------------------------------------------------------------ servicios
+
+    /** Chat de estilo OpenAI; si el modelo preferido ya no existe, se prueba el siguiente o uno de su lista. */
+    private fun chat(s: ServicioIA, clave: String, prompt: String): String {
+        var ultimo: Exception? = null
+        for (m in modelos(s, clave)) {
+            try {
+                val cuerpo = JSONObject().put("model", m).put("temperature", 0.1)
+                    .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
+                val r = JSONObject(post("${s.base}/chat/completions", clave, cuerpo.toString()))
+                return r.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
+            } catch (e: Fallo) {
+                ultimo = e
+                if (!e.sinCupo) throw e
+            }
+        }
+        throw ultimo ?: Fallo("sin modelos disponibles")
+    }
+
+    private val elegidos = mutableMapOf<ServicioIA, List<String>>()
+
+    private fun modelos(s: ServicioIA, clave: String): List<String> = elegidos.getOrPut(s) {
+        val lista = runCatching {
+            val j = JSONObject(Http.get("${s.base}/models", mapOf("Authorization" to "Bearer $clave", "Accept" to "application/json")))
+            val d = j.optJSONArray("data") ?: JSONArray()
+            (0 until d.length()).mapNotNull { d.optJSONObject(it)?.optString("id") }
+        }.getOrDefault(emptyList())
+        val usables = if (s == ServicioIA.OPENROUTER) lista.filter { it.endsWith(":free") } else lista
+        val preferidos = s.preferidos.filter { lista.isEmpty() || it in lista }
+        // Si los preferidos ya no están, los de la lista que parecen de chat (sin voz, imagen ni guardas).
+        val otros = usables.filter { id -> listOf("whisper", "tts", "guard", "embed", "vision", "image", "audio", "ocr", "moderation").none { it in id.lowercase() } }
+        (preferidos + otros).distinct().take(4).ifEmpty { s.preferidos }
+    }
+
+    /** Mistral con su herramienta de búsqueda web (API «conversations»). */
+    private fun mistralBuscando(clave: String, prompt: String): String {
+        var ultimo: Exception? = null
+        for (m in ServicioIA.MISTRAL.preferidos) {
+            try {
+                val cuerpo = JSONObject().put("model", m).put("store", false)
+                    .put("inputs", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
+                    .put("tools", JSONArray().put(JSONObject().put("type", "web_search")))
+                    .put("completion_args", JSONObject().put("temperature", 0.1))
+                val r = JSONObject(post("${ServicioIA.MISTRAL.base}/conversations", clave, cuerpo.toString(), 120_000))
+                val salidas = r.optJSONArray("outputs") ?: JSONArray()
+                return (0 until salidas.length()).mapNotNull { salidas.optJSONObject(it) }
+                    .filter { it.optString("type") == "message.output" }
+                    .joinToString("") { o ->
+                        when (val c = o.opt("content")) {
+                            is String -> c
+                            is JSONArray -> (0 until c.length()).mapNotNull { c.optJSONObject(it) }
+                                .filter { it.optString("type") == "text" }.joinToString("") { it.optString("text") }
+                            else -> ""
+                        }
+                    }
+            } catch (e: Fallo) {
+                ultimo = e
+                if (!e.sinCupo) throw e
+            }
+        }
+        throw ultimo ?: Fallo("no responde")
+    }
+
+    /** Tavily: [(url, texto)] de las primeras páginas, solo de [dominios] si se dan. */
+    private fun tavily(clave: String, consulta: String, dominios: List<String>): List<Pair<String, String>> {
+        val cuerpo = JSONObject().put("query", consulta).put("search_depth", "basic").put("max_results", 8)
+            .put("country", "spain")
+            .apply { if (dominios.isNotEmpty()) put("include_domains", JSONArray(dominios.take(50))) }
+        val r = JSONObject(post("https://api.tavily.com/search", clave, cuerpo.toString()))
+        val l = r.optJSONArray("results") ?: JSONArray()
+        return (0 until l.length()).mapNotNull { l.optJSONObject(it) }.map {
+            it.optString("url") to (it.optString("title") + "\n" + it.optString("content").take(1500))
+        }.filter { it.first.startsWith("http") }
+    }
+
+    private fun post(url: String, clave: String, cuerpo: String, lecturaMs: Int = 60_000): String {
+        val con = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20_000
+            readTimeout = lecturaMs
+            doOutput = true
+            setRequestProperty("Authorization", "Bearer $clave")
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            con.outputStream.use { it.write(cuerpo.toByteArray()) }
+            val codigo = con.responseCode
+            if (codigo !in 200..299) {
+                val t = runCatching { con.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty() }.getOrDefault("")
+                val m = runCatching {
+                    val j = JSONObject(t)
+                    j.optJSONObject("error")?.optString("message") ?: j.optString("message").ifBlank { j.optString("detail").ifBlank { j.optString("error") } }
+                }.getOrDefault(t).take(160)
+                Log.w(TAG, "$url → $codigo $m")
+                throw when {
+                    codigo == 401 || codigo == 403 -> Fallo("la clave no es válida")
+                    codigo == 429 -> Fallo("sin cupo gratis por ahora", sinCupo = true)
+                    codigo == 404 || codigo >= 500 || "model" in m.lowercase() -> Fallo("no disponible ($codigo)", sinCupo = true)
+                    codigo == 432 || codigo == 433 -> Fallo("se han gastado las búsquedas gratis del mes")
+                    else -> Fallo("error $codigo: $m")
+                }
+            }
+            return con.inputStream.bufferedReader().use { it.readText() }
+        } catch (e: java.net.UnknownHostException) {
+            throw Fallo("sin conexión a internet")
+        } catch (e: java.net.SocketTimeoutException) {
+            throw Fallo("tarda demasiado en responder", sinCupo = true)
+        } finally {
+            con.disconnect()
+        }
+    }
+}

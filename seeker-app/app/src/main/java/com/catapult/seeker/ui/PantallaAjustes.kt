@@ -37,7 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.catapult.seeker.buscar.Gemini
+import com.catapult.seeker.buscar.IA
+import com.catapult.seeker.buscar.ServicioIA
 import com.catapult.seeker.buscar.Tiendas
 import com.catapult.seeker.datos.Categoria
 import com.catapult.seeker.datos.Ajustes
@@ -57,10 +58,11 @@ fun PantallaAjustes(atras: () -> Unit) {
     var apagadas by remember { mutableStateOf(a.tiendasApagadas) }
     var extra by remember { mutableStateOf(a.tiendasExtra.joinToString("\n")) }
     var excluir by remember { mutableStateOf(a.excluir.joinToString(", ")) }
-    var gemini by remember { mutableStateOf(a.claveGemini) }
+    var claves by remember { mutableStateOf(ServicioIA.entries.associateWith { IA.clave(a, it) }) }
+    var tavily by remember { mutableStateOf(a.claveTavily) }
+    var pruebas by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var travelpayouts by remember { mutableStateOf(a.tokenTravelpayouts) }
     var ryanair by remember { mutableStateOf(a.usarRyanair) }
-    var prueba by remember { mutableStateOf<String?>(null) }
 
     fun guardar() {
         val nuevos = Ajustes.Valores(
@@ -69,7 +71,9 @@ fun PantallaAjustes(atras: () -> Unit) {
             tiendasApagadas = apagadas,
             tiendasExtra = extra.split('\n', ',', ' ').map { it.trim().lowercase().removePrefix("https://").removePrefix("http://").removePrefix("www.").substringBefore('/') }.filter { '.' in it },
             excluir = excluir.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() },
-            claveGemini = gemini,
+            claveGemini = claves[ServicioIA.GEMINI].orEmpty(),
+            clavesIA = claves.filterKeys { it != ServicioIA.GEMINI }.mapKeys { it.key.name }.filterValues { it.isNotBlank() },
+            claveTavily = tavily,
             tokenTravelpayouts = travelpayouts,
             usarRyanair = ryanair,
             soloConWifi = wifi,
@@ -126,7 +130,7 @@ fun PantallaAjustes(atras: () -> Unit) {
             Titulo("Tiendas fiables")
             Text(
                 "Cada producto se busca en las tiendas de su tipo. Solo se cuentan precios de estas webs; toca una para no usarla. " +
-                    "Las marcadas con * bloquean a las apps: se llega a ellas por Bing y, con la clave de Gemini, mucho mejor.",
+                    "Las marcadas con * bloquean a las apps: se llega a ellas por Bing y, con una IA (abajo), mucho mejor.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text("Para todo", style = MaterialTheme.typography.labelLarge)
@@ -147,24 +151,46 @@ fun PantallaAjustes(atras: () -> Unit) {
             )
 
             HorizontalDivider()
-            Titulo("Gemini (opcional, gratis)")
+            Titulo("IA para buscar (opcional, gratis)")
             Text(
-                "Con tu clave de Google AI Studio, Seeker también pregunta a Gemini con la búsqueda de Google: encuentra " +
-                    "más tiendas y vuelos de todas las aerolíneas. Los precios de productos se comprueban en la propia página.",
+                "Llegan a las tiendas que bloquean a la app y a vuelos de todas las aerolíneas. Solo se usan cuando las " +
+                    "tiendas dan poco, y en orden: primero las que buscan en internet (Gemini, Mistral); si no encuentran " +
+                    "nada, Tavily busca en las tiendas fiables y la primera IA con clave lee los resultados. " +
+                    "Los precios de productos se comprueban en la propia página. Basta con una; cuantas más, mejor.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedTextField(
-                gemini, { gemini = it.trim(); prueba = null }, Modifier.fillMaxWidth(), label = { Text("Clave de Gemini") },
-                singleLine = true, visualTransformation = PasswordVisualTransformation(),
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { abrir("https://aistudio.google.com/apikey") }) { Text("Conseguir clave") }
-                OutlinedButton(enabled = gemini.isNotBlank(), onClick = {
-                    prueba = "Probando…"
-                    alcance.launch { prueba = runCatching { Gemini.probar(gemini) }.getOrElse { "✖ ${it.message}" } }
-                }) { Text("Probar") }
+            ServicioIA.entries.forEach { srv ->
+                TarjetaClave(
+                    titulo = srv.nombre + if (srv.buscaEnInternet) " · busca en internet" else "",
+                    detalle = srv.detalle,
+                    clave = claves[srv].orEmpty(),
+                    cambiar = { claves = claves + (srv to it.trim()); pruebas = pruebas - srv.name },
+                    prueba = pruebas[srv.name],
+                    conseguir = { abrir(srv.webClave) },
+                    probar = {
+                        pruebas = pruebas + (srv.name to "Probando…")
+                        alcance.launch {
+                            val r = runCatching { IA.probar(srv, claves[srv].orEmpty()) }.getOrElse { "✖ ${it.message}" }
+                            pruebas = pruebas + (srv.name to r)
+                        }
+                    },
+                )
             }
-            prueba?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            TarjetaClave(
+                titulo = "Tavily · buscador para las IAs",
+                detalle = "1.000 búsquedas gratis al mes, sin tarjeta. Busca dentro de las tiendas fiables (también las que " +
+                    "bloquean a la app) y se lo pasa a la primera IA con clave para que saque el precio.",
+                clave = tavily,
+                cambiar = { tavily = it.trim(); pruebas = pruebas - "tavily" },
+                prueba = pruebas["tavily"],
+                conseguir = { abrir("https://app.tavily.com/") },
+                probar = {
+                    pruebas = pruebas + ("tavily" to "Probando…")
+                    alcance.launch {
+                        pruebas = pruebas + ("tavily" to runCatching { IA.probarTavily(tavily) }.getOrElse { "✖ ${it.message}" })
+                    }
+                },
+            )
 
             HorizontalDivider()
             Titulo("Vuelos")
@@ -179,6 +205,29 @@ fun PantallaAjustes(atras: () -> Unit) {
                 singleLine = true, visualTransformation = PasswordVisualTransformation(),
             )
             OutlinedButton(onClick = { abrir("https://www.travelpayouts.com/") }) { Text("Abrir Travelpayouts") }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TarjetaClave(
+    titulo: String, detalle: String, clave: String, cambiar: (String) -> Unit,
+    prueba: String?, conseguir: () -> Unit, probar: () -> Unit,
+) {
+    androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall)
+            Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedTextField(
+                clave, cambiar, Modifier.fillMaxWidth(), label = { Text("Clave") },
+                singleLine = true, visualTransformation = PasswordVisualTransformation(),
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = conseguir) { Text("Conseguir clave") }
+                OutlinedButton(enabled = clave.isNotBlank(), onClick = probar) { Text("Probar") }
+            }
+            prueba?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }

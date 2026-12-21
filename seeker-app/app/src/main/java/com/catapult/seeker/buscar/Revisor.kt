@@ -63,8 +63,8 @@ object Revisor {
         // 3. Gemini con Google, si hay clave y las tiendas han dado poco (llega también a las que bloquean a
         //    las apps). Solo entonces: la búsqueda de Google de la clave gratis tiene poco cupo al día.
         val tiendasConPrecio = primeras.map { it.tienda }.distinct().size
-        val deGemini = if (d.buscarEnTiendas && a.claveGemini.isNotBlank() && tiendasConPrecio < 3) {
-            try { Gemini.producto(a.claveGemini, d.nombre, tiendas.map { it.dominio }, excluir) } catch (e: Exception) { errores += "Gemini: ${e.message}"; emptyList() }
+        val deGemini = if (d.buscarEnTiendas && IA.hayAlguna(a) && tiendasConPrecio < 3) {
+            IA.producto(a, d.nombre, tiendas.map { it.dominio }, excluir, errores)
         } else emptyList()
         val todas = primeras + deGemini
         // Las agotadas de los enlaces se enseñan pero no cuentan como mejor precio.
@@ -83,14 +83,12 @@ object Revisor {
         if (a.tokenTravelpayouts.isNotBlank()) tareas += async {
             try { Vuelos.travelpayouts(a.tokenTravelpayouts, v) } catch (e: Exception) { errores += "Travelpayouts: ${e.message}"; emptyList() }
         }
-        if (tareas.isEmpty() && a.claveGemini.isBlank()) return@coroutineScope Resultado(emptyList(), listOf("Activa alguna fuente de vuelos en Ajustes"))
+        if (tareas.isEmpty() && !IA.hayAlguna(a)) return@coroutineScope Resultado(emptyList(), listOf("Activa alguna fuente de vuelos en Ajustes"))
         val primeras = tareas.awaitAll().flatten()
         // Gemini solo si las demás no encuentran nada (poco cupo gratis de búsquedas de Google).
-        val todas = if (primeras.isEmpty() && a.claveGemini.isNotBlank()) {
-            try { Gemini.vuelo(a.claveGemini, v) } catch (e: Exception) { errores += "Gemini: ${e.message}"; emptyList() }
-        } else primeras
+        val todas = if (primeras.isEmpty() && IA.hayAlguna(a)) IA.vuelo(a, v, errores) else primeras
         if (todas.isEmpty() && errores.isEmpty()) errores += "No hay vuelos con esas fechas en las fuentes activas" +
-            if (a.tokenTravelpayouts.isBlank() && a.claveGemini.isBlank()) " (solo Ryanair: añade Travelpayouts o Gemini en Ajustes para el resto de aerolíneas)" else ""
+            if (a.tokenTravelpayouts.isBlank() && !IA.hayAlguna(a)) " (solo Ryanair: añade Travelpayouts o una IA en Ajustes para el resto de aerolíneas)" else ""
         Resultado(todas.sortedBy { it.precio }, errores)
     }
 
