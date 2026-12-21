@@ -228,7 +228,8 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   carrito, naranja y negro) en vectores con capa monocroma para Material You (`icono/generar.py`). **Build 11**: Travelpayouts probado con el token del usuario (código
   de ciudad TYO, no TOK; origen/destino por nombre con sugerencias) y Gemini solo cuando las tiendas dan poco. **Build 13**: cadena de IAs como en Chup Chup (`buscar/IA.kt`): Gemini y
   Mistral buscan en internet (Mistral probado con la clave de Chup Chup desde el PC); Tavily + Groq/Cerebras/
-  OpenRouter leen. En el móvil solo hay clave de Gemini: el usuario tiene que poner las demás. Pendiente (prometido
+  OpenRouter leen. Botón «Importar claves de Chup Chup» (build 15; Chup Chup 18 las comparte
+  con un permiso de firma, ver README de Seeker): lo pulsa el usuario, Claude no copia claves reales. Pendiente (prometido
   al usuario): buscar a partir de un enlace de Amazon (EAN/modelo) en todas las tiendas y por foto (Gemini).
   Ojo: Chup Chup usa DuckDuckGo en `importar/BuscadorWeb.kt` y probablemente esa parte también haya dejado de ir.
 - `mi-dieta-app/` (workflow `mi-dieta-apk.yml`): solo se compila cuando cambia su carpeta. Antes se compilaba

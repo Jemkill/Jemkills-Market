@@ -63,6 +63,11 @@ Son precios que otros han visto en Aviasales: para fechas exactas casi nunca hay
 Groq, Cerebras, OpenRouter (`:free`, se eligen de su lista) o Mistral. Groq ya no da gratis sus modelos que
 buscan (`groq/compound`: 404) y OpenRouter cobra la búsqueda web. Los precios se comprueban en la ficha.
 
+**Importar claves de Chup Chup** (Ajustes): Chup Chup las comparte con un `ContentProvider`
+(`content://com.catapult.cucharon.claves`, `importar/ClavesCompartidas.kt`) protegido por el permiso de firma
+`com.catapult.permiso.CLAVES_IA`, que declaran las dos apps (misma clave de firma del workflow). Probado el
+2026-12-21 (Seeker 15, Chup Chup 18): Seeker tiene el permiso y ADB recibe «Permission Denial».
+
 **Gemini y el cupo**: la búsqueda de Google de la clave gratis tiene poco cupo al día (se gastó con 9 productos
 de prueba). Por eso Gemini solo se usa si las tiendas dan menos de 3 tiendas con precio, o en vuelos si nada
 más encuentra. `gemini-2.5-flash` ya no se da a cuentas nuevas (404); se usan los modelos `-latest`.
