@@ -77,7 +77,9 @@ object Recientes {
                 when {
                     i == 0 -> id
                     t == Boolean::class.javaPrimitiveType -> if (m.name == "getTaskSnapshot" && i == 1) baja else (m.name == "takeTaskSnapshot")
-                    t == Int::class.javaPrimitiveType -> 0
+                    // Android 17: getTaskSnapshot(taskId, long, resolución); 0 = la que haya.
+                    t == Long::class.javaPrimitiveType -> 0L
+                    t == Int::class.javaPrimitiveType -> if (baja) 0 else 1
                     else -> null
                 }
             }.toTypedArray()
