@@ -229,7 +229,9 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   de ciudad TYO, no TOK; origen/destino por nombre con sugerencias) y Gemini solo cuando las tiendas dan poco. **Build 13**: cadena de IAs como en Chup Chup (`buscar/IA.kt`): Gemini y
   Mistral buscan en internet (Mistral probado con la clave de Chup Chup desde el PC); Tavily + Groq/Cerebras/
   OpenRouter leen. Botón «Importar claves de Chup Chup» (build 15; Chup Chup 18 las comparte
-  con un permiso de firma, ver README de Seeker): lo pulsa el usuario, Claude no copia claves reales. Pendiente (prometido
+  con un permiso de firma, ver README de Seeker): lo pulsa el usuario, Claude no copia claves reales. **Build 17-18**: tipos «Hotel o apartahotel» y «Evento,
+  museo o parque» (solo con la cadena de IAs; sin probar con precio porque Gemini y Mistral se quedaron sin cupo) y
+  barra de cupo de cada IA (`buscar/Cupo.kt`, probada). Pendiente (prometido
   al usuario): buscar a partir de un enlace de Amazon (EAN/modelo) en todas las tiendas y por foto (Gemini).
   Ojo: Chup Chup usa DuckDuckGo en `importar/BuscadorWeb.kt` y probablemente esa parte también haya dejado de ir.
 - `mi-dieta-app/` (workflow `mi-dieta-apk.yml`): solo se compila cuando cambia su carpeta. Antes se compilaba

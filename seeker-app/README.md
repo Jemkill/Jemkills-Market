@@ -72,6 +72,39 @@ buscan (`groq/compound`: 404) y OpenRouter cobra la búsqueda web. Los precios s
 de prueba). Por eso Gemini solo se usa si las tiendas dan menos de 3 tiendas con precio, o en vuelos si nada
 más encuentra. `gemini-2.5-flash` ya no se da a cuentas nuevas (404); se usan los modelos `-latest`.
 
+### Hoteles, apartahoteles y entradas (build 17)
+
+Dos tipos más en «Añadir»: **Hotel o apartahotel** (`Alojamiento`: dónde, entrada y salida, adultos, habitaciones,
+hotel/apartahotel/da igual, estrellas mínimas) y **Evento, museo o parque** (`Evento`: qué, ciudad, día concreto o
+cualquiera, número de entradas). Salen en la lista con sus propios grupos (🏨, 🎟️).
+
+No hay ninguna API gratis de precios de hoteles ni de entradas para una app (la de hoteles de Travelpayouts,
+Hotellook, da 404), así que **solo los busca la cadena de IAs** (`IA.alojamiento` / `IA.evento`): precio total de la
+estancia o de las entradas, en webs de reserva fiables o la oficial, **sin reventa** (Viagogo, StubHub, TicketSwap… se
+descartan por la URL). Sin ninguna IA con clave, la ficha lo dice. La ficha tiene botones a Booking y Google Hoteles,
+o a una búsqueda de Google para las entradas.
+
+### Lo que le queda a cada IA (build 18, `buscar/Cupo.kt`)
+
+En Ajustes › «IA para buscar» cada IA con clave tiene una barra:
+- **Exacta** cuando el servicio lo dice: Groq y Cerebras mandan en las cabeceras las peticiones del día que quedan
+  (`x-ratelimit-remaining-requests`), y se guarda tras cada uso o al pulsar «Probar».
+- **Contada por Seeker** cuando no: Gemini (búsquedas de Google) y Mistral (búsquedas web) no dicen nada, así que
+  Seeker cuenta sus peticiones del día y **aprende el límite** la primera vez que se agota. Hasta entonces la barra
+  sale llena y dice «el límite se sabrá cuando se agote la primera vez». OpenRouter: 50 peticiones gratis al día;
+  Tavily: 1.000 al mes.
+- Una IA **agotada no se vuelve a llamar** hasta que se renueva: Gemini a medianoche de California (9:00 en España),
+  el resto a medianoche UTC, Tavily el día 1. Las búsquedas web de Mistral tienen un límite por rato (no por día):
+  se espera una hora. Antes la revisión perdía minutos esperando a Mistral.
+- Si las IAs no pueden (sin cupo), se conservan **una vez** sus precios de la revisión anterior, marcados «de la
+  revisión anterior», para que no desaparezcan de golpe.
+
+Probado en el Redmi (build 18): Gemini «Agotado · vuelve el 22 dic, 9:00», Mistral «Agotado · vuelve el 21 dic,
+14:09», OpenRouter «Quedan 50 de 50». Con las claves de Chup Chup, Mistral encontró el Good Girl en Notino (33,90),
+Primor y Druni (47,95), El Corte Inglés (54,95) y Sephora; al momento su búsqueda web se bloqueó (límite del plan
+gratis), así que hoteles y entradas aún no han dado precio: falta probarlos cuando Gemini o Mistral tengan cupo.
+La clave de Mistral da 402 en `chat/completions` (leer resultados de Tavily), pero sí busca con `conversations`.
+
 ## Cuándo avisa (`Revisor.decidirAviso`)
 
 Con el mejor precio de cada revisión: si baja del **precio objetivo**, si marca **mínimo histórico** o si baja
