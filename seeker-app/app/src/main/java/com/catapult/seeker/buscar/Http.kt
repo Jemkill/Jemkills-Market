@@ -99,7 +99,14 @@ object Texto {
     private val RELLENO = setOf(
         "consola", "videoconsola", "nuevo", "nueva", "oferta", "smartphone", "movil", "telefono", "portatil",
         "ordenador", "tablet", "televisor", "tv", "smart", "reloj", "smartwatch", "auriculares", "altavoz", "camara", "pack",
+        "libro", "novela", "perfume", "colonia", "zapatillas",
     )
+
+    /**
+     * Palabras que dicen qué tipo de cosa es («libro», «perfume»): ayudan a buscar, pero muchas tiendas no
+     * las ponen en el título («El principito», sin «libro»), así que no cuentan para el 75 %.
+     */
+    private val GENERICAS = setOf("libro", "novela", "perfume", "colonia", "zapatillas")
 
     private val VACIAS = setOf("de", "la", "el", "los", "las", "con", "y", "en", "a", "al", "del", "para", "the", "and", "of", "un", "una")
 
@@ -128,7 +135,7 @@ object Texto {
         if (primera > 0 && lista.take(primera).any { it !in VACIAS && it !in RELLENO && it !in n.split(' ') }) return false
         val numeros = claves.filter { it.any(Char::isDigit) }
         if (numeros.any { it !in tituloPalabras }) return false
-        val texto = claves.filterNot { it.any(Char::isDigit) }
+        val texto = claves.filterNot { it.any(Char::isDigit) }.let { l -> l.filterNot { it in GENERICAS }.ifEmpty { l } }
         if (texto.isEmpty()) return true
         val hay = texto.count { k -> tituloPalabras.any { w -> w == k || (k.length > 4 && w.startsWith(k.take(k.length - 1))) } }
         return hay * 4 >= texto.size * 3 // al menos el 75 %
