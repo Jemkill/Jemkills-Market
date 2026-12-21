@@ -19,7 +19,8 @@ object Ajustes {
     /** Palabras que suelen ser accesorios o productos que no son el que se busca. */
     val EXCLUIR_DE_SERIE = listOf(
         "funda", "protector", "carcasa", "cable", "soporte", "estuche", "mochila", "skin", "pegatina",
-        "reacondicionado", "segunda mano", "usado", "compatible con",
+        "reacondicionado", "segunda mano", "usado", "compatible con", "mando", "controller", "amiibo",
+        "game key card", "tarjeta regalo",
     )
 
     /** Cada cuántas horas se revisan los precios. */

@@ -61,7 +61,7 @@ object PrecioWeb {
         when (v) {
             is JSONArray -> for (i in 0 until v.length()) recoger(v.opt(i), salida, nivel + 1)
             is JSONObject -> {
-                val tipo = v.opt("@type").toString().lowercase()
+                val tipo = v.opt("@type")?.toString().orEmpty().lowercase()
                 if ("product" in tipo || (v.has("offers") && v.has("name"))) salida += v
                 v.optJSONArray("@graph")?.let { recoger(it, salida, nivel + 1) }
                 v.optJSONObject("mainEntity")?.let { recoger(it, salida, nivel + 1) }

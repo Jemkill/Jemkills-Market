@@ -87,10 +87,12 @@ object BuscadorTiendas {
      * producto que se cuelan por el título).
      */
     fun quitarRaros(ofertas: List<Oferta>): List<Oferta> {
-        if (ofertas.size < 3) return ofertas
+        if (ofertas.size < 2) return ofertas
+        // Se compara con los precios altos del grupo (percentil 75), no con la mediana: si se cuelan
+        // muchos juegos baratos, la mediana sería la de los juegos.
         val orden = ofertas.map { it.precio }.sorted()
-        val mediana = orden[orden.size / 2]
-        return ofertas.filter { it.precio >= mediana * 0.55 }
+        val referencia = orden[(orden.size * 3 / 4).coerceAtMost(orden.size - 1)]
+        return ofertas.filter { it.precio >= referencia * 0.55 }
     }
 
     // ------------------------------------------------------------------ Amazon

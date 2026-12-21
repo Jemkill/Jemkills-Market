@@ -87,6 +87,12 @@ object Texto {
 
     fun palabras(s: String): List<String> = normalizar(s).split(' ').filter { it.isNotBlank() }
 
+    /** Palabras que las tiendas ponen delante del nombre del producto. */
+    private val RELLENO = setOf(
+        "consola", "videoconsola", "nuevo", "nueva", "oferta", "smartphone", "movil", "telefono", "portatil",
+        "ordenador", "tablet", "televisor", "tv", "smart", "reloj", "smartwatch", "auriculares", "altavoz", "camara", "pack",
+    )
+
     private val VACIAS = setOf("de", "la", "el", "los", "las", "con", "y", "en", "a", "al", "del", "para", "the", "and", "of", "un", "una")
 
     /**
@@ -103,7 +109,12 @@ object Texto {
         if (excluir.any { e -> val x = normalizar(e); x.isNotBlank() && " $x " in t && " $x " !in n }) return false
         val claves = palabras(nombre).filter { it !in VACIAS }
         if (claves.isEmpty()) return false
-        val tituloPalabras = palabras(titulo).toSet()
+        val lista = palabras(titulo)
+        val tituloPalabras = lista.toSet()
+        // Lo buscado tiene que ir al principio: «Zelda Ocarina of Time – Nintendo Switch 2» es un juego,
+        // no la consola. Delante solo se permiten palabras de relleno («Consola», «Nuevo»…).
+        val primera = lista.indexOfFirst { w -> w == claves[0] || (claves[0].length > 4 && w.startsWith(claves[0].take(claves[0].length - 1))) }
+        if (primera > 0 && lista.take(primera).any { it !in VACIAS && it !in RELLENO && it !in n.split(' ') }) return false
         val numeros = claves.filter { it.any(Char::isDigit) }
         if (numeros.any { it !in tituloPalabras }) return false
         val texto = claves.filterNot { it.any(Char::isDigit) }
