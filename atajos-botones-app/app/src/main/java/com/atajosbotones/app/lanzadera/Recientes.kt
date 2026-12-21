@@ -78,7 +78,7 @@ object Recientes {
             // tienen sentido (resolución baja, alta o cualquiera; sin banderas o con REFERENCE_WRITE_TO_PARCEL = 8)
             // y se recuerda la que da imagen.
             val pruebas = combinacion?.let { listOf(it) } ?: if (conLong) {
-                listOf(2 to 0L, 2 to 8L, 1 to 0L, 1 to 8L, 3 to 0L, 3 to 8L)
+                listOf(2 to 0L, 1 to 0L) + (0..10).map { 1 to (1L shl it) } + listOf(1 to 0xFFFFL, 1 to -1L)
             } else {
                 listOf(1 to 0L, 0 to 0L)
             }
@@ -110,7 +110,12 @@ object Recientes {
                     if (conLong) combinacion = res to banderas
                     return bmp
                 }
-                android.util.Log.w("Recientes", "${m.name} ($res, $banderas): captura sin imagen")
+                if (!contado) {
+                    contado = true
+                    android.util.Log.w("Recientes", "métodos: " + dueño.javaClass.methods.filter { it.declaringClass.name.contains("Snapshot") }
+                        .joinToString { it.name + it.parameterTypes.map { p -> p.simpleName } })
+                }
+                android.util.Log.w("Recientes", "${m.name} ($res, $banderas): captura sin imagen: $snap")
             }
         }
         return null
@@ -118,6 +123,7 @@ object Recientes {
 
     /** La combinación de [captura] que funcionó en este móvil. */
     private var combinacion: Pair<Int, Long>? = null
+    private var contado = false
 
     private var gestor: Any? = null
 
