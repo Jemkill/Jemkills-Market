@@ -806,6 +806,15 @@
         <!-- ===================== fin de Tesela ===================== -->
 
         <activity
+            android:name=".lanzadera.RecientesActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|density"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.atajosbotones.app.recientes"
+            android:theme="@style/Tema.Paneles" />
+
+        <activity
             android:name=".lanzadera.PanelesActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|density"
             android:excludeFromRecents="true"

@@ -1,0 +1,124 @@
+package com.atajosbotones.app.lanzadera
+
+import android.app.ActivityManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.ColorSpace
+import android.hardware.HardwareBuffer
+import android.os.IBinder
+import org.lsposed.hiddenapibypass.HiddenApiBypass
+import rikka.shizuku.ShizukuBinderWrapper
+import rikka.shizuku.SystemServiceHelper
+
+/**
+ * Las apps recientes del sistema para [RecientesActivity], con Shizuku: el usuario shell tiene `REAL_GET_TASKS`,
+ * `READ_FRAME_BUFFER` (las capturas de cada tarjeta), `START_TASKS_FROM_RECENTS` y `REMOVE_TASKS`. Todo es API
+ * oculta de `IActivityTaskManager`, llamada por reflexión (cambia de una versión de Android a otra), como en
+ * `diablo/Consola.quitarTareas`. Llamar fuera del hilo principal.
+ */
+object Recientes {
+
+    class Tarea(val id: Int, val componente: ComponentName?, val intent: Intent?, val etiqueta: String?)
+
+    private fun atm(): Any? {
+        HiddenApiBypass.addHiddenApiExemptions("L")
+        val binder = ShizukuBinderWrapper(SystemServiceHelper.getSystemService("activity_task"))
+        return Class.forName("android.app.IActivityTaskManager\$Stub")
+            .getMethod("asInterface", IBinder::class.java)
+            .invoke(null, binder)
+    }
+
+    /** Las tareas recientes, la más reciente primero, sin la pantalla de inicio ni las propias recientes. */
+    fun lista(c: Context, max: Int = 20): List<Tarea> {
+        val a = atm() ?: return emptyList()
+        val m = a.javaClass.methods.first { it.name == "getRecentTasks" && it.parameterTypes.size == 3 }
+        val usuario = android.os.Process.myUid() / 100_000
+        // 0x0002 = RECENT_IGNORE_UNAVAILABLE: sin las tareas cuya app ya no está.
+        val res = m.invoke(a, max + 4, 0x0002, usuario) ?: return emptyList()
+        @Suppress("UNCHECKED_CAST")
+        val infos = res.javaClass.getMethod("getList").invoke(res) as List<ActivityManager.RecentTaskInfo>
+        return infos.mapNotNull { t ->
+            val base = t.baseIntent
+            val comp = base?.component ?: t.baseActivity ?: t.topActivity
+            val pkg = comp?.packageName ?: return@mapNotNull null
+            if (base?.hasCategory(Intent.CATEGORY_HOME) == true) return@mapNotNull null
+            if (pkg == "com.miui.home") return@mapNotNull null
+            if (pkg == c.packageName && comp.className.let { it.endsWith(".InicioActivity") || it.endsWith(".RecientesActivity") || it.endsWith(".PanelesActivity") }) {
+                return@mapNotNull null
+            }
+            val etiqueta = try {
+                t.taskDescription?.label?.toString()
+            } catch (_: Throwable) {
+                null
+            }
+            Tarea(t.taskId, comp, base, etiqueta)
+        }.take(max)
+    }
+
+    /** La captura de la tarea tal como se vio por última vez (la que guarda el sistema), o null. */
+    fun captura(id: Int): Bitmap? {
+        val a = atm() ?: return null
+        val m = a.javaClass.methods.firstOrNull {
+            it.name == "getTaskSnapshot" && it.parameterTypes.firstOrNull() == Int::class.javaPrimitiveType
+        } ?: return null
+        // Primero la de baja resolución (menos memoria); si el sistema no la guarda, la normal.
+        for (baja in listOf(true, false)) {
+            val args = m.parameterTypes.mapIndexed { i, t ->
+                when {
+                    i == 0 -> id
+                    t == Boolean::class.javaPrimitiveType -> if (i == 1) baja else false
+                    t == Int::class.javaPrimitiveType -> 0
+                    else -> null
+                }
+            }.toTypedArray()
+            val snap = try {
+                m.invoke(a, *args)
+            } catch (_: Throwable) {
+                null
+            } ?: continue
+            val hb = try {
+                snap.javaClass.getMethod("getHardwareBuffer").invoke(snap) as? HardwareBuffer
+            } catch (_: Throwable) {
+                null
+            } ?: continue
+            val cs = try {
+                snap.javaClass.getMethod("getColorSpace").invoke(snap) as? ColorSpace
+            } catch (_: Throwable) {
+                null
+            } ?: ColorSpace.get(ColorSpace.Named.SRGB)
+            val bmp = Bitmap.wrapHardwareBuffer(hb, cs)
+            if (bmp != null) return bmp
+        }
+        return null
+    }
+
+    /** Vuelve a la tarea tal como estaba. */
+    fun abrir(c: Context, t: Tarea): Boolean {
+        val ok = try {
+            val a = atm()
+            val m = a?.javaClass?.methods?.firstOrNull { it.name == "startActivityFromRecents" && it.parameterTypes.size == 2 }
+            val r = m?.invoke(a, t.id, null) as? Int
+            r != null && r >= 0
+        } catch (_: Throwable) {
+            false
+        }
+        if (ok) return true
+        // Si no, se abre la app desde su intent de inicio.
+        val i = t.intent?.let { Intent(it) } ?: t.componente?.let { c.packageManager.getLaunchIntentForPackage(it.packageName) }
+        return try {
+            c.startActivity(i!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Quita tarjetas (como deslizarlas fuera en las recientes del sistema). */
+    fun quitar(ids: List<Int>) = try {
+        com.atajosbotones.app.diablo.Consola.quitarTareas(ids)
+    } catch (_: Throwable) {
+        0
+    }
+}

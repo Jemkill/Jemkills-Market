@@ -259,6 +259,12 @@ class PreferenciasActivity : Pantalla() {
             Ajustes.GESTOS_NAVEGACION,
         ) { GestosNavegacion.actualizar() }
         interruptor(
+            "Recientes de Catapult",
+            "Deslizar hacia arriba y mantener abre las apps recientes con el estilo de Catapult (Material You). " +
+                "Necesita Shizuku; sin él, o apagado, salen las de HyperOS.",
+            Ajustes.RECIENTES_CATAPULT,
+        )
+        interruptor(
             "Ocultar los botones de navegación",
             "Quita la barra de botones de abajo y deja solo los gestos de Catapult (también en horizontal). Si la " +
                 "accesibilidad de Catapult se para, los botones vuelven solos. Necesita el permiso de ajustes " +

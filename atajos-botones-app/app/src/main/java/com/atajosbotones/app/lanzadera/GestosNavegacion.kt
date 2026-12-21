@@ -243,7 +243,12 @@ object GestosNavegacion {
             if (!hecho && y0 - ultimoY > umbralGesto) {
                 hecho = true
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
+                // Las recientes de Catapult (con Shizuku) o, si no, las de HyperOS.
+                if (Ajustes.b(s, Ajustes.RECIENTES_CATAPULT) && com.atajosbotones.app.diablo.Consola.listo(s)) {
+                    RecientesActivity.abrir(s)
+                } else {
+                    s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
+                }
             }
         }
 
