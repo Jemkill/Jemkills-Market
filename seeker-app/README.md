@@ -48,6 +48,16 @@ La lista se agrupa por tipo, con filtros arriba («Todo», cada categoría con s
 - **Gemini** (si hay clave).
 - En la ficha, botones para abrir la misma búsqueda en Google Flights y Skyscanner.
 
+Origen y destino se escriben por nombre y se eligen de una lista (`buscar/Lugares.kt`, autocompletado público
+de Travelpayouts, sin token); al guardar se comprueba que el código existe («TOK» no: Tokio es **TYO**, la
+ciudad entera; Narita NRT, Haneda HND). Travelpayouts se pide por meses y se filtra por el margen de días; si
+no hay precio en esas fechas, el aviso dice la opción más cercana («ida 5 oct · vuelta 14 oct, 993 €»).
+Son precios que otros han visto en Aviasales: para fechas exactas casi nunca hay, conviene un margen de días.
+
+**Gemini y el cupo**: la búsqueda de Google de la clave gratis tiene poco cupo al día (se gastó con 9 productos
+de prueba). Por eso Gemini solo se usa si las tiendas dan menos de 3 tiendas con precio, o en vuelos si nada
+más encuentra. `gemini-2.5-flash` ya no se da a cuentas nuevas (404); se usan los modelos `-latest`.
+
 ## Cuándo avisa (`Revisor.decidirAviso`)
 
 Con el mejor precio de cada revisión: si baja del **precio objetivo**, si marca **mínimo histórico** o si baja

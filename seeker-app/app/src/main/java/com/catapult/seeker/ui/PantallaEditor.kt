@@ -129,7 +129,8 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
             val vuelo = Vuelo(o, de, fIda.toString(), fVuelta?.toString(), flex.toInt(), directos, pasajeros)
             val cambiaRuta = previo?.vuelo?.let { it != vuelo } ?: false
             (previo ?: Deseo(id = Almacen.nuevoId(), tipo = Tipo.VUELO, nombre = "")).copy(
-                nombre = nombre.trim().ifBlank { "$o → $de" },
+                // El nombre automático («MAD → TOK») sigue a la ruta si se cambia; uno puesto a mano se respeta.
+                nombre = nombre.trim().takeUnless { it.isBlank() || (v0 != null && it == "${v0.origen} → ${v0.destino}") } ?: "$o → $de",
                 objetivo = precioObjetivo,
                 vuelo = vuelo,
             ).let { d ->
