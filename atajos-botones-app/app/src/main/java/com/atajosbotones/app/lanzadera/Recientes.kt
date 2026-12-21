@@ -78,7 +78,7 @@ object Recientes {
             // tienen sentido (resolución baja, alta o cualquiera; sin banderas o con REFERENCE_WRITE_TO_PARCEL = 8)
             // y se recuerda la que da imagen.
             val pruebas = combinacion?.let { listOf(it) } ?: if (conLong) {
-                listOf(2 to 0L, 1 to 0L) + (0..10).map { 1 to (1L shl it) } + listOf(1 to 0xFFFFL, 1 to -1L)
+                listOf(2 to 0L, 1 to 0L)
             } else {
                 listOf(1 to 0L, 0 to 0L)
             }
@@ -110,12 +110,7 @@ object Recientes {
                     if (conLong) combinacion = res to banderas
                     return bmp
                 }
-                if (!contado) {
-                    contado = true
-                    android.util.Log.w("Recientes", "métodos: " + dueño.javaClass.methods.filter { it.declaringClass.name.contains("Snapshot") }
-                        .joinToString { it.name + it.parameterTypes.map { p -> p.simpleName } })
-                }
-                android.util.Log.w("Recientes", "${m.name} ($res, $banderas): captura sin imagen: $snap")
+                android.util.Log.w("Recientes", "${m.name} ($res, $banderas): captura sin imagen")
             }
         }
         return null
@@ -123,7 +118,6 @@ object Recientes {
 
     /** La combinación de [captura] que funcionó en este móvil. */
     private var combinacion: Pair<Int, Long>? = null
-    private var contado = false
 
     private var gestor: Any? = null
 
@@ -145,10 +139,16 @@ object Recientes {
     }
 
     private fun aBitmap(snap: Any): Bitmap? {
+        // En Android 17 getHardwareBuffer() devuelve null fuera del sistema aunque la imagen venga dentro
+        // (campo mSnapshot): se lee el campo si hace falta.
         val hb = try {
             snap.javaClass.getMethod("getHardwareBuffer").invoke(snap) as? HardwareBuffer
+        } catch (_: Throwable) {
+            null
+        } ?: try {
+            snap.javaClass.getDeclaredField("mSnapshot").apply { isAccessible = true }.get(snap) as? HardwareBuffer
         } catch (e: Throwable) {
-            android.util.Log.w("Recientes", "getHardwareBuffer: ${(e.cause ?: e)}")
+            android.util.Log.w("Recientes", "mSnapshot: ${(e.cause ?: e)}")
             null
         } ?: return null
         val cs = try {
