@@ -6,7 +6,8 @@ import androidx.core.content.edit
 
 enum class Unidades(val titulo: String) { METRICAS("Métricas (m, km/h)"), AVIACION("Aviación (ft, kt)") }
 enum class EstiloMapa(val titulo: String, val url: String) {
-    OSCURO("Oscuro", "https://tiles.openfreemap.org/styles/dark"),
+    // El «dark» de OpenFreeMap recoloreado en azul noche (radar-app/estilos/oscuro.py): el original era casi negro.
+    OSCURO("Oscuro", "asset://estilo_oscuro.json"),
     CLARO("Claro", "https://tiles.openfreemap.org/styles/positron"),
     DETALLADO("Detallado", "https://tiles.openfreemap.org/styles/liberty"),
 }

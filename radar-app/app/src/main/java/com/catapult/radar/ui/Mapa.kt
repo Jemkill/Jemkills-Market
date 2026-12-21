@@ -109,9 +109,23 @@ class ControladorMapa(private val contexto: Context, val vista: MapView) {
         estilo = null
         m.setStyle(Style.Builder().fromUri(url)) { s ->
             estilo = s
+            nombresEnEspanol(s)
             prepararCapas(s)
             repintarTodo()
             avisarZona()
+        }
+    }
+
+    /** Los nombres de lugares del mapa, en español cuando el mapa lo tiene (name:es). */
+    private fun nombresEnEspanol(s: Style) {
+        val nombre = Expression.coalesce(
+            Expression.get("name:es"), Expression.get("name:latin"), Expression.get("name"),
+        )
+        for (capa in s.layers) {
+            if (capa !is SymbolLayer) continue
+            val tf = capa.textField
+            val texto = (tf.expression ?: tf.value)?.toString() ?: continue
+            if ("name" in texto) capa.setProperties(PropertyFactory.textField(nombre))
         }
     }
 

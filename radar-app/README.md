@@ -37,9 +37,16 @@ y sin claves (el repositorio es público).
 | Ruta | `api.adsbdb.com/v0/callsign/{indicativo}` | Sin ceros delante del número: `IBE0151` → `IBE151` (`Api.indicativoNormalizado`). Rutas de base de datos: pueden no ser las de hoy. |
 | Ficha | `api.adsbdb.com/v0/aircraft/{hex}` | |
 | Foto | `api.planespotters.net/pub/photos/hex/{hex}` | Hay que enseñar el autor y enlazar a la foto (se hace). |
-| Mapa | OpenFreeMap (`tiles.openfreemap.org/styles/dark`, `positron`, `liberty`) con MapLibre 12 | Fuente de las etiquetas: `Noto Sans Regular`. |
+| Mapa | OpenFreeMap (`positron`, `liberty` y un `dark` propio) con MapLibre 12 | Fuente de las etiquetas: `Noto Sans Regular`. Nombres en español (`name:es`), también en los estilos remotos (`ControladorMapa.nombresEnEspanol`). |
 
 (La ruta de adsb.lol, `api/0/routeset`, devolvía vacío el 2026-12-21; por eso se usa adsbdb.)
+
+## Mapa oscuro
+
+El `dark` de OpenFreeMap era casi negro (el usuario dijo que apenas se veía). La app lleva su propio estilo
+`app/src/main/assets/estilo_oscuro.json` en azul noche (agua más oscura que la tierra, fronteras, carreteras y
+aeropuertos visibles, nombres claros y en español), generado con `python -I radar-app/estilos/oscuro.py`
+a partir del original (los colores están en el script). Las teselas siguen viniendo de OpenFreeMap.
 
 ## Código
 
@@ -54,4 +61,4 @@ y sin claves (el repositorio es público).
 Solo `arm64-v8a` (MapLibre lleva código nativo). Workflow `radar-apk.yml` → release «Radar (build N)»,
 `radar-N.apk`, firmado con la clave compartida.
 
-**Sin probar en el móvil.**
+**Probado por ADB en el Redmi (build 1, 2026-12-21)**: arranca, carga los aviones teñidos por altitud y «atrás» funciona. La ficha del avión y el buscador, sin probar.
