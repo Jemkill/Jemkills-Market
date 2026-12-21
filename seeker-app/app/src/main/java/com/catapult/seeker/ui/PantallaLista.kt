@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +34,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +71,10 @@ fun PantallaLista(abrir: (String) -> Unit, nuevo: (Tipo) -> Unit, ajustes: () ->
     val trabajos by remember { Programador.trabajando(contexto) }.collectAsState(initial = emptyList())
     val revisando = trabajos.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED }
     var menu by remember { mutableStateOf(false) }
+    // Filtro de arriba: null = todo; si no, el grupo elegido.
+    var filtro by remember { mutableStateOf<Grupo?>(null) }
+    val grupos = remember(deseos) { deseos.groupBy { grupoDe(it) }.toSortedMap(compareBy { it.ordinal }) }
+    if (filtro != null && filtro !in grupos) filtro = null
 
     Scaffold(
         topBar = {
@@ -113,11 +119,39 @@ fun PantallaLista(abrir: (String) -> Unit, nuevo: (Tipo) -> Unit, ajustes: () ->
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = margen.calculateTopPadding() + 4.dp, bottom = margen.calculateBottomPadding() + 96.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(deseos, key = { it.id }) { d -> Tarjeta(d) { abrir(d.id) } }
+                if (grupos.size > 1) item(key = "filtros") {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item { FilterChip(selected = filtro == null, onClick = { filtro = null }, label = { Text("Todo (${deseos.size})") }) }
+                        grupos.forEach { (g, l) ->
+                            item { FilterChip(selected = filtro == g, onClick = { filtro = if (filtro == g) null else g }, label = { Text("${g.emoji} ${g.nombre} (${l.size})") }) }
+                        }
+                    }
+                }
+                val visibles = if (filtro == null) grupos else grupos.filterKeys { it == filtro }
+                visibles.forEach { (g, lista) ->
+                    // Con todo a la vista, cada tipo con su título.
+                    if (grupos.size > 1 && filtro == null) item(key = "titulo_${g.name}") {
+                        Text(
+                            "${g.emoji} ${g.nombre}", style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+                        )
+                    }
+                    items(lista, key = { it.id }) { d -> Tarjeta(d) { abrir(d.id) } }
+                }
             }
         }
     }
 }
+
+/** Grupos de la lista: las categorías de producto y los vuelos. */
+private enum class Grupo(val nombre: String, val emoji: String) {
+    ELECTRONICA("Electrónica", "📱"), VIDEOJUEGOS("Videojuegos", "🎮"), HOGAR("Hogar y bricolaje", "🏠"),
+    MODA("Moda y calzado", "👟"), DEPORTE("Deporte", "⚽"), BELLEZA("Belleza y perfumes", "💄"), LIBROS("Libros", "📚"),
+    JUGUETES("Juguetes", "🧸"), SUPER("Supermercado", "🛒"), OTROS("Otros", "📦"), VUELOS("Vuelos", "✈️"),
+}
+
+private fun grupoDe(d: Deseo): Grupo =
+    if (d.tipo == Tipo.VUELO) Grupo.VUELOS else Grupo.valueOf(d.categoriaEfectiva.name)
 
 @Composable
 private fun Vacio(modifier: Modifier) {
@@ -149,10 +183,11 @@ private fun Tarjeta(d: Deseo, alPulsar: () -> Unit) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(44.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (d.tipo == Tipo.VUELO) Icons.Filled.Flight else Icons.Filled.ShoppingBag, null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
+                    if (d.tipo == Tipo.VUELO) {
+                        Icon(Icons.Filled.Flight, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    } else {
+                        Text(d.categoriaEfectiva.emoji, style = MaterialTheme.typography.titleLarge)
+                    }
                 }
             }
             Spacer(Modifier.width(12.dp))

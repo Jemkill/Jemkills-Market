@@ -41,7 +41,7 @@ object Gemini {
             // Se comprueba en la propia página; la ficha manda sobre lo que diga Gemini.
             val leido = runCatching { PrecioWeb.leer(o.url) }.getOrNull()
             when {
-                leido != null && Texto.coincide(nombre, leido.titulo.ifBlank { o.titulo }, excluir) ->
+                leido != null && Http.esFiable(o.url, tiendas) && Texto.coincide(nombre, leido.titulo.ifBlank { o.titulo }, excluir) ->
                     o.copy(tienda = Http.tienda(o.url), precio = leido.precio, titulo = leido.titulo.ifBlank { o.titulo }, fuente = "Gemini ✔")
                 Http.esFiable(o.url, tiendas) && Texto.coincide(nombre, o.titulo, excluir) ->
                     o.copy(tienda = Http.tienda(o.url), fuente = "Gemini")

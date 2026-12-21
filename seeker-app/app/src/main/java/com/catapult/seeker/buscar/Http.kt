@@ -19,7 +19,7 @@ object Http {
         limite: Int = 4_000_000,
         lecturaMs: Int = 25_000,
     ): String {
-        val con = (URL(url).openConnection() as HttpURLConnection).apply {
+        val con = (ascii(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = lecturaMs
             instanceFollowRedirects = true
@@ -51,6 +51,13 @@ object Http {
         }
     }
 
+    /** Direcciones con tildes (Alcampo: «/products/marcilla-café…») codificadas para la conexión. */
+    private fun ascii(url: String): URL {
+        val u = URL(url)
+        if (url.all { it.code < 128 }) return u
+        return java.net.URI(u.protocol, u.userInfo, u.host, u.port, u.path, u.query, u.ref).toURL()
+    }
+
     /** Dominio sin «www.» (amazon.es, pccomponentes.com…). */
     fun dominio(url: String): String =
         runCatching { URL(url).host.lowercase().removePrefix("www.").removePrefix("m.") }.getOrDefault("")
@@ -73,6 +80,7 @@ object Http {
     /** Nombre bonito de la tienda a partir de la dirección. */
     fun tienda(url: String): String {
         val d = dominio(url)
+        Tiendas.nombre(d)?.let { return it }
         NOMBRES.entries.firstOrNull { d == it.key || d.endsWith("." + it.key) }?.let { return it.value }
         return d.substringBeforeLast('.').substringAfterLast('.').replaceFirstChar { it.uppercase() }.ifBlank { d }
     }

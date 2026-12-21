@@ -54,13 +54,14 @@ object Revisor {
                 errores += "${Http.tienda(url)}: ${e.message}"; emptyList()
             }
         }
-        // 2. Búsqueda en las tiendas fiables.
+        // 2. Búsqueda en las tiendas fiables de su categoría.
+        val tiendas = Tiendas.para(d.categoriaEfectiva, a.tiendasApagadas, a.tiendasExtra)
         if (d.buscarEnTiendas) tareas += async {
-            try { BuscadorTiendas.buscar(d.nombre, a.tiendas, excluir) } catch (e: Exception) { errores += "Búsqueda: ${e.message}"; emptyList() }
+            try { BuscadorTiendas.buscar(d.nombre, tiendas, excluir) } catch (e: Exception) { errores += "Búsqueda: ${e.message}"; emptyList() }
         }
-        // 3. Gemini con Google, si hay clave.
+        // 3. Gemini con Google, si hay clave (llega también a las tiendas que bloquean a las apps).
         if (d.buscarEnTiendas && a.claveGemini.isNotBlank()) tareas += async {
-            try { Gemini.producto(a.claveGemini, d.nombre, a.tiendas, excluir) } catch (e: Exception) { errores += "Gemini: ${e.message}"; emptyList() }
+            try { Gemini.producto(a.claveGemini, d.nombre, tiendas.map { it.dominio }, excluir) } catch (e: Exception) { errores += "Gemini: ${e.message}"; emptyList() }
         }
         val todas = tareas.awaitAll().flatten()
         // Las agotadas de los enlaces se enseñan pero no cuentan como mejor precio.

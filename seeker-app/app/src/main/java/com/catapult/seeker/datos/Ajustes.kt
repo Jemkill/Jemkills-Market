@@ -9,13 +9,6 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Opciones de la app (SharedPreferences `ajustes`). */
 object Ajustes {
 
-    /** Tiendas españolas grandes y conocidas: solo se cuentan precios de estas webs. */
-    val TIENDAS_DE_SERIE = listOf(
-        "amazon.es", "pccomponentes.com", "mediamarkt.es", "elcorteingles.es", "fnac.es", "carrefour.es",
-        "worten.es", "game.es", "xtralife.com", "alcampo.es", "coolmod.com", "eci.es", "nintendo.com",
-        "playstation.com", "apple.com", "decathlon.es", "leroymerlin.es", "ikea.com",
-    )
-
     /** Palabras que suelen ser accesorios o productos que no son el que se busca. */
     val EXCLUIR_DE_SERIE = listOf(
         "funda", "protector", "carcasa", "cable", "soporte", "estuche", "mochila", "skin", "pegatina",
@@ -29,7 +22,10 @@ object Ajustes {
     data class Valores(
         val intervaloHoras: Int = 6,
         val bajadaMinima: Int = 3,
-        val tiendas: List<String> = TIENDAS_DE_SERIE,
+        /** Tiendas del catálogo ([com.catapult.seeker.buscar.Tiendas]) que el usuario no quiere usar. */
+        val tiendasApagadas: Set<String> = emptySet(),
+        /** Webs que el usuario añade a mano (se buscan por Bing en todas las categorías). */
+        val tiendasExtra: List<String> = emptyList(),
         val excluir: List<String> = EXCLUIR_DE_SERIE,
         val claveGemini: String = "",
         val tokenTravelpayouts: String = "",
@@ -51,7 +47,8 @@ object Ajustes {
     private fun leer() = Valores(
         intervaloHoras = prefs.getInt("intervalo", 6),
         bajadaMinima = prefs.getInt("bajada", 3),
-        tiendas = prefs.getString("tiendas", null)?.lineas() ?: TIENDAS_DE_SERIE,
+        tiendasApagadas = prefs.getString("tiendas_apagadas", "").orEmpty().lineas().toSet(),
+        tiendasExtra = prefs.getString("tiendas_extra", "").orEmpty().lineas(),
         excluir = prefs.getString("excluir", null)?.lineas() ?: EXCLUIR_DE_SERIE,
         claveGemini = prefs.getString("gemini", "").orEmpty(),
         tokenTravelpayouts = prefs.getString("travelpayouts", "").orEmpty(),
@@ -63,7 +60,8 @@ object Ajustes {
         prefs.edit()
             .putInt("intervalo", v.intervaloHoras)
             .putInt("bajada", v.bajadaMinima)
-            .putString("tiendas", v.tiendas.joinToString("\n"))
+            .putString("tiendas_apagadas", v.tiendasApagadas.joinToString("\n"))
+            .putString("tiendas_extra", v.tiendasExtra.joinToString("\n"))
             .putString("excluir", v.excluir.joinToString("\n"))
             .putString("gemini", v.claveGemini.trim())
             .putString("travelpayouts", v.tokenTravelpayouts.trim())

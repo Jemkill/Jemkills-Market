@@ -145,7 +145,8 @@ private fun Cabecera(d: Deseo, revisando: Boolean, revisar: () -> Unit) {
     Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(
-                if (d.tipo == Tipo.VUELO) "Vuelo más barato" else "Mejor precio ahora",
+                if (d.tipo == Tipo.VUELO) "Vuelo más barato"
+                else "Mejor precio ahora · ${d.categoriaEfectiva.emoji} ${d.categoriaEfectiva.nombre}",
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(

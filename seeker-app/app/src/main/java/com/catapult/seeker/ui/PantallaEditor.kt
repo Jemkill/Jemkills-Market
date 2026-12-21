@@ -16,7 +16,10 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.catapult.seeker.buscar.PrecioWeb
 import com.catapult.seeker.buscar.Texto
 import com.catapult.seeker.datos.Almacen
+import com.catapult.seeker.datos.Categoria
 import com.catapult.seeker.datos.Deseo
 import com.catapult.seeker.datos.Tipo
 import com.catapult.seeker.datos.Vuelo
@@ -59,7 +63,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () -> Unit, guardado: (String) -> Unit) {
     val contexto = LocalContext.current
@@ -72,6 +76,7 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
     var enlaces by remember { mutableStateOf(previo?.enlaces?.joinToString("\n") ?: enlaceInicial?.takeIf { it.startsWith("http") }.orEmpty()) }
     var excluir by remember { mutableStateOf(previo?.excluir?.joinToString(", ").orEmpty()) }
     var buscarEnTiendas by remember { mutableStateOf(previo?.buscarEnTiendas ?: true) }
+    var categoria by remember { mutableStateOf(previo?.categoria) } // null = automática
 
     var origen by remember { mutableStateOf(v0?.origen.orEmpty()) }
     var destino by remember { mutableStateOf(v0?.destino.orEmpty()) }
@@ -112,6 +117,7 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
                 enlaces = listaEnlaces,
                 excluir = excluir.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() },
                 buscarEnTiendas = buscarEnTiendas,
+                categoria = categoria,
             )
         } else {
             val o = origen.trim().uppercase()
@@ -210,6 +216,23 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
             )
 
             if (tipo == Tipo.PRODUCTO) {
+                Column {
+                    Text("Tipo de producto", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "Decide en qué tiendas buscar y en qué grupo de tu lista aparece",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val auto = Categoria.detectar(nombre)
+                        FilterChip(
+                            selected = categoria == null, onClick = { categoria = null },
+                            label = { Text("Automático: ${auto.emoji} ${auto.nombre}") },
+                        )
+                        Categoria.entries.forEach { c ->
+                            FilterChip(selected = categoria == c, onClick = { categoria = c }, label = { Text("${c.emoji} ${c.nombre}") })
+                        }
+                    }
+                }
                 OutlinedTextField(
                     enlaces, { enlaces = it }, Modifier.fillMaxWidth(),
                     label = { Text("Enlaces a vigilar (opcional, uno por línea)") },

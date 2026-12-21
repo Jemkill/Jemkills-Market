@@ -16,9 +16,9 @@ import java.net.URL
 import java.net.URLEncoder
 
 /**
- * Busca el producto en las tiendas fiables sin ninguna cuenta. Se pregunta directamente al buscador de
- * las tiendas que lo permiten (Amazon, MediaMarkt, GAME, El Corte Inglés) y, para el resto, a Bing
- * quedándose solo con enlaces de tiendas de la lista. De cada resultado que es de verdad el producto
+ * Busca el producto en las tiendas fiables de su categoría ([Tiendas]) sin ninguna cuenta. Se pregunta
+ * directamente al buscador de las tiendas que lo permiten y, para las que bloquean a las apps, a Bing
+ * quedándose solo con enlaces de esas tiendas. De cada resultado que es de verdad el producto
  * ([Texto.coincide]) se coge el precio del listado o, si no lo trae, de la ficha ([PrecioWeb]).
  *
  * (DuckDuckGo, lo primero que se usó, contesta con una pantalla antirrobots desde diciembre de 2026.)
@@ -30,56 +30,93 @@ object BuscadorTiendas {
     /** Un resultado de búsqueda: título, ficha y, si el listado lo trae, precio. */
     data class Candidato(val titulo: String, val url: String, val precio: Double? = null)
 
-    private class Buscador(val dominio: String, val nombre: String, val buscar: (String) -> List<Candidato>)
-
-    private val BUSCADORES = listOf(
-        Buscador("amazon.es", "Amazon") { q -> amazon(Http.get("https://www.amazon.es/s?k=" + cod(q))) },
-        Buscador("mediamarkt.es", "MediaMarkt") { q -> listaLd(Http.get("https://www.mediamarkt.es/es/search.html?query=" + cod(q)), "https://www.mediamarkt.es") },
-        Buscador("game.es", "GAME") { q -> listaLd(Http.get("https://www.game.es/resultados?search=" + cod(q)), "https://www.game.es") },
-        Buscador("elcorteingles.es", "El Corte Inglés") { q -> elCorteIngles(Http.get("https://www.elcorteingles.es/search-nwx/1/?s=" + cod(q))) },
-    )
-
     private fun cod(q: String) = URLEncoder.encode(q, "UTF-8").replace("+", "%20")
 
-    suspend fun buscar(nombre: String, tiendas: List<String>, excluir: List<String>, maxFichas: Int = 10): List<Oferta> = coroutineScope {
-        val propios = BUSCADORES.filter { b -> tiendas.any { it.removePrefix("www.") == b.dominio } }
-        // Bing cubre las tiendas de la lista que no tienen buscador propio aquí.
-        val resto = tiendas.filter { t -> propios.none { it.dominio == t } }
-        val listas = propios.map { b ->
+    /** Fichas que se abren como mucho por tienda (las que no traen el precio en el listado). */
+    private const val FICHAS_POR_TIENDA = 3
+
+    suspend fun buscar(nombre: String, tiendas: List<Tiendas.Tienda>, excluir: List<String>): List<Oferta> = coroutineScope {
+        val dominios = tiendas.map { it.dominio }
+        val propias = tiendas.filter { it.modo != Tiendas.Modo.BING && it.busqueda.isNotBlank() }
+        val porBing = tiendas.filter { it.modo == Tiendas.Modo.BING }.map { it.dominio }
+        val listas = propias.map { t ->
             async(Dispatchers.IO) {
-                runCatching { b.buscar(nombre) }
-                    .onFailure { Log.w(TAG, "${b.nombre}: ${it.message}") }
+                runCatching { buscarEn(t, nombre) }
+                    .onFailure { Log.w(TAG, "${t.nombre}: ${it.message}") }
                     .getOrDefault(emptyList())
-                    .also { Log.i(TAG, "${b.nombre}: ${it.size} resultados") }
+                    .also { Log.i(TAG, "${t.nombre}: ${it.size} resultados") }
             }
-        } + async(Dispatchers.IO) {
-            if (resto.isEmpty()) emptyList()
-            else runCatching { bing(nombre, resto) }.onFailure { Log.w(TAG, "Bing: ${it.message}") }.getOrDefault(emptyList())
-                .also { Log.i(TAG, "Bing: ${it.size} resultados") }
+        } + porBing.chunked(8).map { grupo ->
+            async(Dispatchers.IO) {
+                runCatching { bing(nombre, grupo) }.onFailure { Log.w(TAG, "Bing: ${it.message}") }.getOrDefault(emptyList())
+                    .also { Log.i(TAG, "Bing (${grupo.joinToString()}): ${it.size} resultados") }
+            }
         }
         val candidatos = listas.awaitAll().flatten()
-            .filter { Http.esFiable(it.url, tiendas) && Texto.coincide(nombre, it.titulo, excluir) }
-            .distinctBy { it.url.substringBefore('?') }
+            .filter { Http.esFiable(it.url, dominios) && Texto.coincide(nombre, it.titulo, excluir) }
+            .distinctBy { it.url.substringBefore('?').substringBefore('#') }
 
         val conPrecio = candidatos.filter { it.precio != null }
             .map { Oferta(Http.tienda(it.url), it.precio!!, it.url, it.titulo, "Tiendas") }
-        val turnos = Semaphore(4)
-        val deFicha = candidatos.filter { it.precio == null }.take(maxFichas).map { c ->
-            async(Dispatchers.IO) {
-                turnos.withPermit {
-                    runCatching { PrecioWeb.leer(c.url) }
-                        .onFailure { Log.d(TAG, "No se pudo leer ${c.url}: ${it.message}") }
-                        .getOrNull()
-                        ?.takeIf { it.disponible && Texto.coincide(nombre, it.titulo.ifBlank { c.titulo }, excluir) }
-                        ?.let { Oferta(Http.tienda(c.url), it.precio, c.url, it.titulo.ifBlank { c.titulo }, "Tiendas") }
+        val turnos = Semaphore(5)
+        val deFicha = candidatos.filter { it.precio == null }
+            .groupBy { Http.dominio(it.url) }.values.flatMap { it.take(FICHAS_POR_TIENDA) }
+            .map { c ->
+                async(Dispatchers.IO) {
+                    turnos.withPermit {
+                        runCatching { PrecioWeb.leer(c.url) }
+                            .onFailure { Log.d(TAG, "No se pudo leer ${c.url}: ${it.message}") }
+                            .getOrNull()
+                            ?.takeIf { it.disponible && Texto.coincide(nombre, it.titulo.ifBlank { c.titulo }, excluir) }
+                            ?.let { Oferta(Http.tienda(c.url), it.precio, c.url, it.titulo.ifBlank { c.titulo }, "Tiendas") }
+                    }
                 }
-            }
-        }.awaitAll().filterNotNull()
+            }.awaitAll().filterNotNull()
 
         Log.i(TAG, "«$nombre»: ${candidatos.size} candidatos, ${conPrecio.size + deFicha.size} precios")
         quitarRaros(conPrecio + deFicha)
             .groupBy { it.tienda }.map { (_, l) -> l.minBy { it.precio } } // la más barata de cada tienda
             .sortedBy { it.precio }
+    }
+
+    private fun buscarEn(t: Tiendas.Tienda, nombre: String): List<Candidato> {
+        val url = t.busqueda.replace("{q}", cod(nombre))
+        val html = Http.get(url)
+        return when (t.modo) {
+            Tiendas.Modo.AMAZON -> amazon(html)
+            Tiendas.Modo.LISTA_LD -> listaLd(html, url)
+            Tiendas.Modo.ECI -> elCorteIngles(html)
+            Tiendas.Modo.ENLACES -> enlaces(html, url, nombre)
+            Tiendas.Modo.BING -> emptyList()
+        }
+    }
+
+    // ------------------------------------------------------------------ buscador genérico
+
+    private val ENLACE = Regex("""<a\b([^>]*)>(.*?)</a>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+    private val HREF = Regex("""href=["']([^"'#]+)["']""", RegexOption.IGNORE_CASE)
+    private val ATRIBUTOS_TEXTO = Regex("""(?:title|aria-label)=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Para cualquier tienda: los enlaces del listado de resultados cuyo texto (o su dirección) es el
+     * producto. Fuera los que llevan parámetros (filtros, otras búsquedas) y los de otras webs.
+     */
+    fun enlaces(html: String, base: String, nombre: String): List<Candidato> {
+        // Dominio raíz (alcampo.es aunque el buscador esté en compraonline.alcampo.es).
+        val sitio = Http.dominio(base).split('.').takeLast(2).joinToString(".")
+        return ENLACE.findAll(html).mapNotNull { m ->
+            val href = HREF.find(m.groupValues[1])?.groupValues?.get(1)?.replace("&amp;", "&") ?: return@mapNotNull null
+            val url = runCatching { URL(URL(base), href).toString() }.getOrNull() ?: return@mapNotNull null
+            if ('?' in url || !url.startsWith("http") || !Http.dominio(url).endsWith(sitio)) return@mapNotNull null
+            val texto = (listOf(m.groupValues[2].replace(Regex("<[^>]+>"), " ")) + ATRIBUTOS_TEXTO.findAll(m.groupValues[1]).map { it.groupValues[1] })
+                .joinToString(" ").let { PrecioWeb.limpiar(it) }
+            val titulo = when {
+                Texto.coincide(nombre, texto, emptyList()) -> texto
+                Texto.coincide(nombre, tituloDeUrl(url), emptyList()) -> tituloDeUrl(url)
+                else -> return@mapNotNull null
+            }
+            Candidato(titulo.take(200), url)
+        }.distinctBy { it.url }.toList()
     }
 
     /**
@@ -120,7 +157,7 @@ object BuscadorTiendas {
     /** Productos de un `ItemList` de schema.org: con precio si el listado lo trae. */
     fun listaLd(html: String, base: String): List<Candidato> {
         val salida = mutableListOf<Candidato>()
-        fun absoluta(u: String) = if (u.startsWith("http")) u else base.trimEnd('/') + "/" + u.trimStart('/')
+        fun absoluta(u: String) = runCatching { URL(URL(base), u).toString() }.getOrDefault(u)
         fun recorrer(v: Any?, nivel: Int) {
             if (nivel > 8) return
             when (v) {
@@ -161,7 +198,7 @@ object BuscadorTiendas {
     // ------------------------------------------------------------------ Bing
 
     private fun bing(nombre: String, tiendas: List<String>): List<Candidato> {
-        val sitios = tiendas.take(8).joinToString(" OR ") { "site:$it" }
+        val sitios = tiendas.joinToString(" OR ") { "site:$it" }
         val html = Http.get("https://www.bing.com/search?setlang=es&cc=ES&count=30&q=" + cod("$nombre $sitios"))
         val enlaces = Regex("""<a[^>]+href="(https?://[^"]+)"[^>]*>""").findAll(html)
             .map { it.groupValues[1].replace("&amp;", "&") }

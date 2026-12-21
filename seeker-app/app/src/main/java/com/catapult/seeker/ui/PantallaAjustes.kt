@@ -38,6 +38,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.catapult.seeker.buscar.Gemini
+import com.catapult.seeker.buscar.Tiendas
+import com.catapult.seeker.datos.Categoria
 import com.catapult.seeker.datos.Ajustes
 import com.catapult.seeker.trabajo.Programador
 import kotlinx.coroutines.launch
@@ -52,7 +54,8 @@ fun PantallaAjustes(atras: () -> Unit) {
     var intervalo by remember { mutableStateOf(a.intervaloHoras) }
     var bajada by remember { mutableStateOf(a.bajadaMinima.toFloat()) }
     var wifi by remember { mutableStateOf(a.soloConWifi) }
-    var tiendas by remember { mutableStateOf(a.tiendas.joinToString("\n")) }
+    var apagadas by remember { mutableStateOf(a.tiendasApagadas) }
+    var extra by remember { mutableStateOf(a.tiendasExtra.joinToString("\n")) }
     var excluir by remember { mutableStateOf(a.excluir.joinToString(", ")) }
     var gemini by remember { mutableStateOf(a.claveGemini) }
     var travelpayouts by remember { mutableStateOf(a.tokenTravelpayouts) }
@@ -63,7 +66,8 @@ fun PantallaAjustes(atras: () -> Unit) {
         val nuevos = Ajustes.Valores(
             intervaloHoras = intervalo,
             bajadaMinima = bajada.toInt(),
-            tiendas = tiendas.split('\n', ',').map { it.trim().lowercase().removePrefix("https://").removePrefix("www.").trimEnd('/') }.filter { it.isNotEmpty() },
+            tiendasApagadas = apagadas,
+            tiendasExtra = extra.split('\n', ',', ' ').map { it.trim().lowercase().removePrefix("https://").removePrefix("http://").removePrefix("www.").substringBefore('/') }.filter { '.' in it },
             excluir = excluir.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() },
             claveGemini = gemini,
             tokenTravelpayouts = travelpayouts,
@@ -120,11 +124,22 @@ fun PantallaAjustes(atras: () -> Unit) {
 
             HorizontalDivider()
             Titulo("Tiendas fiables")
-            OutlinedTextField(
-                tiendas, { tiendas = it }, Modifier.fillMaxWidth(), minLines = 4,
-                supportingText = { Text("Una web por línea. Solo se cuentan precios de estas tiendas") },
+            Text(
+                "Cada producto se busca en las tiendas de su tipo. Solo se cuentan precios de estas webs; toca una para no usarla. " +
+                    "Las marcadas con * bloquean a las apps: se llega a ellas por Bing y, con la clave de Gemini, mucho mejor.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton(onClick = { tiendas = Ajustes.TIENDAS_DE_SERIE.joinToString("\n") }) { Text("Volver a las de serie") }
+            Text("Para todo", style = MaterialTheme.typography.labelLarge)
+            ChipsTiendas(Tiendas.TODAS.filter { it.categorias.isEmpty() }, apagadas) { apagadas = it }
+            Categoria.entries.filter { it != Categoria.OTROS }.forEach { c ->
+                Text("${c.emoji} ${c.nombre}", style = MaterialTheme.typography.labelLarge)
+                ChipsTiendas(Tiendas.TODAS.filter { c in it.categorias }, apagadas) { apagadas = it }
+            }
+            OutlinedTextField(
+                extra, { extra = it }, Modifier.fillMaxWidth(), minLines = 2,
+                label = { Text("Otras tiendas de confianza (opcional)") },
+                supportingText = { Text("Una web por línea (tienda.es). Se buscan por Bing para todos los tipos") },
+            )
             OutlinedTextField(
                 excluir, { excluir = it }, Modifier.fillMaxWidth(), minLines = 2,
                 label = { Text("Descartar resultados que lleven") },
@@ -164,6 +179,21 @@ fun PantallaAjustes(atras: () -> Unit) {
                 singleLine = true, visualTransformation = PasswordVisualTransformation(),
             )
             OutlinedButton(onClick = { abrir("https://www.travelpayouts.com/") }) { Text("Abrir Travelpayouts") }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChipsTiendas(lista: List<Tiendas.Tienda>, apagadas: Set<String>, cambiar: (Set<String>) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        lista.forEach { t ->
+            val activa = t.dominio !in apagadas
+            FilterChip(
+                selected = activa,
+                onClick = { cambiar(if (activa) apagadas + t.dominio else apagadas - t.dominio) },
+                label = { Text(t.nombre + if (t.modo == Tiendas.Modo.BING) " *" else "") },
+            )
         }
     }
 }

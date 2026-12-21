@@ -46,6 +46,8 @@ data class Deseo(
     val excluir: List<String> = emptyList(),
     /** Buscar también en las tiendas fiables, además de los enlaces. */
     val buscarEnTiendas: Boolean = true,
+    /** Tipo de producto elegido a mano; null = se adivina por el nombre. */
+    val categoria: Categoria? = null,
     val vuelo: Vuelo? = null,
     val ofertas: List<Oferta> = emptyList(),
     val historial: List<Punto> = emptyList(),
@@ -58,6 +60,9 @@ data class Deseo(
 ) {
     val mejor: Oferta? get() = ofertas.minByOrNull { it.precio }
     val minimoHistorico: Double? get() = historial.minOfOrNull { it.precio }
+
+    /** La elegida o, si no, la que sale del nombre. Los vuelos no tienen. */
+    val categoriaEfectiva: Categoria get() = categoria ?: Categoria.detectar(nombre)
 }
 
 // ------------------------------------------------------------------ JSON
@@ -79,6 +84,7 @@ internal object Json {
         put("enlaces", JSONArray(d.enlaces))
         put("excluir", JSONArray(d.excluir))
         put("buscarEnTiendas", d.buscarEnTiendas)
+        d.categoria?.let { put("categoria", it.name) }
         d.vuelo?.let { v ->
             put("vuelo", JSONObject().apply {
                 put("origen", v.origen); put("destino", v.destino); put("ida", v.ida)
@@ -112,6 +118,7 @@ internal object Json {
         enlaces = o.optJSONArray("enlaces").textos(),
         excluir = o.optJSONArray("excluir").textos(),
         buscarEnTiendas = o.optBoolean("buscarEnTiendas", true),
+        categoria = o.optString("categoria").ifBlank { null }?.let { c -> Categoria.entries.firstOrNull { it.name == c } },
         vuelo = o.optJSONObject("vuelo")?.let { v ->
             Vuelo(
                 origen = v.optString("origen"), destino = v.optString("destino"), ida = v.optString("ida"),
