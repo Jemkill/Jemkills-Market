@@ -60,38 +60,52 @@ object Recientes {
     /** La captura de la tarea tal como se vio por última vez (la que guarda el sistema), o null. */
     fun captura(id: Int): Bitmap? {
         val a = atm() ?: return null
-        val m = a.javaClass.methods.firstOrNull {
-            it.name == "getTaskSnapshot" && it.parameterTypes.firstOrNull() == Int::class.javaPrimitiveType
-        } ?: return null
-        // Primero la de baja resolución (menos memoria); si el sistema no la guarda, la normal.
-        for (baja in listOf(true, false)) {
+        val metodos = a.javaClass.methods.filter {
+            (it.name == "getTaskSnapshot" || it.name == "takeTaskSnapshot") && it.parameterTypes.firstOrNull() == Int::class.javaPrimitiveType
+        }.sortedBy { if (it.name == "getTaskSnapshot") 0 else 1 }
+        if (metodos.isEmpty()) android.util.Log.w("Recientes", "sin getTaskSnapshot")
+        // Primero la guardada de baja resolución (menos memoria), luego la normal y, si no hay, se hace una ahora.
+        for (m in metodos) for (baja in listOf(true, false)) {
+            if (m.name == "takeTaskSnapshot" && baja) continue
             val args = m.parameterTypes.mapIndexed { i, t ->
                 when {
                     i == 0 -> id
-                    t == Boolean::class.javaPrimitiveType -> if (i == 1) baja else false
+                    t == Boolean::class.javaPrimitiveType -> if (m.name == "getTaskSnapshot" && i == 1) baja else (m.name == "takeTaskSnapshot")
                     t == Int::class.javaPrimitiveType -> 0
                     else -> null
                 }
             }.toTypedArray()
             val snap = try {
                 m.invoke(a, *args)
-            } catch (_: Throwable) {
+            } catch (e: Throwable) {
+                android.util.Log.w("Recientes", "${m.name}${m.parameterTypes.map { it.simpleName }} falla: ${(e.cause ?: e)}")
                 null
             } ?: continue
-            val hb = try {
-                snap.javaClass.getMethod("getHardwareBuffer").invoke(snap) as? HardwareBuffer
-            } catch (_: Throwable) {
-                null
-            } ?: continue
-            val cs = try {
-                snap.javaClass.getMethod("getColorSpace").invoke(snap) as? ColorSpace
-            } catch (_: Throwable) {
-                null
-            } ?: ColorSpace.get(ColorSpace.Named.SRGB)
-            val bmp = Bitmap.wrapHardwareBuffer(hb, cs)
+            val bmp = aBitmap(snap)
             if (bmp != null) return bmp
+            android.util.Log.w("Recientes", "${m.name}: captura sin imagen (${snap.javaClass.name})")
         }
         return null
+    }
+
+    private fun aBitmap(snap: Any): Bitmap? {
+        val hb = try {
+            snap.javaClass.getMethod("getHardwareBuffer").invoke(snap) as? HardwareBuffer
+        } catch (e: Throwable) {
+            android.util.Log.w("Recientes", "getHardwareBuffer: ${(e.cause ?: e)}")
+            null
+        } ?: return null
+        val cs = try {
+            snap.javaClass.getMethod("getColorSpace").invoke(snap) as? ColorSpace
+        } catch (_: Throwable) {
+            null
+        } ?: ColorSpace.get(ColorSpace.Named.SRGB)
+        return try {
+            Bitmap.wrapHardwareBuffer(hb, cs)
+        } catch (e: Throwable) {
+            android.util.Log.w("Recientes", "wrapHardwareBuffer: $e")
+            null
+        }
     }
 
     /** Vuelve a la tarea tal como estaba. */
