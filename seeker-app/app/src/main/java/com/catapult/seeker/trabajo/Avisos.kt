@@ -18,6 +18,14 @@ object Avisos {
 
     private const val CANAL = "precios"
 
+    const val CANAL_BUSQUEDA = "busqueda"
+
+    /** Canal silencioso de la notificación «Buscando precios…» mientras se revisa. */
+    fun crearCanalBusqueda(contexto: Context) {
+        val canal = NotificationChannel(CANAL_BUSQUEDA, "Búsqueda en curso", NotificationManager.IMPORTANCE_MIN)
+        contexto.getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
+    }
+
     fun crearCanal(contexto: Context) {
         val canal = NotificationChannel(CANAL, "Bajadas de precio", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "Avisos cuando algo de tu lista está mejor de precio"
