@@ -276,6 +276,8 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   «Centralita (build N)» con `centralita-N.apk` y `CentralitaPC.exe`): contestar, colgar y llamar con el móvil desde
   el PC (servidor TCP 8765 con token en el móvil, cliente tkinter en `pc/` por WiFi o USB con `adb forward`). Traída
   el 2026-12-21 desde un proyecto suelto; el usuario dice que no es de la empresa. Detalles en su README.
+  **Probado por ADB en el Redmi 17 5G (build 1, 2026-12-21)**: el servicio arranca y, por USB, contesta (0,3 s) y
+  cuelga una llamada real. Sin probar: llamar desde el PC y la ventana de `CentralitaPC.exe`.
 - `lanzadera-app/` (app **Lanzadera**, `com.catapult.lanzadera`): **ya no existe**, se unió a Catapult el
   2026-12-16 (ver «Pantalla de inicio» arriba). Probada antes por ADB en el **Redmi 17 5G** (build 9, HyperOS 4,
   Android 17, inicio de 5 × 8): copia de la pantalla de HyperOS, bloqueo del panel, barra de Google y gesto del
