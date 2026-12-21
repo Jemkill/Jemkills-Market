@@ -322,7 +322,23 @@ atrás y en la pantalla de inicio de Catapult deslizar abre el cajón. Encendido
 de Catapult siguen funcionando (probado por ADB antes de hacerlo: inicio, atrás y recientes); la franja de abajo baja
 al borde al cambiar `navigation_mode` y las franjas se quedan también en horizontal. **Seguridad**: si el servicio de
 accesibilidad se para (`onUnbind`/`onDestroy`), vuelve a poner 0 y los botones reaparecen; el «atrás» de HyperOS sí
-funciona sin botones.
+funciona sin botones. **Probado por ADB (build 147)**: sin barra, la franja baja al borde e inicio, atrás y recientes funcionan.
+Encendido en el Redmi.
+
+## Recientes de Catapult (2026-12-21)
+
+`lanzadera/RecientesActivity.kt` + `lanzadera/Recientes.kt`, ajuste `RECIENTES_CATAPULT` (de serie encendido): al
+deslizar y mantener con los gestos de Catapult, si hay Shizuku, salen unas recientes propias en vez de las de HyperOS
+(que no se pueden cambiar desde otro launcher): fondo con desenfoque (`blurBehindRadius`), tarjetas en fila con la
+captura, icono y nombre, botón «✕» Material You para quitarlas todas, deslizar una hacia arriba la quita, tocarla la
+abre (`startActivityFromRecents`) y tocar fuera va al inicio. Todo con el binder de Shizuku (`REAL_GET_TASKS`,
+`READ_FRAME_BUFFER`, `START_TASKS_FROM_RECENTS`, `REMOVE_TASKS`).
+**Android 17**: las capturas ya no están en `IActivityTaskManager`, sino en `ITaskSnapshotManager`
+(`IActivityTaskManager.getTaskSnapshotManager()`, envuelto también con Shizuku) con
+`getTaskSnapshot(taskId, long banderas = 0, int resolución)`: 0 da «Invalidate resolution», 2 = baja (324×720), 1 =
+alta. Y `TaskSnapshot.getHardwareBuffer()` devuelve null fuera del sistema aunque la imagen venga: se lee el campo
+`mSnapshot`. **Probado por ADB en el Redmi (build 154)**: salen las capturas y tocar una tarjeta vuelve a la app.
+Sin probar quitar tarjetas (no se cerraron apps del usuario).
 
 ## Widget «Resumen» de Tesela (2026-12-18)
 
