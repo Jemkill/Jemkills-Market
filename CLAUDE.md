@@ -277,7 +277,10 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   el PC (servidor TCP 8765 con token en el móvil, cliente tkinter en `pc/` por WiFi o USB con `adb forward`). Traída
   el 2026-12-21 desde un proyecto suelto; el usuario dice que no es de la empresa. Detalles en su README.
   **Probado por ADB en el Redmi 17 5G (build 1, 2026-12-21)**: el servicio arranca y, por USB, contesta (0,3 s) y
-  cuelga una llamada real. Sin probar: llamar desde el PC y la ventana de `CentralitaPC.exe`.
+  cuelga una llamada real. Builds 2-4: modo oscuro en las dos apps, tono y voz de Windows (Helena) al entrar una
+  llamada en el PC y arranque al encender (HyperOS lo bloquea si no se activa el «Inicio automático» de la app).
+  Firma con la clave compartida desde la build 3. Acceso directo «Centralita PC» en el Escritorio del usuario con
+  `pc/centralita.ico`. **Probado por el usuario (2026-12-21): funciona perfectamente.**
 - `lanzadera-app/` (app **Lanzadera**, `com.catapult.lanzadera`): **ya no existe**, se unió a Catapult el
   2026-12-16 (ver «Pantalla de inicio» arriba). Probada antes por ADB en el **Redmi 17 5G** (build 9, HyperOS 4,
   Android 17, inicio de 5 × 8): copia de la pantalla de HyperOS, bloqueo del panel, barra de Google y gesto del
