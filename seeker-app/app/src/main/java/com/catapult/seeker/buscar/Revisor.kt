@@ -27,6 +27,8 @@ object Revisor {
         val r = when (deseo.tipo) {
             Tipo.PRODUCTO -> producto(deseo, a)
             Tipo.VUELO -> vuelo(deseo, a)
+            Tipo.ALOJAMIENTO -> conIA(deseo, a) { e -> IA.alojamiento(a, deseo.alojamiento!!, e) }
+            Tipo.EVENTO -> conIA(deseo, a) { e -> IA.evento(a, deseo.evento!!, e) }
         }
         val ahora = System.currentTimeMillis()
         val error = if (r.ofertas.isEmpty()) r.errores.distinct().joinToString("\n").ifBlank { "No se ha encontrado ningún precio" } else null
@@ -71,6 +73,16 @@ object Revisor {
         val validas = todas.filterNot { it.fuente.endsWith("(agotado)") }
         val unicas = validas.groupBy { normalizarUrl(it.url) }.map { (_, l) -> l.first() }
         Resultado(unicas.sortedBy { it.precio }, errores)
+    }
+
+    /** Alojamientos y entradas: no hay API gratis, solo la cadena de IAs. */
+    private suspend fun conIA(d: Deseo, a: Ajustes.Valores, buscar: suspend (MutableList<String>) -> List<Oferta>): Resultado {
+        if (d.alojamiento == null && d.evento == null) return Resultado(emptyList(), listOf("Faltan los datos"))
+        if (!IA.hayAlguna(a)) return Resultado(emptyList(), listOf("Para alojamientos y entradas hace falta una IA en Ajustes (Mistral o Gemini, gratis)"))
+        val errores = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val l = buscar(errores)
+        if (l.isEmpty() && errores.isEmpty()) errores += "Las IAs no han encontrado precios"
+        return Resultado(l.sortedBy { it.precio }, errores)
     }
 
     private suspend fun vuelo(d: Deseo, a: Ajustes.Valores): Resultado = coroutineScope {

@@ -43,7 +43,7 @@ object Avisos {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val emoji = if (d.tipo == Tipo.VUELO) "✈️" else "🛒"
+        val emoji = d.tipo.emoji
         val n = NotificationCompat.Builder(contexto, CANAL)
             .setSmallIcon(R.drawable.ic_notificacion)
             .setContentTitle("$emoji ${d.nombre}: ${Texto.euros(mejor.precio)} en ${mejor.tienda}")

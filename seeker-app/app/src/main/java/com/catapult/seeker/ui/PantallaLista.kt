@@ -22,7 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Flight
+import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -108,6 +110,16 @@ fun PantallaLista(abrir: (String) -> Unit, nuevo: (Tipo) -> Unit, ajustes: () ->
                         leadingIcon = { Icon(Icons.Filled.Flight, null) },
                         onClick = { menu = false; nuevo(Tipo.VUELO) },
                     )
+                    DropdownMenuItem(
+                        text = { Text("Hotel o apartahotel") },
+                        leadingIcon = { Icon(Icons.Filled.Hotel, null) },
+                        onClick = { menu = false; nuevo(Tipo.ALOJAMIENTO) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Evento, museo o parque") },
+                        leadingIcon = { Icon(Icons.Filled.ConfirmationNumber, null) },
+                        onClick = { menu = false; nuevo(Tipo.EVENTO) },
+                    )
                 }
             }
         },
@@ -148,10 +160,16 @@ private enum class Grupo(val nombre: String, val emoji: String) {
     ELECTRONICA("Electrónica", "📱"), VIDEOJUEGOS("Videojuegos", "🎮"), HOGAR("Hogar y bricolaje", "🏠"),
     MODA("Moda y calzado", "👟"), DEPORTE("Deporte", "⚽"), BELLEZA("Belleza y perfumes", "💄"), LIBROS("Libros", "📚"),
     JUGUETES("Juguetes", "🧸"), SUPER("Supermercado", "🛒"), OTROS("Otros", "📦"), VUELOS("Vuelos", "✈️"),
+    ALOJAMIENTOS("Hoteles y apartahoteles", "🏨"), EVENTOS("Eventos y entradas", "🎟️"),
 }
 
 private fun grupoDe(d: Deseo): Grupo =
-    if (d.tipo == Tipo.VUELO) Grupo.VUELOS else Grupo.valueOf(d.categoriaEfectiva.name)
+    when (d.tipo) {
+        Tipo.VUELO -> Grupo.VUELOS
+        Tipo.ALOJAMIENTO -> Grupo.ALOJAMIENTOS
+        Tipo.EVENTO -> Grupo.EVENTOS
+        Tipo.PRODUCTO -> Grupo.valueOf(d.categoriaEfectiva.name)
+    }
 
 @Composable
 private fun Vacio(modifier: Modifier) {
@@ -183,10 +201,10 @@ private fun Tarjeta(d: Deseo, alPulsar: () -> Unit) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(44.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    if (d.tipo == Tipo.VUELO) {
-                        Icon(Icons.Filled.Flight, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                    } else {
-                        Text(d.categoriaEfectiva.emoji, style = MaterialTheme.typography.titleLarge)
+                    when (d.tipo) {
+                        Tipo.VUELO -> Icon(Icons.Filled.Flight, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Tipo.PRODUCTO -> Text(d.categoriaEfectiva.emoji, style = MaterialTheme.typography.titleLarge)
+                        else -> Text(d.tipo.emoji, style = MaterialTheme.typography.titleLarge)
                     }
                 }
             }

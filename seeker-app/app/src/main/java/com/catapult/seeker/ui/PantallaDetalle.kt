@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.work.WorkInfo
+import com.catapult.seeker.buscar.Enlaces
 import com.catapult.seeker.buscar.Revisor
 import com.catapult.seeker.buscar.Texto
 import com.catapult.seeker.buscar.Vuelos
@@ -111,10 +112,43 @@ fun PantallaDetalle(id: String, atras: () -> Unit, editar: (Deseo) -> Unit) {
                 }
             }
 
+            d.alojamiento?.let { h ->
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "${h.destino} · ${h.noches} noche${if (h.noches != 1L) "s" else ""} · ${h.adultos} adulto${if (h.adultos > 1) "s" else ""}" +
+                                (if (h.habitaciones > 1) " · ${h.habitaciones} habitaciones" else "") + " · " + h.clase.nombre.lowercase() +
+                                (if (h.estrellasMin > 0) " · ${h.estrellasMin}★ o más" else ""),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { abrir(Enlaces.booking(h)) }) { Text("Booking") }
+                            OutlinedButton(onClick = { abrir(Enlaces.googleHoteles(h)) }) { Text("Google Hoteles") }
+                        }
+                    }
+                }
+            }
+            d.evento?.let { e ->
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            listOfNotNull(e.que, e.lugar.ifBlank { null }, e.fecha ?: "cualquier día", "${e.entradas} entrada${if (e.entradas > 1) "s" else ""}").joinToString(" · "),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        OutlinedButton(onClick = { abrir(Enlaces.google("${e.que} ${e.lugar} entradas")) }) { Text("Buscar en Google") }
+                    }
+                }
+            }
+
             if (d.historial.size >= 2) item { TarjetaHistorial(d) }
 
             if (d.ofertas.isNotEmpty()) {
-                item { Text(if (d.tipo == Tipo.VUELO) "Vuelos encontrados" else "Dónde está", style = MaterialTheme.typography.titleMedium) }
+                item {
+                    Text(
+                        when (d.tipo) { Tipo.VUELO -> "Vuelos encontrados"; Tipo.ALOJAMIENTO -> "Alojamientos encontrados"; Tipo.EVENTO -> "Entradas encontradas"; else -> "Dónde está" },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
                 items(d.ofertas) { o -> FilaOferta(o, o == d.mejor) { if (o.url.startsWith("http")) abrir(o.url) } }
             }
 
@@ -146,6 +180,8 @@ private fun Cabecera(d: Deseo, revisando: Boolean, revisar: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(
                 if (d.tipo == Tipo.VUELO) "Vuelo más barato"
+                else if (d.tipo == Tipo.ALOJAMIENTO) "Estancia más barata (total)"
+                else if (d.tipo == Tipo.EVENTO) "Entradas más baratas (total)"
                 else "Mejor precio ahora · ${d.categoriaEfectiva.emoji} ${d.categoriaEfectiva.nombre}",
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

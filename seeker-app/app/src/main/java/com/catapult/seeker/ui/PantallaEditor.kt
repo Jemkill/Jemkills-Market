@@ -49,6 +49,9 @@ import androidx.compose.ui.unit.dp
 import com.catapult.seeker.buscar.PrecioWeb
 import com.catapult.seeker.buscar.Texto
 import com.catapult.seeker.datos.Almacen
+import com.catapult.seeker.datos.Alojamiento
+import com.catapult.seeker.datos.ClaseAlojamiento
+import com.catapult.seeker.datos.Evento
 import com.catapult.seeker.datos.Categoria
 import com.catapult.seeker.datos.Deseo
 import com.catapult.seeker.datos.Tipo
@@ -70,6 +73,8 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
     val alcance = rememberCoroutineScope()
     val previo = remember(id) { id?.let { Almacen.buscar(it) } }
     val v0 = previo?.vuelo
+    val h0 = previo?.alojamiento
+    val e0 = previo?.evento
 
     var nombre by remember { mutableStateOf(previo?.nombre.orEmpty()) }
     var objetivo by remember { mutableStateOf(previo?.objetivo?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString().replace('.', ',') }.orEmpty()) }
@@ -80,12 +85,20 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
 
     var origen by remember { mutableStateOf(v0?.origen.orEmpty()) }
     var destino by remember { mutableStateOf(v0?.destino.orEmpty()) }
-    var ida by remember { mutableStateOf(v0?.ida?.let { LocalDate.parse(it) }) }
-    var vuelta by remember { mutableStateOf(v0?.vuelta?.let { LocalDate.parse(it) }) }
+    // Ida/vuelta sirven también de entrada/salida del alojamiento y de fecha del evento.
+    var ida by remember { mutableStateOf((v0?.ida ?: h0?.entrada ?: e0?.fecha)?.let { LocalDate.parse(it) }) }
+    var vuelta by remember { mutableStateOf((v0?.vuelta ?: h0?.salida)?.let { LocalDate.parse(it) }) }
     var conVuelta by remember { mutableStateOf(v0?.vuelta != null || v0 == null) }
     var flex by remember { mutableStateOf((v0?.flexDias ?: 0).toFloat()) }
     var directos by remember { mutableStateOf(v0?.soloDirectos ?: false) }
-    var pasajeros by remember { mutableStateOf(v0?.pasajeros ?: 1) }
+    var pasajeros by remember { mutableStateOf(v0?.pasajeros ?: h0?.adultos ?: e0?.entradas ?: if (tipo == Tipo.ALOJAMIENTO) 2 else 1) }
+    var sitio by remember { mutableStateOf(h0?.destino.orEmpty()) }
+    var habitaciones by remember { mutableStateOf(h0?.habitaciones ?: 1) }
+    var clase by remember { mutableStateOf(h0?.clase ?: ClaseAlojamiento.CUALQUIERA) }
+    var estrellas by remember { mutableStateOf(h0?.estrellasMin ?: 0) }
+    var que by remember { mutableStateOf(e0?.que.orEmpty()) }
+    var lugar by remember { mutableStateOf(e0?.lugar.orEmpty()) }
+    var conFecha by remember { mutableStateOf(e0 == null || e0.fecha != null) }
 
     var eligiendo by remember { mutableStateOf<String?>(null) } // "ida" / "vuelta"
     var error by remember { mutableStateOf<String?>(null) }
@@ -119,6 +132,28 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
                 buscarEnTiendas = buscarEnTiendas,
                 categoria = categoria,
             )
+        } else if (tipo == Tipo.ALOJAMIENTO) {
+            if (sitio.isBlank()) { error = "Pon la ciudad, la zona o el nombre del alojamiento"; return }
+            val fE = ida ?: run { error = "Elige la fecha de entrada"; return }
+            val fS = vuelta ?: run { error = "Elige la fecha de salida"; return }
+            if (fS <= fE) { error = "La salida tiene que ser después de la entrada"; return }
+            val h = Alojamiento(sitio.trim(), fE.toString(), fS.toString(), pasajeros, habitaciones, clase, estrellas)
+            val cambia = h0?.let { it != h } ?: false
+            (previo ?: Deseo(id = Almacen.nuevoId(), tipo = Tipo.ALOJAMIENTO, nombre = "")).copy(
+                nombre = nombre.trim().ifBlank { "${h.destino} · ${fecha(fE)}" },
+                objetivo = precioObjetivo,
+                alojamiento = h,
+            ).let { d -> if (cambia) d.copy(ofertas = emptyList(), historial = emptyList(), ultimoAvisado = null) else d }
+        } else if (tipo == Tipo.EVENTO) {
+            if (que.isBlank()) { error = "Pon qué quieres ver (evento, museo, parque…)"; return }
+            val f = if (conFecha) ida ?: run { error = "Elige el día o quita «Un día concreto»"; return } else null
+            val e = Evento(que.trim(), lugar.trim(), f?.toString(), pasajeros)
+            val cambia = e0?.let { it != e } ?: false
+            (previo ?: Deseo(id = Almacen.nuevoId(), tipo = Tipo.EVENTO, nombre = "")).copy(
+                nombre = nombre.trim().ifBlank { e.que + (f?.let { " · " + fecha(it) } ?: "") },
+                objetivo = precioObjetivo,
+                evento = e,
+            ).let { d -> if (cambia) d.copy(ofertas = emptyList(), historial = emptyList(), ultimoAvisado = null) else d }
         } else {
             val o = origen.trim().uppercase()
             val de = destino.trim().uppercase()
@@ -158,7 +193,13 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (previo != null) "Editar" else if (tipo == Tipo.VUELO) "Nuevo vuelo" else "Nuevo producto") },
+                title = {
+                    Text(
+                        if (previo != null) "Editar" else when (tipo) {
+                            Tipo.VUELO -> "Nuevo vuelo"; Tipo.ALOJAMIENTO -> "Nuevo alojamiento"; Tipo.EVENTO -> "Nuevas entradas"; else -> "Nuevo producto"
+                        },
+                    )
+                },
                 navigationIcon = { IconButton(onClick = atras) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Atrás") } },
                 actions = { TextButton(onClick = ::guardar) { Text("Guardar") } },
             )
@@ -176,6 +217,59 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
                     supportingText = { Text("Cuanto más concreto, mejor (modelo, capacidad, color…)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+            } else if (tipo == Tipo.ALOJAMIENTO) {
+                OutlinedTextField(
+                    sitio, { sitio = it }, Modifier.fillMaxWidth(), label = { Text("Dónde") },
+                    placeholder = { Text("Tokio, Benidorm centro, Hotel Riu Plaza…") },
+                    supportingText = { Text("Ciudad, zona o un alojamiento concreto") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { eligiendo = "ida" }, Modifier.weight(1f)) { Text("Entrada: " + (ida?.let(::fecha) ?: "elegir")) }
+                    OutlinedButton(onClick = { eligiendo = "vuelta" }, Modifier.weight(1f)) { Text("Salida: " + (vuelta?.let(::fecha) ?: "elegir")) }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClaseAlojamiento.entries.forEach { c -> FilterChip(selected = clase == c, onClick = { clase = c }, label = { Text(c.nombre) }) }
+                }
+                Contador("Adultos", pasajeros, 1..12) { pasajeros = it }
+                Contador("Habitaciones", habitaciones, 1..6) { habitaciones = it }
+                Column {
+                    Text("Estrellas", style = MaterialTheme.typography.bodyLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0, 2, 3, 4, 5).forEach { n ->
+                            FilterChip(selected = estrellas == n, onClick = { estrellas = n }, label = { Text(if (n == 0) "Da igual" else "$n★ o más") })
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    nombre, { nombre = it }, Modifier.fillMaxWidth(), label = { Text("Nombre (opcional)") },
+                    placeholder = { Text("Viaje a Tokio") }, singleLine = true,
+                )
+                Text(
+                    "Los precios los buscan las IAs de Ajustes (no hay webs de reservas gratis para apps): precio total de la estancia.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (tipo == Tipo.EVENTO) {
+                OutlinedTextField(
+                    que, { que = it }, Modifier.fillMaxWidth(), label = { Text("Qué") },
+                    placeholder = { Text("Parque Warner, Museo del Prado, concierto de…") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+                OutlinedTextField(
+                    lugar, { lugar = it }, Modifier.fillMaxWidth(), label = { Text("Ciudad (opcional)") },
+                    placeholder = { Text("Madrid") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                )
+                Interruptor("Un día concreto", conFecha) { conFecha = it }
+                if (conFecha) OutlinedButton(onClick = { eligiendo = "ida" }, Modifier.fillMaxWidth()) { Text("Día: " + (ida?.let(::fecha) ?: "elegir")) }
+                Contador("Entradas", pasajeros, 1..12) { pasajeros = it }
+                OutlinedTextField(
+                    nombre, { nombre = it }, Modifier.fillMaxWidth(), label = { Text("Nombre (opcional)") }, singleLine = true,
+                )
+                Text(
+                    "Las IAs de Ajustes buscan en la web oficial y en vendedores autorizados (sin reventa). Precio total de las entradas.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 CampoLugar("Desde", "Santander", origen, { origen = it })
@@ -282,6 +376,16 @@ fun PantallaEditor(id: String?, tipo: Tipo, enlaceInicial: String?, atras: () ->
             },
             dismissButton = { TextButton(onClick = { eligiendo = null }) { Text("Cancelar") } },
         ) { DatePicker(estado) }
+    }
+}
+
+@Composable
+private fun Contador(texto: String, valor: Int, rango: IntRange, cambiar: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        TextButton(onClick = { if (valor > rango.first) cambiar(valor - 1) }) { Text("−") }
+        Text("$valor", style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = { if (valor < rango.last) cambiar(valor + 1) }) { Text("+") }
     }
 }
 

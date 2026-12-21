@@ -128,7 +128,7 @@ object Texto {
         val n = " " + normalizar(nombre) + " "
         // Packs («Switch 2 + Mario Kart») solo si se piden: tienen otro precio.
         if ('+' in titulo && '+' !in nombre) return false
-        if (listOf("pack", "bundle", "lote", "set", "paquete", "estuche", "miniatura", "miniaturas", "miniature", "coffret")
+        if (listOf("pack", "bundle", "lote", "set", "paquete", "estuche", "miniatura", "miniaturas", "miniature", "coffret", "recarga", "refill")
                 .any { " $it " in t && " $it " !in n }) return false
         // «x3», «3x», «3 unidades»: varias unidades del producto.
         if (Regex(""" (x ?\d+|\d+ ?x|\d+ (unidades|uds|botes|paquetes)) """).containsMatchIn(t) && !Regex("""\d+ ?x|x ?\d+""").containsMatchIn(n)) return false

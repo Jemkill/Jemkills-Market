@@ -31,7 +31,7 @@ enum class ServicioIA(
     MISTRAL(
         "Mistral", "https://console.mistral.ai/api-keys",
         "Busca en internet con su propio buscador. Plan gratuito «Experiment» (pide un teléfono al crear la cuenta).", true,
-        "https://api.mistral.ai/v1", listOf("mistral-medium-latest", "mistral-small-latest", "mistral-large-latest"),
+        "https://api.mistral.ai/v1", listOf("mistral-medium-latest", "mistral-small-latest"), // large no entra en el plan gratis (403)
     ),
     GROQ(
         "Groq", "https://console.groq.com/keys",
@@ -75,6 +75,51 @@ object IA {
         buscar(a, Gemini.promptVuelo(v), "vuelo ${v.origen} ${v.destino} ${v.ida} precio euros", emptyList(), errores) { texto, fuente ->
             Gemini.ofertasDe(texto).map { it.copy(fuente = fuente) }
         }
+
+    // ------------------------------------------------------------------ alojamientos y entradas
+
+    private val WEBS_ALOJAMIENTO = listOf("booking.com", "hoteles.com", "expedia.es", "trivago.es", "kayak.es", "agoda.com", "airbnb.es", "destinia.com", "rumbo.es", "edreams.es", "logitravel.com")
+    /** Reventa: precios inflados y riesgo de entradas falsas. */
+    private val REVENTA = listOf("viagogo", "stubhub", "ticketswap", "seatwave", "ticombo", "gigsberg")
+
+    suspend fun alojamiento(a: Ajustes.Valores, h: com.catapult.seeker.datos.Alojamiento, errores: MutableList<String>): List<Oferta> {
+        val que = when (h.clase) {
+            com.catapult.seeker.datos.ClaseAlojamiento.HOTEL -> "hotel"
+            com.catapult.seeker.datos.ClaseAlojamiento.APARTAHOTEL -> "apartahotel o apartamento turístico"
+            else -> "hotel o apartahotel"
+        }
+        val prompt = """
+            Busca en internet el precio TOTAL más barato para alojarse en «${h.destino}» ($que${if (h.estrellasMin > 0) ", de ${h.estrellasMin} estrellas o más" else ""}),
+            entrada el ${h.entrada} y salida el ${h.salida} (${h.noches} noches), ${h.adultos} adultos, ${h.habitaciones} habitación(es).
+            Usa webs de reserva fiables (Booking, Hoteles.com, Expedia, Agoda, Trivago, Kayak, Destinia) o la web oficial del alojamiento.
+            Si «${h.destino}» es un alojamiento concreto, busca solo ese.
+            Responde SOLO con un JSON, sin texto alrededor, con esta forma:
+            {"ofertas":[{"tienda":"Booking","precio":240.0,"url":"https://...","titulo":"nombre del alojamiento","detalle":"4★ · desayuno incluido · cancelación gratis"}]}
+            Precio total de toda la estancia en euros con impuestos, como número. Como mucho 6 ofertas. Si no encuentras nada: {"ofertas":[]}
+        """.trimIndent()
+        return buscar(a, prompt, "${h.destino} $que precio ${h.entrada}", WEBS_ALOJAMIENTO, errores) { texto, fuente ->
+            Gemini.ofertasDe(texto).filter { it.url.startsWith("http") && it.precio > 0 }.map { it.copy(fuente = fuente) }
+        }
+    }
+
+    suspend fun evento(a: Ajustes.Valores, e: com.catapult.seeker.datos.Evento, errores: MutableList<String>): List<Oferta> {
+        val cuando = e.fecha?.let { " para el $it" } ?: " (la fecha más cercana disponible)"
+        val prompt = """
+            Busca en internet el precio de ${e.entradas} entrada(s) para «${e.que}»${if (e.lugar.isNotBlank()) " en ${e.lugar}" else ""}$cuando.
+            Puede ser un concierto, un espectáculo, un museo, un parque temático, un zoo, una visita…
+            Usa la web oficial y vendedores autorizados (Ticketmaster, Entradas.com, Eventbrite, Fever, Tiqets, GetYourGuide,
+            Civitatis, El Corte Inglés). NADA de reventa (Viagogo, StubHub, TicketSwap). Incluye descuentos u ofertas oficiales
+            (comprar online, entrada + algo) si son para lo mismo.
+            Responde SOLO con un JSON, sin texto alrededor, con esta forma:
+            {"ofertas":[{"tienda":"Web oficial","precio":45.0,"url":"https://...","titulo":"Entrada general adulto","detalle":"12 abr 2027 · 1 día"}]}
+            Precio total en euros para las ${e.entradas} entrada(s), como número. Como mucho 6 ofertas. Si no encuentras nada: {"ofertas":[]}
+        """.trimIndent()
+        return buscar(a, prompt, "${e.que} ${e.lugar} entradas precio", emptyList(), errores) { texto, fuente ->
+            Gemini.ofertasDe(texto)
+                .filter { o -> o.url.startsWith("http") && o.precio > 0 && REVENTA.none { it in o.url.lowercase() } }
+                .map { it.copy(fuente = fuente) }
+        }
+    }
 
     private suspend fun buscar(
         a: Ajustes.Valores, prompt: String, consulta: String, dominios: List<String>, errores: MutableList<String>,
@@ -180,7 +225,11 @@ object IA {
     /** Mistral con su herramienta de búsqueda web (API «conversations»). */
     private fun mistralBuscando(clave: String, prompt: String): String {
         var ultimo: Exception? = null
-        for (m in ServicioIA.MISTRAL.preferidos) {
+        // El plan gratis limita las peticiones por minuto: si salta, se espera y se reintenta una vez.
+        val intentos = ServicioIA.MISTRAL.preferidos.flatMap { listOf(it, it) }
+        for ((i, m) in intentos.withIndex()) {
+            if (i % 2 == 1 && ultimo?.message?.startsWith("demasiadas") != true) continue
+            if (i % 2 == 1) Thread.sleep(35_000)
             try {
                 val cuerpo = JSONObject().put("model", m).put("store", false)
                     .put("inputs", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
@@ -239,7 +288,9 @@ object IA {
                 }.getOrDefault(t).take(160)
                 Log.w(TAG, "$url → $codigo $m")
                 throw when {
+                    codigo == 403 && ("tier" in m || "not available" in m || "subscription" in m) -> Fallo("no entra en el plan gratis", sinCupo = true)
                     codigo == 401 || codigo == 403 -> Fallo("la clave no es válida")
+                    codigo == 429 && ("rate limit" in m.lowercase()) -> Fallo("demasiadas peticiones seguidas", sinCupo = true)
                     codigo == 429 -> Fallo("sin cupo gratis por ahora", sinCupo = true)
                     codigo == 404 || codigo >= 500 || "model" in m.lowercase() -> Fallo("no disponible ($codigo)", sinCupo = true)
                     codigo == 432 || codigo == 433 -> Fallo("se han gastado las búsquedas gratis del mes")

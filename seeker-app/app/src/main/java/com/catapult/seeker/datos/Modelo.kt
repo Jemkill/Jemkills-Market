@@ -3,7 +3,37 @@ package com.catapult.seeker.datos
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class Tipo { PRODUCTO, VUELO }
+enum class Tipo(val emoji: String) { PRODUCTO("🛒"), VUELO("✈️"), ALOJAMIENTO("🏨"), EVENTO("🎟️") }
+
+/** Qué alojamiento se busca. */
+enum class ClaseAlojamiento(val nombre: String) { CUALQUIERA("Hotel o apartahotel"), HOTEL("Hotel"), APARTAHOTEL("Apartahotel o apartamento") }
+
+data class Alojamiento(
+    /** Ciudad o zona («Tokio», «Benidorm centro»), o el nombre de un hotel concreto. */
+    val destino: String,
+    /** yyyy-MM-dd */
+    val entrada: String,
+    /** yyyy-MM-dd */
+    val salida: String,
+    val adultos: Int = 2,
+    val habitaciones: Int = 1,
+    val clase: ClaseAlojamiento = ClaseAlojamiento.CUALQUIERA,
+    /** 0 = da igual. */
+    val estrellasMin: Int = 0,
+) {
+    val noches: Long get() = runCatching { java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.parse(entrada), java.time.LocalDate.parse(salida)) }.getOrDefault(1)
+}
+
+/** Entradas a un evento, museo, parque… */
+data class Evento(
+    /** Qué: «Parque Warner», «Museo del Prado», «concierto de Rosalía». */
+    val que: String,
+    /** Ciudad (opcional, ayuda a no confundir). */
+    val lugar: String = "",
+    /** yyyy-MM-dd, o null si da igual el día. */
+    val fecha: String? = null,
+    val entradas: Int = 1,
+)
 
 /** Un precio encontrado en una tienda (o una aerolínea) en la última revisión. */
 data class Oferta(
@@ -49,6 +79,8 @@ data class Deseo(
     /** Tipo de producto elegido a mano; null = se adivina por el nombre. */
     val categoria: Categoria? = null,
     val vuelo: Vuelo? = null,
+    val alojamiento: Alojamiento? = null,
+    val evento: Evento? = null,
     val ofertas: List<Oferta> = emptyList(),
     val historial: List<Punto> = emptyList(),
     val ultimaRevision: Long = 0,
@@ -85,6 +117,17 @@ internal object Json {
         put("excluir", JSONArray(d.excluir))
         put("buscarEnTiendas", d.buscarEnTiendas)
         d.categoria?.let { put("categoria", it.name) }
+        d.alojamiento?.let { h ->
+            put("alojamiento", JSONObject().apply {
+                put("destino", h.destino); put("entrada", h.entrada); put("salida", h.salida); put("adultos", h.adultos)
+                put("habitaciones", h.habitaciones); put("clase", h.clase.name); put("estrellasMin", h.estrellasMin)
+            })
+        }
+        d.evento?.let { e ->
+            put("evento", JSONObject().apply {
+                put("que", e.que); put("lugar", e.lugar); e.fecha?.let { put("fecha", it) }; put("entradas", e.entradas)
+            })
+        }
         d.vuelo?.let { v ->
             put("vuelo", JSONObject().apply {
                 put("origen", v.origen); put("destino", v.destino); put("ida", v.ida)
@@ -125,6 +168,17 @@ internal object Json {
                 vuelta = v.optString("vuelta").ifBlank { null }, flexDias = v.optInt("flexDias"),
                 soloDirectos = v.optBoolean("soloDirectos"), pasajeros = v.optInt("pasajeros", 1).coerceAtLeast(1),
             )
+        },
+        alojamiento = o.optJSONObject("alojamiento")?.let { h ->
+            Alojamiento(
+                destino = h.optString("destino"), entrada = h.optString("entrada"), salida = h.optString("salida"),
+                adultos = h.optInt("adultos", 2).coerceAtLeast(1), habitaciones = h.optInt("habitaciones", 1).coerceAtLeast(1),
+                clase = ClaseAlojamiento.entries.firstOrNull { it.name == h.optString("clase") } ?: ClaseAlojamiento.CUALQUIERA,
+                estrellasMin = h.optInt("estrellasMin"),
+            )
+        },
+        evento = o.optJSONObject("evento")?.let { e ->
+            Evento(que = e.optString("que"), lugar = e.optString("lugar"), fecha = e.optString("fecha").ifBlank { null }, entradas = e.optInt("entradas", 1).coerceAtLeast(1))
         },
         ofertas = o.optJSONArray("ofertas").objetos().map {
             Oferta(
