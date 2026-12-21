@@ -317,6 +317,13 @@ solo se puede con `force_fsg_nav_bar`, y entonces si la accesibilidad se para no
 ADB en el Redmi (build 145)**: arriba lleva al inicio, mantener abre las recientes de HyperOS, los dos bordes son
 atrás y en la pantalla de inicio de Catapult deslizar abre el cajón. Encendido en el Redmi. Sin probar con el dedo.
 
+**Ocultar los botones** (ajuste `OCULTAR_BOTONES`, «Ocultar los botones de navegación», build 146): Catapult escribe
+`force_fsg_nav_bar = 1` con `WRITE_SECURE_SETTINGS` (`GestosNavegacion.ponerBotones`). Con la barra quitada los gestos
+de Catapult siguen funcionando (probado por ADB antes de hacerlo: inicio, atrás y recientes); la franja de abajo baja
+al borde al cambiar `navigation_mode` y las franjas se quedan también en horizontal. **Seguridad**: si el servicio de
+accesibilidad se para (`onUnbind`/`onDestroy`), vuelve a poner 0 y los botones reaparecen; el «atrás» de HyperOS sí
+funciona sin botones.
+
 ## Widget «Resumen» de Tesela (2026-12-18)
 
 4×2 (`TipoWidget.RESUMEN`, `WidgetResumen`): hora, día y tiempo (de la ubicación si el tiempo está en automático) a la

@@ -44,6 +44,7 @@ object Ajustes {
     const val BLOQUEAR_PANEL = "bloquear_panel" // con Shizuku: el panel de HyperOS no baja en la pantalla de inicio
     const val SIN_ISLA = "sin_isla" // con Shizuku: las apps no pueden mandar nada a la isla de HyperOS
     const val GESTOS_NAVEGACION = "gestos_navegacion" // gestos de Catapult: arriba = inicio, mantener = recientes, bordes = atrás
+    const val OCULTAR_BOTONES = "ocultar_botones" // quitar la barra de botones del sistema (con los gestos de Catapult)
     const val PANELES_EN_APPS = "paneles_en_apps" // las notificaciones y el centro de control de Catapult en cualquier app
     const val MANTENER_INICIO = "mantener_inicio" // con Shizuku: si el sistema cambia de launcher, se vuelve a Lanzadera
     const val ERA_INICIO = "era_inicio"

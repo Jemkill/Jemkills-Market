@@ -259,6 +259,25 @@ class PreferenciasActivity : Pantalla() {
             Ajustes.GESTOS_NAVEGACION,
         ) { GestosNavegacion.actualizar() }
         interruptor(
+            "Ocultar los botones de navegación",
+            "Quita la barra de botones de abajo y deja solo los gestos de Catapult (también en horizontal). Si la " +
+                "accesibilidad de Catapult se para, los botones vuelven solos. Necesita el permiso de ajustes " +
+                "seguros (ADB o Shizuku) y tener encendida la navegación por gestos de Catapult.",
+            Ajustes.OCULTAR_BOTONES,
+        ) {
+            // Sin la accesibilidad no hay gestos de Catapult: los botones no se quitan.
+            val servicio = com.atajosbotones.app.servicio.ServicioAtajos.instancia != null
+            val ocultar = it && servicio && Ajustes.b(this, Ajustes.GESTOS_NAVEGACION)
+            val aviso = when {
+                !it -> null
+                !servicio -> "Hace falta la accesibilidad de Catapult"
+                !Ajustes.b(this, Ajustes.GESTOS_NAVEGACION) -> "Enciende antes la navegación por gestos de Catapult"
+                else -> null
+            } ?: if (!GestosNavegacion.ponerBotones(this, ocultar)) "Falta el permiso de ajustes seguros" else null
+            if (aviso != null) android.widget.Toast.makeText(this, aviso, android.widget.Toast.LENGTH_LONG).show()
+            GestosNavegacion.actualizar()
+        }
+        interruptor(
             "Recuperar la pantalla de inicio",
             "Si HyperOS deja de usar Catapult por su cuenta, vuelve a ponerla (con Shizuku). Apágalo antes de " +
                 "cambiar de launcher a propósito.",

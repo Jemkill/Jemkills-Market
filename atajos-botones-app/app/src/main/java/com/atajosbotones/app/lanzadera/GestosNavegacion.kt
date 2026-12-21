@@ -43,9 +43,31 @@ object GestosNavegacion {
     /** La pantalla de inicio de Catapult avisa al ponerse delante o quitarse. */
     var enInicio: InicioActivity? = null
 
+    /** ¿Ocultar los botones del sistema? Solo con los gestos de Catapult puestos. */
+    private fun ocultarBotones(s: ServicioAtajos) =
+        Ajustes.b(s, Ajustes.GESTOS_NAVEGACION) && Ajustes.b(s, Ajustes.OCULTAR_BOTONES)
+
+    /**
+     * Oculta o vuelve a poner los botones del sistema con el ajuste oculto de HyperOS `force_fsg_nav_bar` (necesita
+     * `WRITE_SECURE_SETTINGS`). Con 1, HyperOS quita la barra pero sus gestos no funcionan con otro launcher: los
+     * hacen las franjas de Catapult. Por eso, si el servicio se para, los botones vuelven ([alPararServicio]).
+     */
+    fun ponerBotones(c: android.content.Context, ocultar: Boolean): Boolean {
+        val valor = if (ocultar) 1 else 0
+        return try {
+            if (Settings.Global.getInt(c.contentResolver, "force_fsg_nav_bar", 0) != valor) {
+                Settings.Global.putInt(c.contentResolver, "force_fsg_nav_bar", valor)
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun toca(s: ServicioAtajos): Boolean {
         if (!Ajustes.b(s, Ajustes.GESTOS_NAVEGACION)) return false
-        if (s.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) return false
+        // Sin botones, también en horizontal: si no, en un juego o un vídeo no habría forma de salir.
+        if (!ocultarBotones(s) && s.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) return false
         if (s.getSystemService(android.os.PowerManager::class.java)?.isInteractive == false) return false
         if (s.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true) return false
         return true
@@ -54,13 +76,40 @@ object GestosNavegacion {
     /** Pone o quita las franjas. La llaman el servicio (encender, bloquear, girar) y los ajustes. */
     fun actualizar() {
         val s = ServicioAtajos.instancia
-        if (s == null || !toca(s)) {
+        if (s == null) {
             quitar()
             return
         }
-        if (servicio === s && vistas.isNotEmpty()) return
+        ponerBotones(s, ocultarBotones(s))
+        vigilarModo(s)
+        if (!toca(s)) {
+            quitar()
+            return
+        }
+        // Se vuelven a colocar si cambia el giro o aparece o desaparece la barra de botones.
+        val clave = "${s.resources.configuration.orientation}/${altoBarraBotones(s)}"
+        if (servicio === s && vistas.isNotEmpty() && clave == colocadas) return
         quitar()
         mostrar(s)
+        colocadas = clave
+    }
+
+    private var colocadas = ""
+    private var observador: android.database.ContentObserver? = null
+
+    /** Al ocultar o poner los botones cambia `navigation_mode`: la franja de abajo baja al borde o sube. */
+    private fun vigilarModo(s: ServicioAtajos) {
+        if (observador != null) return
+        val o = object : android.database.ContentObserver(principal) {
+            override fun onChange(selfChange: Boolean) {
+                principal.postDelayed({ actualizar() }, 300)
+            }
+        }
+        try {
+            s.contentResolver.registerContentObserver(Settings.Secure.getUriFor("navigation_mode"), false, o)
+            observador = o
+        } catch (_: Exception) {
+        }
     }
 
     @SuppressLint("InternalInsetResource", "DiscouragedApi")
@@ -79,7 +128,7 @@ object GestosNavegacion {
     private fun mostrar(s: ServicioAtajos) {
         val wm = s.getSystemService(WindowManager::class.java) ?: return
         val dm = s.resources.displayMetrics
-        val alto = maxOf(dm.heightPixels, dm.widthPixels)
+        val alto = dm.heightPixels
         fun lp(ancho: Int, altoV: Int, gravedad: Int, y: Int) = WindowManager.LayoutParams(
             ancho,
             altoV,
@@ -119,7 +168,17 @@ object GestosNavegacion {
         servicio = null
     }
 
-    fun alPararServicio() = quitar()
+    /** Sin el servicio no hay gestos de Catapult: vuelven los botones para no dejar el móvil sin navegación. */
+    fun alPararServicio() {
+        val s = servicio ?: ServicioAtajos.instancia
+        quitar()
+        if (s != null) {
+            ponerBotones(s, false)
+            observador?.let { try { s.contentResolver.unregisterContentObserver(it) } catch (_: Exception) {} }
+        }
+        observador = null
+        colocadas = ""
+    }
 
     /** Deja pasar los toques un momento mientras se repite el gesto debajo de las franjas. */
     private fun atravesables(si: Boolean) {
