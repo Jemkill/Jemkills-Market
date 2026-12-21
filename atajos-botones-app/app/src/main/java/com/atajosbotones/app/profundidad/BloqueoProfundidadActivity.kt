@@ -95,7 +95,7 @@ class BloqueoProfundidadActivity : Activity() {
             maxAlto = (alto * 0.46f).toInt()
         }
         // El reproductor, encima de las notificaciones (como en iOS).
-        musica = MusicaBloqueo(this)
+        musica = MusicaBloqueo(this) { despues -> desbloquear(despues) }
         val abajo = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
         abajo.addView(musica, android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (ancho * 0.03f).toInt() })
         abajo.addView(pila, android.widget.LinearLayout.LayoutParams(-1, -2))
