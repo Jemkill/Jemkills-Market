@@ -226,7 +226,9 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
   Redmi (build 3): funciona** (Switch 2 a 479 € en Amazon, vuelo de Ryanair y aviso por precio objetivo). **Build 8**: categorías probadas con un producto de cada tipo (Leroy Merlin,
   Foot Locker, Alcampo, Amazon); la revisión va en primer plano porque HyperOS la mataba. Icono nuevo elegido por el usuario (lupa con
   carrito, naranja y negro) en vectores con capa monocroma para Material You (`icono/generar.py`). **Build 11**: Travelpayouts probado con el token del usuario (código
-  de ciudad TYO, no TOK; origen/destino por nombre con sugerencias) y Gemini solo cuando las tiendas dan poco. Pendiente (prometido
+  de ciudad TYO, no TOK; origen/destino por nombre con sugerencias) y Gemini solo cuando las tiendas dan poco. **Build 13**: cadena de IAs como en Chup Chup (`buscar/IA.kt`): Gemini y
+  Mistral buscan en internet (Mistral probado con la clave de Chup Chup desde el PC); Tavily + Groq/Cerebras/
+  OpenRouter leen. En el móvil solo hay clave de Gemini: el usuario tiene que poner las demás. Pendiente (prometido
   al usuario): buscar a partir de un enlace de Amazon (EAN/modelo) en todas las tiendas y por foto (Gemini).
   Ojo: Chup Chup usa DuckDuckGo en `importar/BuscadorWeb.kt` y probablemente esa parte también haya dejado de ir.
 - `mi-dieta-app/` (workflow `mi-dieta-apk.yml`): solo se compila cuando cambia su carpeta. Antes se compilaba

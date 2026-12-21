@@ -54,6 +54,15 @@ ciudad entera; Narita NRT, Haneda HND). Travelpayouts se pide por meses y se fil
 no hay precio en esas fechas, el aviso dice la opción más cercana («ida 5 oct · vuelta 14 oct, 993 €»).
 Son precios que otros han visto en Aviasales: para fechas exactas casi nunca hay, conviene un margen de días.
 
+**Cadena de IAs** (`buscar/IA.kt`, como en Chup Chup; claves en Ajustes, SharedPreferences `ajustes`,
+`gemini` e `ia_<SERVICIO>`): primero las que **buscan en internet** solas, Gemini (búsqueda de Google) y
+**Mistral** (herramienta `web_search` de la API `/v1/conversations`; funciona con el plan gratis: probado el
+2026-12-21, encontró el perfume en Primor, Druni, Sephora y El Corte Inglés). Si no dan nada, **Tavily**
+(`api.tavily.com/search`, 1.000 búsquedas gratis al mes) busca dentro de las tiendas fiables
+(`include_domains`) y la primera IA con clave lee los resultados: Gemini sin búsqueda (mucho más cupo),
+Groq, Cerebras, OpenRouter (`:free`, se eligen de su lista) o Mistral. Groq ya no da gratis sus modelos que
+buscan (`groq/compound`: 404) y OpenRouter cobra la búsqueda web. Los precios se comprueban en la ficha.
+
 **Gemini y el cupo**: la búsqueda de Google de la clave gratis tiene poco cupo al día (se gastó con 9 productos
 de prueba). Por eso Gemini solo se usa si las tiendas dan menos de 3 tiendas con precio, o en vuelos si nada
 más encuentra. `gemini-2.5-flash` ya no se da a cuentas nuevas (404); se usan los modelos `-latest`.
