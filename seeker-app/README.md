@@ -13,9 +13,16 @@ es buen momento para comprar.
 **Productos** (`buscar/`):
 
 1. **Enlaces que guardes** (o compartas con Seeker desde Amazon, el navegador…): se lee la ficha.
-2. **Tiendas fiables** (`BuscadorTiendas.kt`): se pregunta al buscador de cada tienda que lo permite (Amazon
-   trae el precio en el listado, MediaMarkt y GAME publican un `ItemList` de schema.org, El Corte Inglés da
-   las fichas en sus enlaces) y Bing con `site:` para las demás tiendas de la lista. **DuckDuckGo ya no
+2. **Tiendas fiables de su categoría** (`Tiendas.kt`, `BuscadorTiendas.kt`): cada producto tiene un tipo
+   (`datos/Categoria.kt`: electrónica, videojuegos, hogar, moda, deporte, belleza, libros, juguetes,
+   supermercado u otros), que se adivina por el nombre o se elige en el editor, y se busca solo en las tiendas
+   de ese tipo (31 en el catálogo; Amazon y El Corte Inglés en todos). Según la tienda (`Tiendas.Modo`):
+   Amazon trae el precio en el listado; MediaMarkt y GAME publican un `ItemList` de schema.org; El Corte
+   Inglés da las fichas en sus enlaces; **cualquier otra** (`ENLACES`: Leroy Merlin, Zalando, Foot Locker,
+   Alcampo) se busca de forma genérica: enlaces del listado cuyo texto o dirección es el producto y precio de
+   la ficha (3 fichas por tienda). Las que bloquean a las apps (PcComponentes, Decathlon, Carrefour, Sephora…,
+   marcadas con * en Ajustes) van por Bing con `site:`, que da poco: con la clave de Gemini salen mucho mejor.
+   En Ajustes se apaga cualquier tienda y se añaden webs propias (van por Bing). **DuckDuckGo ya no
    sirve**: desde diciembre de 2026 contesta con su pantalla antirrobots (`anomaly`, HTTP 202). Probado desde
    el PC: PcComponentes, Carrefour, Worten e idealo dan 403; Mojeek y Startpage, captcha.
 3. **Gemini con búsqueda de Google** (opcional, con la clave gratis de AI Studio, la misma que Chup Chup):
@@ -26,9 +33,12 @@ El precio de una ficha (`PrecioWeb.kt`) sale del JSON-LD de schema.org (lo que p
 tiendas para Google), si no de las etiquetas `meta` de precio y, en Amazon, de `priceAmount` / `a-offscreen`.
 Para no colar accesorios ni juegos (`Texto.coincide`): el título debe tener **todos los números** del nombre
 («Switch 2» ≠ «Switch») y el 75 % de las palabras; delante del nombre solo puede haber relleno («Consola»),
-así que «Zelda… – Nintendo Switch 2» queda fuera; sin packs («+», pack, bundle) salvo que se pidan y sin
-palabras excluidas (fundas, mando, reacondicionado…). Después se tiran los precios por debajo del 55 % del
-percentil 75 del grupo (los juegos baratos que aún se cuelen).
+así que «Zelda… – Nintendo Switch 2» queda fuera; sin packs ni sets («+», pack, bundle, set, estuche, miniaturas, «paquete de 3», «x3») salvo que se pidan y sin
+palabras excluidas (fundas, mando, reacondicionado…). Las palabras de tipo («libro», «perfume»,
+«zapatillas») no son obligatorias. En Amazon la marca que va aparte (moda: «NIKE») se añade al título.
+Con 3 ofertas o más se tiran los precios por debajo del 55 % del percentil 75 (juegos baratos que se cuelen).
+
+La lista se agrupa por tipo, con filtros arriba («Todo», cada categoría con su número, «Vuelos»).
 
 **Vuelos** (`buscar/Vuelos.kt`):
 
@@ -48,7 +58,9 @@ si vuelve a subir, se olvida. La ficha y la lista enseñan además una valoraci�
 ## Revisión en segundo plano
 
 WorkManager (`trabajo/Revision.kt`): periódica cada 1, 3, 6 (de serie), 12, 24 o 48 h, con red (o solo wifi).
-Al guardar un deseo se busca su precio enseguida. En HyperOS hay que activar «Inicio automático» y batería «Sin
+Al guardar un deseo se busca su precio enseguida. La revisión corre **en primer plano** con la notificación
+silenciosa «Buscando precios…» (canal `busqueda`, servicio `dataSync`): sin eso HyperOS mataba el proceso
+nada más salir de la app y la revisión se quedaba en el primer producto. En HyperOS hay que activar «Inicio automático» y batería «Sin
 restricciones» para que revise con la app cerrada.
 
 Datos: `files/deseos.json` (`datos/Almacen.kt`), ajustes en SharedPreferences `ajustes`.
@@ -61,5 +73,29 @@ Datos: `files/deseos.json` (`datos/Almacen.kt`), ajustes en SharedPreferences `a
 - Con objetivo 500 € llega el aviso «🛒 Nintendo Switch 2: 479 € en Amazon — Por debajo de tu precio».
 - La revisión periódica queda programada en WorkManager (cada 6 h).
 
+### Categorías (build 8, 2026-12-21)
+
+Sin enlaces ni clave de Gemini, un producto de cada tipo:
+
+| Producto | Mejor precio |
+|---|---|
+| Taladro Bosch EasyImpact 630 (hogar) | Leroy Merlin 51,99 €, Amazon 67,32 €, MediaMarkt 92,99 € |
+| Nike Air Force 1 (moda) | Amazon 107,61 €, Foot Locker 119,99 € |
+| Perfume Good Girl (belleza) | Amazon 75,95 € (variante Blush: Notino, Primor, Druni y Sephora no salen sin Gemini) |
+| Lego Millennium Falcon (juguetes) | Amazon 329,99 € |
+| Café Marcilla natural 500 g (súper) | Alcampo 7,46 € |
+| Sony WH-1000XM5 (electrónica) | Amazon 227 € |
+| Libro El principito | Amazon 12,30 € (build 9; en la 8 no salía: «libro» no va en el título) |
+
+Zalando y El Corte Inglés dan 403 al móvil (al PC no). Alcampo falla a ratos (en la build 9 no contestó y
+se conservó el precio anterior). La revisión acabó entera con la app en segundo plano.
+
 Sin probar: Gemini y Travelpayouts (no hay clave/token en el móvil), compartir un enlace desde otra app y
 avisos por bajada o mínimo histórico (hace falta que el precio cambie).
+
+## Icono
+
+Lupa con carrito y etiqueta con corazón sobre naranja y negro (dibujo elegido por el usuario), rehecho en
+vectores por `icono/generar.py`: fondo, dibujo y **capa monocroma**, que Android tiñe con Material You cuando
+están activados los iconos temáticos. `icono/seeker.svg` es la vista previa. Para cambiarlo, tocar las formas
+del script y ejecutar `python seeker-app/icono/generar.py` desde la raíz del repo.

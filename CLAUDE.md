@@ -219,10 +219,14 @@ desde la carpeta del tema y en este orden: `scripts/recorte.py capas/original.jp
 - `seeker-app/` → app **Seeker** (paquete `com.catapult.seeker`, workflow `seeker-apk.yml`, release «Seeker (build N)»,
   `seeker-N.apk`), creada el 2026-12-21 a petición del usuario: lista de deseos (productos y vuelos) que busca el
   precio cada X horas en sitios fiables y avisa de bajadas, mínimos históricos y precio objetivo. Todo gratis:
-  enlaces guardados/compartidos, buscadores propios de Amazon, MediaMarkt, GAME y El Corte Inglés + Bing con
-  `site:` (DuckDuckGo ya no sirve: pantalla antirrobots), Gemini con búsqueda de Google (clave opcional); vuelos
+  enlaces guardados/compartidos y **categorías de producto** (adivinadas por el nombre o elegidas) que eligen
+  entre 31 tiendas españolas (`buscar/Tiendas.kt`: buscador propio, búsqueda genérica por enlaces o Bing con
+  `site:` para las que bloquean; DuckDuckGo ya no sirve: pantalla antirrobots) y agrupan la lista, Gemini con búsqueda de Google (clave opcional); vuelos
   con Ryanair (sin cuenta), Travelpayouts (token gratis) y Gemini. Detalles en su README. **Probado por ADB en el
-  Redmi (build 3): funciona** (Switch 2 a 479 € en Amazon, vuelo de Ryanair y aviso por precio objetivo).
+  Redmi (build 3): funciona** (Switch 2 a 479 € en Amazon, vuelo de Ryanair y aviso por precio objetivo). **Build 8**: categorías probadas con un producto de cada tipo (Leroy Merlin,
+  Foot Locker, Alcampo, Amazon); la revisión va en primer plano porque HyperOS la mataba. Icono nuevo elegido por el usuario (lupa con
+  carrito, naranja y negro) en vectores con capa monocroma para Material You (`icono/generar.py`). Pendiente (prometido
+  al usuario): buscar a partir de un enlace de Amazon (EAN/modelo) en todas las tiendas y por foto (Gemini).
   Ojo: Chup Chup usa DuckDuckGo en `importar/BuscadorWeb.kt` y probablemente esa parte también haya dejado de ir.
 - `mi-dieta-app/` (workflow `mi-dieta-apk.yml`): solo se compila cuando cambia su carpeta. Antes se compilaba
   en cada push y su release salía como «Latest» tapando la de Catapult.

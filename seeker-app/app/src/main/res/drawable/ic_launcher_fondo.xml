@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por seeker-app/icono/generar.py: no editar a mano. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="1710" android:viewportHeight="1710">
+    <group android:pivotX="855.0" android:pivotY="855.0" android:scaleX="1" android:scaleY="1">
+        <group android:translateX="220" android:translateY="237">
+            <path android:pathData="M-400,-400 L1600,-400 L1600,1600 L-400,1600 Z" android:fillColor="#231C19" />
+            <path android:pathData="M-400,-400 L790,-400 L785,48 C760,200 600,260 480,310 C330,370 300,470 250,560 C200,640 140,670 65,678 L-400,690 Z" android:fillColor="#F98B4E" />
+            <path android:pathData="M312,1190 C380,1060 480,990 650,970 C820,950 900,900 980,820 C1060,740 1120,720 1205,710 L1600,705 L1600,1600 L250,1600 Z" android:fillColor="#D45726" />
+        </group>
+    </group>
+</vector>
