@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.json.JSONArray
@@ -48,8 +49,14 @@ object BuscadorTiendas {
             }
         } + porBing.chunked(8).map { grupo ->
             async(Dispatchers.IO) {
-                runCatching { bing(nombre, grupo) }.onFailure { Log.w(TAG, "Bing: ${it.message}") }.getOrDefault(emptyList())
+                val deBing = runCatching { bing(nombre, grupo) }.onFailure { Log.w(TAG, "Bing: ${it.message}") }.getOrDefault(emptyList())
                     .also { Log.i(TAG, "Bing (${grupo.joinToString()}): ${it.size} resultados") }
+                // Las tiendas en las que Bing no ha encontrado nada se preguntan a Brave.
+                val faltan = grupo.filter { d -> deBing.none { Http.esFiable(it.url, listOf(d)) } }
+                val deBrave = if (faltan.isEmpty()) emptyList() else
+                    runCatching { brave(nombre, faltan) }.onFailure { Log.w(TAG, "Brave: ${it.message}") }.getOrDefault(emptyList())
+                        .also { Log.i(TAG, "Brave (${faltan.joinToString()}): ${it.size} resultados") }
+                deBing + deBrave
             }
         }
         val candidatos = listas.awaitAll().flatten()
@@ -210,6 +217,35 @@ object BuscadorTiendas {
             .filter { "bing.com" !in it && "microsoft.com" !in it }
             .distinct().toList()
         // Bing no da el título del producto en el enlace: se usa la dirección y se comprueba en la ficha.
+        return enlaces.map { Candidato(tituloDeUrl(it), it) }
+    }
+
+    // ------------------------------------------------------------------ Brave
+
+    /** Brave corta enseguida (429) si se le pregunta seguido: una búsqueda cada 5 s y, si corta, media hora sin él. */
+    private val turnoBrave = kotlinx.coroutines.sync.Mutex()
+    @Volatile private var ultimaBrave = 0L
+    @Volatile private var braveParadoHasta = 0L
+
+    private suspend fun brave(nombre: String, tiendas: List<String>): List<Candidato> {
+        if (System.currentTimeMillis() < braveParadoHasta) return emptyList()
+        val sitios = tiendas.joinToString(" OR ") { "site:$it" }
+        val html = turnoBrave.withLock {
+            val espera = ultimaBrave + 5_000 - System.currentTimeMillis()
+            if (espera > 0) kotlinx.coroutines.delay(espera)
+            try {
+                Http.get("https://search.brave.com/search?source=web&q=" + cod("$nombre ($sitios)"))
+            } catch (e: Exception) {
+                if ("429" in e.message.orEmpty()) braveParadoHasta = System.currentTimeMillis() + 30 * 60_000L
+                throw e
+            } finally {
+                ultimaBrave = System.currentTimeMillis()
+            }
+        }
+        val enlaces = Regex("""<a[^>]+href="(https?://[^"]+)"[^>]*>""").findAll(html)
+            .map { it.groupValues[1].replace("&amp;", "&") }
+            .filter { u -> tiendas.any { Http.esFiable(u, listOf(it)) } }
+            .distinct().toList()
         return enlaces.map { Candidato(tituloDeUrl(it), it) }
     }
 
