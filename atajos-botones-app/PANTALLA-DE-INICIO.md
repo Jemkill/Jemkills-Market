@@ -323,7 +323,12 @@ de Catapult siguen funcionando (probado por ADB antes de hacerlo: inicio, atrás
 al borde al cambiar `navigation_mode` y las franjas se quedan también en horizontal. **Seguridad**: si el servicio de
 accesibilidad se para (`onUnbind`/`onDestroy`), vuelve a poner 0 y los botones reaparecen; el «atrás» de HyperOS sí
 funciona sin botones. **Probado por ADB (build 147)**: sin barra, la franja baja al borde e inicio, atrás y recientes funcionan.
-Encendido en el Redmi.
+**Fallo del 2026-12-21 (build 154)**: el usuario se quedó sin gestos ni botones. Las franjas se quitan con el móvil
+bloqueado y, al desbloquear, `isKeyguardLocked` aún podía decir «bloqueado», así que no volvían; los botones seguían
+ocultos. Se arregló por ADB (`pm revoke … WRITE_SECURE_SETTINGS` para que Catapult no volviera a ocultarlos y
+`force_fsg_nav_bar 0`). Desde la build 155, regla: **sin franjas puestas, siempre botones** (`ponerBotones` solo pone 1
+con las tres franjas en pantalla), reintentos cada 700 ms tras desbloquear y un seguro para que las franjas no se
+queden «atravesables».
 
 ## Recientes de Catapult (2026-12-21)
 

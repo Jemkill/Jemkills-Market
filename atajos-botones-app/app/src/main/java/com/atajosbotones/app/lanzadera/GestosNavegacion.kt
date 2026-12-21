@@ -80,18 +80,39 @@ object GestosNavegacion {
             quitar()
             return
         }
-        ponerBotones(s, ocultarBotones(s))
         vigilarModo(s)
         if (!toca(s)) {
+            // Regla de seguridad: sin franjas, siempre con botones (bloqueado, en horizontal, si algo falla…).
             quitar()
+            ponerBotones(s, false)
+            // Al desbloquear, el sistema puede tardar un poco en dejar de decir «bloqueado»: se vuelve a mirar.
+            if (Ajustes.b(s, Ajustes.GESTOS_NAVEGACION)) reintentar()
             return
         }
+        reintentos = 0
         // Se vuelven a colocar si cambia el giro o aparece o desaparece la barra de botones.
         val clave = "${s.resources.configuration.orientation}/${altoBarraBotones(s)}"
-        if (servicio === s && vistas.isNotEmpty() && clave == colocadas) return
-        quitar()
-        mostrar(s)
-        colocadas = clave
+        if (!(servicio === s && vistas.isNotEmpty() && clave == colocadas)) {
+            quitar()
+            mostrar(s)
+            colocadas = clave
+        }
+        // Los botones solo se quitan si las franjas están de verdad puestas.
+        ponerBotones(s, ocultarBotones(s) && vistas.size == 3)
+    }
+
+    private var reintentos = 0
+    private val otraVez = Runnable { actualizar() }
+
+    /** Vuelve a mirar dentro de un momento (hasta 6 veces seguidas, cada 700 ms) si las franjas no se pudieron poner. */
+    private fun reintentar() {
+        if (reintentos >= 6) {
+            reintentos = 0
+            return
+        }
+        reintentos++
+        principal.removeCallbacks(otraVez)
+        principal.postDelayed(otraVez, 700)
     }
 
     private var colocadas = ""
@@ -206,6 +227,7 @@ object GestosNavegacion {
             .build()
         atravesables(true)
         val terminar = Runnable { atravesables(false) }
+        principal.postDelayed(terminar, duracion.coerceIn(1L, 2000L) + 800)
         val fin = object : AccessibilityService.GestureResultCallback() {
             override fun onCompleted(g: GestureDescription?) { principal.postDelayed(terminar, 40) }
             override fun onCancelled(g: GestureDescription?) { principal.postDelayed(terminar, 40) }
