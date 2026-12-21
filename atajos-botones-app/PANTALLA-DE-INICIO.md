@@ -259,7 +259,8 @@ puede cambiar su icono del sistema. **Probado por el usuario (build 130): funcio
   de la música ya no sale en la pila. **Rehecho el 2026-12-21** (lo pidió el usuario) con el aspecto de la tarjeta de
   música del panel de notificaciones: icono y nombre de la app, carátula de 64 dp, botón de reproducir redondo y
   relleno, barra que se arrastra (`seekTo`, solo si la app lo permite) con tiempo pasado y restante, fondo del color
-  de la carátula, y tocar la tarjeta pide desbloquear y abre la app (`sessionActivity`). Sin probar en el móvil.
+  de la carátula, y tocar la tarjeta pide desbloquear y abre la app (`sessionActivity`). **Probado por el usuario
+  (build 143): funciona perfecto.** (Por ADB no se pudo: Spotify no empieza a sonar con `KEYCODE_MEDIA_PLAY`.)
 - **Widgets debajo del reloj** (`profundidad/WidgetsBloqueo.kt`): pastillas de tiempo, batería, próximo evento
   (24 h, sin los de todo el día) y alarma (si suena en menos de 24 h). Se eligen en el editor tocando el
   recuadro de debajo del reloj, como en iOS (también desde «⋯» › «Widgets debajo del reloj») (prefs `profundidad`, clave `widgets`, de serie tiempo, batería y evento). Se leen al encender la
