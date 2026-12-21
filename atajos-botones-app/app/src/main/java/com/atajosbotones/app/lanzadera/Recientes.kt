@@ -60,12 +60,18 @@ object Recientes {
     /** La captura de la tarea tal como se vio por última vez (la que guarda el sistema), o null. */
     fun captura(id: Int): Bitmap? {
         val a = atm() ?: return null
-        val metodos = a.javaClass.methods.filter {
-            (it.name == "getTaskSnapshot" || it.name == "takeTaskSnapshot") && it.parameterTypes.firstOrNull() == Int::class.javaPrimitiveType
-        }.sortedBy { if (it.name == "getTaskSnapshot") 0 else 1 }
+        // Hasta Android 16 las capturas están en IActivityTaskManager; desde Android 17, en ITaskSnapshotManager
+        // (se pide a IActivityTaskManager.getTaskSnapshotManager y se envuelve también con Shizuku).
+        val dueños = mutableListOf(a)
+        gestorCapturas(a)?.let { dueños.add(0, it) }
+        val metodos = dueños.flatMap { d ->
+            d.javaClass.methods.filter {
+                (it.name == "getTaskSnapshot" || it.name == "takeTaskSnapshot") && it.parameterTypes.firstOrNull() == Int::class.javaPrimitiveType
+            }.sortedBy { if (it.name == "getTaskSnapshot") 0 else 1 }.map { d to it }
+        }
         if (metodos.isEmpty()) android.util.Log.w("Recientes", "sin getTaskSnapshot")
         // Primero la guardada de baja resolución (menos memoria), luego la normal y, si no hay, se hace una ahora.
-        for (m in metodos) for (baja in listOf(true, false)) {
+        for ((dueño, m) in metodos) for (baja in listOf(true, false)) {
             if (m.name == "takeTaskSnapshot" && baja) continue
             val args = m.parameterTypes.mapIndexed { i, t ->
                 when {
@@ -76,7 +82,7 @@ object Recientes {
                 }
             }.toTypedArray()
             val snap = try {
-                m.invoke(a, *args)
+                m.invoke(dueño, *args)
             } catch (e: Throwable) {
                 android.util.Log.w("Recientes", "${m.name}${m.parameterTypes.map { it.simpleName }} falla: ${(e.cause ?: e)}")
                 null
@@ -86,6 +92,25 @@ object Recientes {
             android.util.Log.w("Recientes", "${m.name}: captura sin imagen (${snap.javaClass.name})")
         }
         return null
+    }
+
+    private var gestor: Any? = null
+
+    /** El ITaskSnapshotManager de Android 17 por el binder de Shizuku, o null si no existe. */
+    private fun gestorCapturas(atm: Any): Any? {
+        gestor?.let { return it }
+        return try {
+            val m = atm.javaClass.methods.firstOrNull { it.name == "getTaskSnapshotManager" && it.parameterTypes.isEmpty() } ?: return null
+            val crudo = m.invoke(atm) ?: return null
+            val binder = crudo.javaClass.getMethod("asBinder").invoke(crudo) as IBinder
+            Class.forName("android.window.ITaskSnapshotManager\$Stub")
+                .getMethod("asInterface", IBinder::class.java)
+                .invoke(null, ShizukuBinderWrapper(binder))
+                .also { gestor = it }
+        } catch (e: Throwable) {
+            android.util.Log.w("Recientes", "getTaskSnapshotManager: ${(e.cause ?: e)}")
+            null
+        }
     }
 
     private fun aBitmap(snap: Any): Bitmap? {
