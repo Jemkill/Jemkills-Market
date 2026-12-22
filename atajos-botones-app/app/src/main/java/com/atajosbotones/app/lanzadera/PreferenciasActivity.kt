@@ -18,6 +18,7 @@ class PreferenciasActivity : Pantalla() {
         val TAMANOS = listOf(70, 80, 90, 100, 110, 120, 130)
         const val GUARDAR = 31
         const val RESTAURAR = 32
+        const val PAQUETE = 33
     }
 
     override val titulo = "Pantalla de inicio"
@@ -366,6 +367,25 @@ class PreferenciasActivity : Pantalla() {
             } catch (e: Exception) {
                 Toast.makeText(this, "No se ha podido guardar: ${e.message}", Toast.LENGTH_LONG).show()
             }
+            PAQUETE -> {
+                Toast.makeText(this, "Importando los iconos…", Toast.LENGTH_SHORT).show()
+                val app = applicationContext
+                Thread {
+                    val r = runCatching {
+                        PaqueteIconos.importar(app, app.contentResolver.openInputStream(uri) ?: error("no se puede abrir"))
+                    }
+                    Consola.enPrincipal {
+                        r.onSuccess {
+                            Ajustes.poner(app, Ajustes.PAQUETE_ICONOS, it)
+                            Iconos.olvidarTodo()
+                            Toast.makeText(app, "Iconos puestos", Toast.LENGTH_SHORT).show()
+                            if (!isDestroyed) pintar()
+                        }.onFailure {
+                            Toast.makeText(app, "No se ha podido importar: ${it.message}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
             RESTAURAR -> AlertDialog.Builder(this)
                 .setTitle("Restaurar copia")
                 .setMessage("La pantalla de inicio actual (páginas, carpetas, centro de control y ajustes) se sustituirá por la de la copia.")
@@ -451,6 +471,7 @@ class PreferenciasActivity : Pantalla() {
                 .setPositiveButton("Buscar en Play Store") { _, _ ->
                     abrir(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://search?q=icon pack")))
                 }
+                .setNeutralButton("Importar archivo") { _, _ -> importarPaquete() }
                 .setNegativeButton("Cerrar", null)
                 .show()
             return
@@ -465,8 +486,22 @@ class PreferenciasActivity : Pantalla() {
                 d.dismiss()
                 pintar()
             }
+            .setNeutralButton("Importar archivo") { _, _ -> importarPaquete() }
             .setNegativeButton("Cancelar", null)
             .show()
+    }
+
+    /** Un paquete de iconos en .zip (appfilter.xml y PNG), sin instalar ninguna app. */
+    @Suppress("DEPRECATION")
+    private fun importarPaquete() {
+        try {
+            startActivityForResult(
+                Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip"),
+                PAQUETE,
+            )
+        } catch (_: Exception) {
+            Toast.makeText(this, "No hay app para elegir el archivo", Toast.LENGTH_SHORT).show()
+        }
     }
 
     /** Si aún no es la pantalla de inicio, pide al sistema que lo sea (su propio diálogo); si no, sus ajustes. */

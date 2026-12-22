@@ -152,17 +152,20 @@ object Iconos {
             }
             ?: return null
 
+        // Catapult: si el paquete de iconos lo trae, manda el paquete.
+        val paquete = PaqueteIconos.elegido(app)
+        val delPaquete = paquete?.para(e.cn)
+
         // Catapult, con los colores del fondo de pantalla (Material You).
-        if (e.cn.packageName == app.packageName && e.cn.className.endsWith(".ui.MainActivity") &&
+        if (delPaquete == null && e.cn.packageName == app.packageName && e.cn.className.endsWith(".ui.MainActivity") &&
             Build.VERSION.SDK_INT >= 31 && Ajustes.b(app, Ajustes.CATAPULT_YOU)
         ) {
             catapultYou()?.let { return it }
         }
 
         // 2. Paquete de iconos.
-        val paquete = PaqueteIconos.elegido(app)
         if (paquete != null) {
-            paquete.para(e.cn)?.let { return PaqueteIconos.aBitmap(it, lado) }
+            delPaquete?.let { return PaqueteIconos.aBitmap(it, lado) }
             if (paquete.sabeAdaptar) return paquete.adaptar(redondo(original, false), e.clave)
         }
 

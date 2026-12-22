@@ -226,6 +226,18 @@ serie y quita los propios. Con color o Material You, la carpeta abierta usa ese 
 cuánta luz tiene). Prefs `carpeta_fondo` y `carpetafondo:<id>` («estilo;color;opacidad»). **Probado por ADB
 (build 112)**: Material You en la carpeta cerrada y abierta, y vuelta a «Como las demás».
 
+## Paquetes de iconos en un archivo (2026-12-22)
+
+Ajustes de la pantalla de inicio › «Paquete de iconos» › «Importar archivo»: un `.zip` con `appfilter.xml`, los dibujos
+en PNG (nombres `[a-z0-9_]`) y `nombre.txt` (título), sin instalar ninguna app. `PaqueteIconos.importar` lo guarda en
+`files/paquetes-iconos/<título>/` y el paquete se llama «archivo:<título>»; importar otro con el mismo título lo
+sustituye. `iconback` y `scale` ponen el marco a las apps que el paquete no trae. Si el paquete trae el icono de
+Catapult, manda sobre el de Material You. No entra en la copia de seguridad: hay que volver a importarlo.
+
+El paquete «Neón redondo» del usuario (redondo, líneas de luz sobre fondo oscuro) se hizo a medida de sus apps y está
+**solo en su PC** (`iconos-neon/`, fuera de git: el repositorio es público y la lista de apps es suya). Se regenera con
+`neon.py`, que necesita Chrome, Pillow y los SVG de Simple Icons y Lucide en `fuentes/`.
+
 ## Icono de Catapult con Material You (build 130, 2026-12-17)
 
 En la pantalla de inicio, el icono de Catapult (solo `.ui.MainActivity`, no el del Buscador) se pinta con los colores
