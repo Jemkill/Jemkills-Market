@@ -109,7 +109,7 @@ enum class TipoWidget(
             }
             ACTIVIDAD, ACTIVIDAD_LINEA, ACTIVIDAD_ANILLOS -> when {
                 ancho < 150f -> ACTIVIDAD_ANILLOS
-                bajo -> ACTIVIDAD_LINEA
+                alto < 85f -> ACTIVIDAD_LINEA
                 this == ACTIVIDAD_ANILLOS && ancho < 230f -> this
                 else -> if (ancho < 190f) ACTIVIDAD_ANILLOS else ACTIVIDAD
             }

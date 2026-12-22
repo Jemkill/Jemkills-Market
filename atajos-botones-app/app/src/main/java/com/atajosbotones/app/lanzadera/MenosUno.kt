@@ -637,7 +637,9 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
                 null
             } ?: return@forEachIndexed
             val info = Widgets.info(act, id)
-            val alto = maxOf(info?.minHeight ?: 0, dp(110)).coerceAtMost(dp(360))
+            // Los que dicen cuántas filas ocupan, con la altura que tendrían en la pantalla de inicio.
+            val filas = if (android.os.Build.VERSION.SDK_INT >= 31) info?.targetCellHeight ?: 0 else 0
+            val alto = maxOf(info?.minHeight ?: 0, dp(110), dp(76) * filas).coerceAtMost(dp(360))
             (v.parent as? ViewGroup)?.removeView(v)
             Widgets.tamano(v, ancho, alto)
             if (editandoWidgets) {

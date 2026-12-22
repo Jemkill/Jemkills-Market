@@ -67,6 +67,8 @@ object Anillos {
         p.color = conAlfa(col.inicio, 0.24f)
         lienzo.drawCircle(m, m, radio, p)
         if (parte <= 0.002f) return
+        // El degradado se pinta con la transparencia del pincel: hay que quitarle la del carril.
+        p.color = Color.BLACK
 
         val vuelta = if (parte <= 1f) parte else 1f
         val giro = if (parte <= 1f) 0f else (parte % 1f) * 360f
