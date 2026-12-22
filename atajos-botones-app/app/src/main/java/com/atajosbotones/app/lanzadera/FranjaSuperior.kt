@@ -248,7 +248,8 @@ object FranjaSuperior {
         }
 
         private fun empezar() {
-            val act = inicio
+            // Bloqueado, la pantalla de inicio está detrás del bloqueo: su panel no se vería, van los de encima.
+            val act = inicio?.takeUnless { TrasDesbloquear.bloqueado(context) }
             if (act != null) {
                 enInicio = act.abrirPanelDesdeArriba(x0)
                 return

@@ -338,7 +338,10 @@ Vigilante cada 10 min y 8 s después de arrancar la app) vuelve a poner los boto
 
 Petición del usuario: un mosaico apagado (`Mosaicos.encendido` = `false`) enseña su icono tachado, además del color
 (`lanzadera/IconoTachado.kt`: raya en diagonal con un hueco transparente, como los `_off` de Material; coge el
-tinte del ImageView). Si no se sabe el estado (`null`), el icono va tal cual. Sin probar en el móvil.
+tinte del ImageView). Si no se sabe el estado (`null`), el icono va tal cual. **Probado por ADB (build 165)**: bien
+(bluetooth, linterna, sonido en vibración, ahorro, avión y Shh tachados). Los primeros deslizamientos justo después
+de instalar no abrían los paneles sobre el bloqueo; luego sí. La franja ya no usa el panel de la pantalla de inicio
+con el móvil bloqueado (`FranjaSuperior.empezar`).
 
 ## Paneles de Catapult sobre su pantalla de bloqueo (2026-12-22)
 
