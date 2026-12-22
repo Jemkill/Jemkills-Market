@@ -359,7 +359,7 @@ accesibilidad: si está parado no llega la tecla. No se puede probar por ADB (`i
 
 Petición del usuario: ya no salen al bloquear ni un momento al desbloquear (`GestosNavegacion.actualizar`).
 Desbloqueado sigue la regla «sin las tres franjas, con botones»; el latido de 4 s, `revisarSinServicio` y la
-combinación ▼▼▼▲▲▲ cubren los fallos. Sin probar en el móvil.
+combinación ▼▼▼▲▲▲ cubren los fallos. **Probado (build 169)**: por ADB bloqueado y por el usuario al desbloquear.
 
 ## Iconos tachados en el centro de control (2026-12-22)
 
