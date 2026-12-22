@@ -267,7 +267,8 @@ class PreferenciasActivity : Pantalla() {
         interruptor(
             "Ocultar los botones de navegación",
             "Quita la barra de botones de abajo y deja solo los gestos de Catapult (también en horizontal). Si la " +
-                "accesibilidad de Catapult se para, los botones vuelven solos. Necesita el permiso de ajustes " +
+                "accesibilidad de Catapult se para, los botones vuelven solos. Si te quedas atascado, pulsa volumen " +
+                "▼▼▼▲▲▲ seguido: vuelven los botones (y repetido, se ocultan). Necesita el permiso de ajustes " +
                 "seguros (ADB o Shizuku) y tener encendida la navegación por gestos de Catapult.",
             Ajustes.OCULTAR_BOTONES,
         ) {

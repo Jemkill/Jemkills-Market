@@ -347,6 +347,14 @@ quitaban (bloqueado) y se perdía el aviso al desbloquear, no volvían hasta apa
   encender está bloqueado y no está delante.
 - logcat `Catapult:W`: «gestos: no estaban puestas…» y «bloqueo: no estaba delante al encender…» para ver si pasa.
 
+## Combinación de emergencia para los botones de navegación (2026-12-22)
+
+Petición del usuario: volumen ▼▼▼▲▲▲ en menos de 4 s (`ServicioAtajos.mirarEmergencia` →
+`GestosNavegacion.alternarBotones`) devuelve los botones y apaga «Ocultar los botones de navegación»; repetida, los
+oculta. Vibra y sale un aviso. Empieza por ▼ para no disparar el atajo ▲▼ del usuario. Depende del servicio de
+accesibilidad: si está parado no llega la tecla. No se puede probar por ADB (`input keyevent` no pasa por
+`onKeyEvent`). Sin probar en el móvil.
+
 ## Iconos tachados en el centro de control (2026-12-22)
 
 Petición del usuario: un mosaico apagado (`Mosaicos.encendido` = `false`) enseña su icono tachado, además del color

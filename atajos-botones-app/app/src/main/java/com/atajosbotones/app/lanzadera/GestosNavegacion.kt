@@ -221,6 +221,24 @@ object GestosNavegacion {
         if (vistas.isNotEmpty()) principal.postDelayed(revisar, CADA_MS)
     }
 
+    /**
+     * La combinación de emergencia (▼▼▼▲▲▲ con los botones de volumen): si los botones están ocultos, los devuelve y
+     * apaga «Ocultar los botones» (si no, se volverían a esconder); repetida, los oculta otra vez. Devuelve el aviso.
+     */
+    fun alternarBotones(s: ServicioAtajos): String {
+        val ocultos = Settings.Global.getInt(s.contentResolver, "force_fsg_nav_bar", 0) == 1
+        if (ocultos || ocultarBotones(s)) {
+            Ajustes.poner(s, Ajustes.OCULTAR_BOTONES, false)
+            val hecho = ponerBotones(s, false)
+            rehacer()
+            return if (hecho) "Botones de navegación activados" else "Falta el permiso de ajustes seguros"
+        }
+        if (!Ajustes.b(s, Ajustes.GESTOS_NAVEGACION)) return "Los botones de navegación ya están activados"
+        Ajustes.poner(s, Ajustes.OCULTAR_BOTONES, true)
+        rehacer()
+        return "Botones de navegación ocultos"
+    }
+
     private fun rehacer() {
         quitar()
         colocadas = ""

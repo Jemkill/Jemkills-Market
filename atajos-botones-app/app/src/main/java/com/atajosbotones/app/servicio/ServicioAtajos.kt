@@ -135,11 +135,41 @@ class ServicioAtajos : AccessibilityService() {
     // ---------------------------------------------------------------------------------------
 
     override fun onKeyEvent(event: KeyEvent): Boolean = try {
+        mirarEmergencia(event)
         filtrarTecla(event)
     } catch (e: Exception) {
         // Un fallo aquí no debe cerrar el servicio: la tecla sigue su camino normal.
         RegistroErrores.guardar(this, e, fatal = false)
         false
+    }
+
+    /** Últimas pulsaciones de volumen (tecla y momento), para la combinación de emergencia. */
+    private val pulsaciones = ArrayDeque<Pair<Int, Long>>()
+
+    /**
+     * ▼▼▼▲▲▲ en menos de 4 segundos: devuelve los botones de navegación (o los vuelve a ocultar). Solo mira, no se
+     * queda las teclas, y funciona aunque los atajos estén en pausa.
+     */
+    private fun mirarEmergencia(event: KeyEvent) {
+        if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return
+        if (event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN && event.keyCode != KeyEvent.KEYCODE_VOLUME_UP) return
+        pulsaciones.addLast(event.keyCode to event.eventTime)
+        while (pulsaciones.size > 6) pulsaciones.removeFirst()
+        if (pulsaciones.size < 6 || event.eventTime - pulsaciones.first().second > 4_000) return
+        val bien = pulsaciones.withIndex().all { (i, p) ->
+            p.first == if (i < 3) KeyEvent.KEYCODE_VOLUME_DOWN else KeyEvent.KEYCODE_VOLUME_UP
+        }
+        if (!bien) return
+        pulsaciones.clear()
+        handler.post {
+            seguro {
+                val aviso = com.atajosbotones.app.lanzadera.GestosNavegacion.alternarBotones(this)
+                android.util.Log.w("Catapult", "combinación de emergencia: $aviso")
+                getSystemService(android.os.Vibrator::class.java)
+                    ?.vibrate(android.os.VibrationEffect.createOneShot(200, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                android.widget.Toast.makeText(this, aviso, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun filtrarTecla(event: KeyEvent): Boolean {
