@@ -310,11 +310,27 @@ object Profundidad {
 
     /** Al apagarse la pantalla: se abre ya, para que esté al encenderla (y no se vea antes la de HyperOS). */
     fun alApagarPantalla(s: ServicioAtajos) {
-        if (!activa(s) || BloqueoProfundidadActivity.abierta) return
+        // «abierta» puede seguir a true con la pantalla quedándose detrás de otra app (p. ej. al desbloquear sin que
+        // le llegue el aviso): solo se salta si de verdad está a la vista; si no, abrir() la vuelve a traer delante.
+        if (!activa(s) || BloqueoProfundidadActivity.aLaVista) return
         if (Reposo.mostrando()) return
         // En una llamada, el sensor de proximidad apaga la pantalla: no taparle la llamada.
         val audio = s.getSystemService(AudioManager::class.java)
         if (audio?.mode == AudioManager.MODE_IN_CALL || audio?.mode == AudioManager.MODE_IN_COMMUNICATION) return
+        abrir(s)
+    }
+
+    /**
+     * Al encender la pantalla: si está bloqueada y no está la de Catapult delante (no se pudo abrir al apagar),
+     * se pone ahora. Al encender aún no sale el PIN de HyperOS, así que no se le quita de en medio.
+     */
+    fun alEncenderPantalla(s: ServicioAtajos) {
+        if (!activa(s) || BloqueoProfundidadActivity.aLaVista || Reposo.mostrando()) return
+        if (s.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked != true) return
+        if (camaraHasta != 0L) return
+        val audio = s.getSystemService(AudioManager::class.java)
+        if (audio?.mode == AudioManager.MODE_IN_CALL || audio?.mode == AudioManager.MODE_IN_COMMUNICATION) return
+        android.util.Log.w("Catapult", "bloqueo: no estaba delante al encender, se vuelve a poner")
         abrir(s)
     }
 

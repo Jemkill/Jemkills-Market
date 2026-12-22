@@ -93,6 +93,7 @@ object GestosNavegacion {
         // Se vuelven a colocar si cambia el giro o aparece o desaparece la barra de botones.
         val clave = "${s.resources.configuration.orientation}/${altoBarraBotones(s)}"
         if (!(servicio === s && vistas.isNotEmpty() && clave == colocadas)) {
+            if (vistas.isEmpty() && colocadas.isNotEmpty()) android.util.Log.w("Catapult", "gestos: no estaban puestas, se vuelven a poner")
             quitar()
             mostrar(s)
             colocadas = clave

@@ -207,12 +207,38 @@ class ServicioAtajos : AccessibilityService() {
                 // La pantalla de bloqueo con efecto profundidad se pone al apagar, para estar ya al encender.
                 if (intent.action == Intent.ACTION_SCREEN_OFF) {
                     com.atajosbotones.app.profundidad.Profundidad.alApagarPantalla(this@ServicioAtajos)
+                } else {
+                    handler.postDelayed({
+                        seguro { com.atajosbotones.app.profundidad.Profundidad.alEncenderPantalla(this@ServicioAtajos) }
+                    }, 400)
                 }
+                latido(pantallaEncendida)
             }
             // Con el móvil bloqueado no hay franja de los paneles; al desbloquearlo, vuelve.
             FranjaSuperior.actualizar()
             com.atajosbotones.app.lanzadera.GestosNavegacion.actualizar()
         }
+    }
+
+    /**
+     * Mientras la pantalla está encendida, cada 4 s se vuelve a mirar si tocan las franjas de los gestos y de los
+     * paneles (las dos llamadas no hacen nada si ya está todo bien). Así, si algún aviso del sistema se pierde
+     * (desbloquear con la cara, una ventana que se cierra sola…), se arregla en unos segundos y no a la siguiente
+     * vez que se apague la pantalla.
+     */
+    private val cadaPoco = object : Runnable {
+        override fun run() {
+            seguro {
+                FranjaSuperior.actualizar()
+                com.atajosbotones.app.lanzadera.GestosNavegacion.actualizar()
+            }
+            handler.postDelayed(this, 4_000)
+        }
+    }
+
+    private fun latido(encendida: Boolean) {
+        handler.removeCallbacks(cadaPoco)
+        if (encendida) handler.postDelayed(cadaPoco, 4_000)
     }
 
     private fun vigilarPantalla() {
@@ -222,6 +248,7 @@ class ServicioAtajos : AccessibilityService() {
             addAction(Intent.ACTION_USER_PRESENT)
         }
         ContextCompat.registerReceiver(this, receptorPantalla, filtro, ContextCompat.RECEIVER_NOT_EXPORTED)
+        latido(pantallaEncendida)
     }
 
     /** Devuelve una pulsación retenida como si fuera el botón normal. */
@@ -538,6 +565,7 @@ class ServicioAtajos : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        handler.removeCallbacks(cadaPoco)
         FranjaSuperior.alPararServicio(this)
         com.atajosbotones.app.lanzadera.GestosNavegacion.alPararServicio()
         if (instancia === this) instancia = null

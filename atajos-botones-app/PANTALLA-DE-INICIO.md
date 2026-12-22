@@ -334,6 +334,19 @@ desbloquear vuelven los gestos y se ocultan los botones. **Revisión (build 157)
 repetido) y que el servicio es el mismo; si no, las rehace. Si Android cierra Catapult, `revisarSinServicio` (desde el
 Vigilante cada 10 min y 8 s después de arrancar la app) vuelve a poner los botones.
 
+## Gestos y bloqueo que fallaban «a ratos» (2026-12-22, build 167)
+
+El usuario: a ratos no van ni los gestos ni la pantalla de bloqueo de Catapult. Visto por ADB a las 10:13: móvil
+desbloqueado, inicio delante, servicio conectado y vivo desde hacía 33 min, pero **ninguna franja** (ni gestos ni
+paneles) y botones a la vista. El vigilante de 3 s de los gestos solo corre mientras hay franjas, así que si se
+quitaban (bloqueado) y se perdía el aviso al desbloquear, no volvían hasta apagar la pantalla. Cambios:
+- `ServicioAtajos.latido`: con la pantalla encendida, cada 4 s `FranjaSuperior.actualizar()` y
+  `GestosNavegacion.actualizar()` (no hacen nada si ya está bien).
+- Bloqueo: `alApagarPantalla` ya no se salta por `BloqueoProfundidadActivity.abierta` (podía seguir a true con la
+  actividad detrás de otra app); solo si está a la vista (`aLaVista`). Y `alEncenderPantalla` la vuelve a poner si al
+  encender está bloqueado y no está delante.
+- logcat `Catapult:W`: «gestos: no estaban puestas…» y «bloqueo: no estaba delante al encender…» para ver si pasa.
+
 ## Iconos tachados en el centro de control (2026-12-22)
 
 Petición del usuario: un mosaico apagado (`Mosaicos.encendido` = `false`) enseña su icono tachado, además del color
