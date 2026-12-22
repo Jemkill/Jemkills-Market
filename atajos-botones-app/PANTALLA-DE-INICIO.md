@@ -345,7 +345,7 @@ hasta saber el resultado), y el texto de las notificaciones se esconde según la
 reconocerte», «Nunca»), sin botones de acción. Los mosaicos que solo cambian algo (wifi, linterna…) funcionan sin
 desbloquear, como en HyperOS. **Probado por ADB (build 164)**: baja sobre el bloqueo de Catapult con el texto oculto
 («Desbloquea para ver el contenido») y la rueda de ajustes pide el PIN; al cancelarlo vuelve el bloqueo de Catapult.
-El primer deslizamiento tras encender la pantalla no lo abrió (el segundo sí): vigilar.
+El primer deslizamiento tras encender la pantalla no lo abrió (el segundo sí): vigilar. **Probado por el usuario: funciona.**
 
 ## Arreglos del bloqueo (2026-12-22)
 
