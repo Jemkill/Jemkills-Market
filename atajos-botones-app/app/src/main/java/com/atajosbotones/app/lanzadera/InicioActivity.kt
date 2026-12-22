@@ -1548,7 +1548,7 @@ class InicioActivity : Activity() {
         boton(R.drawable.ic_widgets, "Widgets") { anadirWidget(null) }
         boton(R.drawable.ic_pincel, "Fondo") { cambiarFondo() }
         boton(R.drawable.ic_anadir, "Página") { nuevaPaginaYa() }
-        boton(R.drawable.ic_tamano, "Ordenar") { menuPagina() }
+        boton(R.drawable.ic_tamano, "Opciones") { menuPagina() }
         boton(R.drawable.ic_hecho, "Listo") { salirEdicion() }
         return barra
     }

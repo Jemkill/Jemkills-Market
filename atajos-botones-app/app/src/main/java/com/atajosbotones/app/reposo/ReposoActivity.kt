@@ -1,5 +1,6 @@
 package com.atajosbotones.app.reposo
 
+import com.atajosbotones.app.logica.atrasComoSiempre
 import android.app.Activity
 import android.app.KeyguardManager
 import android.os.Bundle
@@ -28,6 +29,7 @@ class ReposoActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        atrasComoSiempre()
         esPrueba = intent.getBooleanExtra(EXTRA_PRUEBA, false)
         setShowWhenLocked(true)
         setTurnScreenOn(true)

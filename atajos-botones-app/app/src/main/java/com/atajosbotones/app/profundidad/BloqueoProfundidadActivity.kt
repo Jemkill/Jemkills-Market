@@ -1,5 +1,6 @@
 package com.atajosbotones.app.profundidad
 
+import com.atajosbotones.app.logica.atrasComoSiempre
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
@@ -87,6 +88,7 @@ class BloqueoProfundidadActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        atrasComoSiempre()
         abierta = true
         setShowWhenLocked(true)
         WindowCompat.setDecorFitsSystemWindows(window, false)

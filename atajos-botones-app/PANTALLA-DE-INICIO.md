@@ -458,6 +458,32 @@ You los anillos toman los colores del fondo.
 - `UsoActividad` (alias en el manifiesto) es obligatorio: sin él Android no deja pedir los permisos de salud.
 - **Probado en el Redmi (build 173)** en la pantalla −1: 1.294 kcal y 152 pasos, con 1.294 y 153 en el widget de Fit.
 
+**Segundo plano**: con el permiso `READ_HEALTH_DATA_IN_BACKGROUND` concedido, `ActividadWorker` terminó bien con la
+pantalla apagada (comprobado por ADB el 2026-12-22).
+
+## Pilas, momentos, varios bloqueos y centro de control a medida (build 175, 2026-12-22)
+
+Elegidas por el usuario de una lista de funciones de iOS (1, 3, 7 y 12).
+
+- **Pilas de widgets** (`lanzadera/PilaWidgets.kt`, `Elemento.Pila`, clave `p:id,id…`): soltar un widget sobre el centro
+  de otro, o mantenerlo pulsado › «Crear una pila». Deslizar arriba o abajo cambia (da la vuelta al llegar al final); si
+  el widget tiene una lista, primero se desplaza ella. El que se ve se guarda en `pilas_vistas`. Lo que recorra widgets
+  debe usar `Elemento.widgets`, no `is Elemento.Widget`.
+- **`Momento`** (`logica/Momento.kt`): siempre, horario (días y horas, puede pasar de medianoche) o con Shh encendido
+  (cualquier perfil o uno). Lo comparten las páginas y las pantallas de bloqueo.
+- **Páginas según el momento**: modo edición › «Opciones» › «Cuándo se ve» (`Ajustes.MOMENTOS`, una línea por página). Fuera de su momento
+  la página se esconde (`Paginador.ocultas`); en él es a la que lleva el botón de inicio. Se mira al volver al inicio, cada minuto con él
+  delante y al cambiar Shh. Editando se ven todas.
+- **Varias pantallas de bloqueo** (`profundidad/Galeria.kt`, `GaleriaActivity`): mantener pulsado el bloqueo o el menú
+  lateral abren la galería. La primera (`0`) sigue en `files/profundidad/` y SharedPreferences `profundidad` (donde también está lo común:
+  encendida y notificaciones); las demás, en `files/profundidad/<id>/` y `profundidad_<id>`. `Galeria.revisar` pone la que toca al
+  apagar y encender la pantalla.
+- **Centro de control**: botones de tres tamaños (`TamanoMosaico`) en varias páginas (`PaginasControl`); deslizar a la
+  derecha en la primera sigue pasando a las notificaciones. Se guarda en `mosaicos` como `id,id*1,|,id*4`. Se edita con el lápiz.
+
+**Atrás cerraba el bloqueo de Catapult** (visto por ADB): con targetSdk 36 Android ya no llama a `onBackPressed()`.
+`atrasComoSiempre()` (`logica/Atras.kt`) lo devuelve; hay que llamarlo en toda actividad que cambie lo que hace Atrás.
+
 ## Escudo apagado tras actualizar (2026-12-22)
 
 Al instalar la build 173, Android (VPN siempre activa) arrancó Catapult a mitad del cambio de APK; el proceso se cerró dos

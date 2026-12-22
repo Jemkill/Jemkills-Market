@@ -1,5 +1,6 @@
 package com.atajosbotones.app.profundidad
 
+import com.atajosbotones.app.logica.atrasComoSiempre
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.WallpaperManager
@@ -83,6 +84,7 @@ class EditorProfundidadActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        atrasComoSiempre()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         @Suppress("DEPRECATION")
         window.statusBarColor = Color.TRANSPARENT

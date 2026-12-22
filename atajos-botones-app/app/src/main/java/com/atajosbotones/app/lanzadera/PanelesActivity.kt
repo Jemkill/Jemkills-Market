@@ -1,5 +1,6 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.atrasComoSiempre
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -30,6 +31,7 @@ class PanelesActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        atrasComoSiempre()
         raiz = FrameLayout(this)
         centro = CentroControl(this) { desCentro }
         notificaciones = PanelNotificaciones(this) { desNotif }
