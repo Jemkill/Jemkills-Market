@@ -164,12 +164,18 @@ object Recientes {
         }
     }
 
-    /** Vuelve a la tarea tal como estaba. */
-    fun abrir(c: Context, t: Tarea): Boolean {
+    /** Vuelve a la tarea tal como estaba. [opciones]: la animación (si el sistema no la acepta, se abre sin ella). */
+    fun abrir(c: Context, t: Tarea, opciones: android.os.Bundle? = null): Boolean {
         val ok = try {
             val a = atm()
             val m = a?.javaClass?.methods?.firstOrNull { it.name == "startActivityFromRecents" && it.parameterTypes.size == 2 }
-            val r = m?.invoke(a, t.id, null) as? Int
+            val r = try {
+                m?.invoke(a, t.id, opciones) as? Int
+            } catch (e: Throwable) {
+                if (opciones == null) throw e
+                android.util.Log.w("Catapult", "recientes: sin animación: ${e.cause ?: e}")
+                m?.invoke(a, t.id, null) as? Int
+            }
             r != null && r >= 0
         } catch (_: Throwable) {
             false

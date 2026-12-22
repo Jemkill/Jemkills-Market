@@ -28,6 +28,7 @@ import kotlin.math.abs
  * - **abajo**, justo encima de la barra de botones (o en el borde si no hay barra): deslizar hacia arriba va a la
  *   pantalla de inicio; deslizar y mantener quieto un momento abre las apps recientes. En la pantalla de inicio de
  *   Catapult, deslizar hacia arriba se le pasa a ella (abre el cajón), y mantener sigue abriendo recientes.
+ *   Deslizar de lado pasa de una app reciente a otra ([SaltoApps], con Shizuku).
  * - **izquierda y derecha**, en la parte central de los bordes: deslizar hacia dentro es «atrás».
  *
  * Lo que no es un gesto (un toque, desplazar una lista junto al borde) se **repite debajo** con la accesibilidad,
@@ -341,6 +342,7 @@ object GestosNavegacion {
         private var y0 = 0f
         private var hecho = false // ya se ha lanzado una acción (recientes): el resto del gesto se ignora
         private val umbralGesto = s.dp(40)
+        private val umbralSalto = s.dp(56)
         private val quieto = s.dp(8)
         private var ultimoX = 0f
         private var ultimoY = 0f
@@ -396,7 +398,13 @@ object GestosNavegacion {
             val dy = y - y0
             val dur = SystemClock.uptimeMillis() - t0
             when (lado) {
-                ABAJO -> if (-dy > umbralGesto && -dy > abs(dx)) {
+                ABAJO -> if (abs(dx) > umbralSalto && abs(dx) > abs(dy) * 1.5f && Ajustes.b(s, Ajustes.SALTO_APPS) &&
+                    com.atajosbotones.app.diablo.Consola.listo(s)
+                ) {
+                    performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    SaltoApps.saltar(s, if (dx > 0) 1 else -1, enInicio != null)
+                    return
+                } else if (-dy > umbralGesto && -dy > abs(dx)) {
                     if (enInicio != null) {
                         // En la pantalla de inicio de Catapult, deslizar hacia arriba es suyo (abre el cajón).
                         repetir(s, puntos.toList(), dur)

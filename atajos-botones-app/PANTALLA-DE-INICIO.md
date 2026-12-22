@@ -346,6 +346,15 @@ desbloquear vuelven los gestos y se ocultan los botones. **Revisión (build 157)
 repetido) y que el servicio es el mismo; si no, las rehace. Si Android cierra Catapult, `revisarSinServicio` (desde el
 Vigilante cada 10 min y 8 s después de arrancar la app) vuelve a poner los botones.
 
+## Deslizar entre apps, como en el iPhone (2026-12-22)
+
+Petición del usuario. Deslizar de lado por la franja de abajo (56 dp o más, sobre todo horizontal) salta entre las apps
+recientes (`lanzadera/SaltoApps.kt`, ajuste `SALTO_APPS`, encendido de serie; necesita Shizuku): hacia la derecha la
+anterior, hacia la izquierda la siguiente, y desde la pantalla de inicio hacia la derecha la última usada. El orden de
+las recientes se guarda 5 s desde el último salto, para que varios seguidos recorran la lista en vez de alternar entre
+dos. La app no sigue al dedo como en iOS (una app no puede mover las ventanas de otras): cambia al soltar, con una
+animación lateral (`res/anim/salto_*`).
+
 ## Gestos y bloqueo que fallaban «a ratos» (2026-12-22, build 167)
 
 El usuario: a ratos no van ni los gestos ni la pantalla de bloqueo de Catapult. Visto por ADB a las 10:13: móvil

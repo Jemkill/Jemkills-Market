@@ -266,6 +266,12 @@ class PreferenciasActivity : Pantalla() {
             Ajustes.RECIENTES_CATAPULT,
         )
         interruptor(
+            "Deslizar entre apps",
+            "Como en el iPhone: deslizar de lado por el borde de abajo cambia de app. Hacia la derecha, la anterior; " +
+                "hacia la izquierda, la siguiente. Necesita Shizuku y la navegación por gestos de Catapult.",
+            Ajustes.SALTO_APPS,
+        )
+        interruptor(
             "Ocultar los botones de navegación",
             "Quita la barra de botones de abajo y deja solo los gestos de Catapult (también en horizontal). Si la " +
                 "accesibilidad de Catapult se para, los botones vuelven solos. Si te quedas atascado, pulsa volumen " +
