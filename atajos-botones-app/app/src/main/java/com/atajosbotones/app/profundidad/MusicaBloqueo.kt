@@ -44,7 +44,7 @@ class MusicaBloqueo(
 ) : LinearLayout(act) {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private val hilo = Executors.newSingleThreadExecutor()
+    private var hilo = Executors.newSingleThreadExecutor()
     private var actual: MusicaReposo? = null
     private var vigilando = false
     private var arrastrando = false
@@ -221,7 +221,8 @@ class MusicaBloqueo(
     }
 
     private fun leer() {
-        if (hilo.isShutdown) return
+        // Si la tarjeta se quitó y se volvió a poner (al rehacer la pantalla), el hilo se rehace.
+        if (hilo.isShutdown) hilo = Executors.newSingleThreadExecutor()
         hilo.execute {
             val m = try {
                 LectorReposo.musica(act)

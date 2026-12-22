@@ -334,6 +334,16 @@ desbloquear vuelven los gestos y se ocultan los botones. **Revisión (build 157)
 repetido) y que el servicio es el mismo; si no, las rehace. Si Android cierra Catapult, `revisarSinServicio` (desde el
 Vigilante cada 10 min y 8 s después de arrancar la app) vuelve a poner los botones.
 
+## Arreglos del bloqueo (2026-12-22)
+
+- **Cámara**: la cámara segura se abre encima del bloqueo y al cerrarla HyperOS enseñaba su bloqueo. Ahora
+  `Profundidad.alAbrirCamara` apunta su paquete y, cuando otra ventana se pone delante con el móvil aún bloqueado
+  (`Profundidad.alCambiarVentana`, desde el servicio de accesibilidad), se vuelve a abrir el de Catapult.
+- **Música que no salía**: `DatosReposo.musica` dependía del lector de notificaciones conectado, que puede quedarse
+  desconectado tras actualizar Catapult. Si no da nada, pide las sesiones a `MediaSessionManager.getActiveSessions`
+  (con el componente del lector) y pide `requestRebind`. El hilo de `MusicaBloqueo` se rehace si se cerró.
+  Linterna: el usuario dice que funciona. Cámara y música sin probar (el móvil se desconectó del PC).
+
 ## Recientes de Catapult (2026-12-21)
 
 `lanzadera/RecientesActivity.kt` + `lanzadera/Recientes.kt`, ajuste `RECIENTES_CATAPULT` (de serie encendido): al

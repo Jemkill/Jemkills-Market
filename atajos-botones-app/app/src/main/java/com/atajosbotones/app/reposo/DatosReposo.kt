@@ -133,13 +133,26 @@ object LectorReposo {
     @Suppress("DEPRECATION")
     /** Lo que suena (o está en pausa), de las notificaciones multimedia. También lo usa la pantalla de bloqueo. */
     fun musica(c: Context): MusicaReposo? {
-        val candidatas = FiltroNotificacionesService.activas().mapNotNull { s ->
+        var candidatas = FiltroNotificacionesService.activas().mapNotNull { s ->
             val token = s.notification.extras.getParcelable(Notification.EXTRA_MEDIA_SESSION) as? MediaSession.Token ?: return@mapNotNull null
             try {
                 MediaController(c, token)
             } catch (_: Exception) {
                 null
             }
+        }
+        // Si el lector de notificaciones no está conectado (pasa tras actualizar Catapult), se piden las sesiones de
+        // música directamente a Android: basta con tener el acceso a notificaciones concedido.
+        if (candidatas.isEmpty()) {
+            candidatas = try {
+                c.getSystemService(android.media.session.MediaSessionManager::class.java)
+                    ?.getActiveSessions(android.content.ComponentName(c, FiltroNotificacionesService::class.java))
+                    .orEmpty()
+                    .filter { it.packageName != c.packageName }
+            } catch (_: Exception) {
+                emptyList()
+            }
+            FiltroNotificacionesService.reconectarSiHaceFalta(c)
         }
         val mc = candidatas.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: candidatas.firstOrNull() ?: return null
         val md = mc.metadata

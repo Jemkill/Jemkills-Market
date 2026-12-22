@@ -81,6 +81,20 @@ class FiltroNotificacionesService : NotificationListenerService() {
     }
 
     companion object {
+        private var ultimoIntento = 0L
+
+        /** Pide a Android que vuelva a conectar el lector si está desconectado (como mucho cada 30 s). */
+        fun reconectarSiHaceFalta(c: android.content.Context) {
+            if (instancia?.conectado == true) return
+            val ahora = android.os.SystemClock.elapsedRealtime()
+            if (ahora - ultimoIntento < 30_000) return
+            ultimoIntento = ahora
+            try {
+                requestRebind(android.content.ComponentName(c, FiltroNotificacionesService::class.java))
+            } catch (_: Exception) {
+            }
+        }
+
         /** El lector conectado, para que otras partes (la pantalla de Reposo) lean las notificaciones. */
         @Volatile
         var instancia: FiltroNotificacionesService? = null
