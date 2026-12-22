@@ -155,7 +155,7 @@ private fun resumen(c: Context, pagina: Int): String {
     val carpetas = piezas.count { it is Elemento.Carpeta }
     val widgets = piezas.count { it.esWidget }
     val partes = apps.take(3).map { Apps.etiqueta(it.cn) }.toMutableList()
-    if (apps.size > 3) partes += "${apps.size - 3} apps más"
+    if (apps.size > 3) partes += if (apps.size == 4) "1 app más" else "${apps.size - 3} apps más"
     if (carpetas > 0) partes += if (carpetas == 1) "1 carpeta" else "$carpetas carpetas"
     if (widgets > 0) partes += if (widgets == 1) "1 widget" else "$widgets widgets"
     return partes.joinToString(", ")

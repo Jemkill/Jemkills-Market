@@ -493,6 +493,22 @@ esté delante; por eso no volvía a la primera página. Se mira también `pausad
 **Atrás cerraba el bloqueo de Catapult** (visto por ADB): con targetSdk 36 Android ya no llama a `onBackPressed()`.
 `atrasComoSiempre()` (`logica/Atras.kt`) lo devuelve; hay que llamarlo en toda actividad que cambie lo que hace Atrás.
 
+## Modos de concentración (build 178, 2026-12-22)
+
+Pedidos por el usuario. **Los perfiles de Shh son los modos** (en la app ya se llaman «modo»; en el código siguen siendo `Perfil`).
+Shh › «Qué cambia en el móvil» (`shh/ui/TarjetaModo.kt`); lógica en `logica/Modos.kt`, SharedPreferences `shh_modos`:
+
+- **Páginas** que se ven con el modo encendido (`Escritorio.escondidas`). Manda sobre el «Cuándo se ve» de cada página. Se guardan por
+  número, y `alBorrarPagina`/`alMoverPagina` las siguen al quitar o mover una.
+- **Cajón**: solo unas apps o todas menos unas (`Apps.delCajon`, también las más usadas). El Buscador las encuentra todas.
+- **Pantalla de bloqueo** de la galería (`Galeria.revisar`, por delante de los horarios).
+- Al apagar el modo no hay nada que deshacer: solo se guarda lo que quiere cada modo, nunca se toca lo de siempre.
+- **Rutinas**: paso «Modo de concentración (Shh)» (`Paso.Concentracion`, `ControlModo.aplicar`): encender, apagar o alternar uno, o
+  apagar el que esté. Lo encendido por una rutina no lo apaga un horario de Shh.
+- **Probado por ADB (build 178)**: páginas, cajón («solo estas») y bloqueo cambian al encender y vuelven al apagar, también apagándolo
+  con el móvil bloqueado; el paso de rutina, alternando con «Probar». Sin probar: «todas menos», una rutina con su disparador real y
+  un horario de Shh.
+
 ## Escudo apagado tras actualizar (2026-12-22)
 
 Al instalar la build 173, Android (VPN siempre activa) arrancó Catapult a mitad del cambio de APK; el proceso se cerró dos

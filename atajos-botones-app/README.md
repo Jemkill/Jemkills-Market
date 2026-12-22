@@ -470,7 +470,10 @@ avisos…) se deja como está o fuera y se avisa en un diálogo. La original no 
 
 ## Shh: «Silenciar a todos menos a estos»
 
-En la pantalla principal de Shh, «Qué hace este perfil»: además de lo normal (silenciar a los contactos de la
+(Los perfiles se llaman ahora «modos de concentración» y también cambian la pantalla de inicio, el cajón y el bloqueo, y se
+encienden con rutinas: ver PANTALLA-DE-INICIO.md › «Modos de concentración».)
+
+En la pantalla principal de Shh, «A quién silencia»: además de lo normal (silenciar a los contactos de la
 lista) un perfil puede estar en modo **solo estos** (`shh/logica/ModoSolo.kt`, SharedPreferences `shh_solo`,
 sin tocar Room). Entonces solo suenan las llamadas y mensajes (WhatsApp, Telegram, SMS) de la lista; el resto,
 incluidos números desconocidos y ocultos, se silencia y va a la bandeja. Las notificaciones de otras apps no se

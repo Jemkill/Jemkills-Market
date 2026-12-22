@@ -34,7 +34,8 @@ detalle; esto es el resumen.
   `WRITE_SECURE_SETTINGS`** (se concede una vez por ADB, ver abajo); si no, avisa. Con Escudo encendido la VPN
   revisa la accesibilidad cada 30 s.
 - **Shh** (`shh/`, antes la app Modo silencio): silencia mensajes y llamadas de contactos. Cada perfil puede
-  ir al revés, «silenciar a todos menos a estos» (`shh/logica/ModoSolo.kt`). DataStore
+  ir al revés, «silenciar a todos menos a estos» (`shh/logica/ModoSolo.kt`). Los perfiles son **modos de concentración**
+  (2026-12-22, `logica/Modos.kt`): cambian páginas de inicio, cajón y bloqueo, y se encienden con rutinas. DataStore
   `shh_ajustes`, base `modo_silencio.db`, notificaciones con IDs 910_001/910_002.
 - **LED** (`led/`): colores del LED trasero por contacto o app. Publica una notificación «espejo» silenciosa
   en un canal con la luz del color elegido (uno por color, prefijo `led_`, IDs 920_001/920_002); las
