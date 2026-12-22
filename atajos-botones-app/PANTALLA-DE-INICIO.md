@@ -355,7 +355,7 @@ las recientes se guarda 5 s desde el último salto, para que varios seguidos rec
 dos. La app no sigue al dedo como en iOS (una app no puede mover las ventanas de otras): cambia al soltar, con una
 animación lateral (`res/anim/salto_*`). **Probado por ADB (build 173)**: derecha, izquierda, tope de la lista y desde el
 inicio. HyperOS ignoraba la animación (ponía la suya, siempre desde la derecha): desde la build 174 se pide con
-`overrideTaskTransition`.
+`overrideTaskTransition`, y grabando la pantalla se ve que entra por el lado del dedo en los dos sentidos.
 
 ## Gestos y bloqueo que fallaban «a ratos» (2026-12-22, build 167)
 
@@ -460,7 +460,7 @@ You los anillos toman los colores del fondo.
 Al instalar la build 173, Android (VPN siempre activa) arrancó Catapult a mitad del cambio de APK; el proceso se cerró dos
 veces dentro de `ActivityThread.handleBindApplication` (antes de ejecutar nada nuestro) y la VPN se quedó sin encender.
 `EscudoVpn.recuperar` la vuelve a encender si el usuario la tenía encendida: 8 s después de arrancar la app y en cada
-pasada del Vigilante (10 min). En logcat: «escudo: estaba apagado sin querer…».
+pasada del Vigilante (10 min). En logcat: «escudo: estaba apagado sin querer…». Al instalar la 174 la VPN volvió por la vía normal: la recuperación en sí está sin probar.
 
 ## Widget «Resumen» de Tesela (2026-12-18)
 
