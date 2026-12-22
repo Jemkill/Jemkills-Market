@@ -353,7 +353,7 @@ Petición del usuario: volumen ▼▼▼▲▲▲ en menos de 4 s (`ServicioAtaj
 `GestosNavegacion.alternarBotones`) devuelve los botones y apaga «Ocultar los botones de navegación»; repetida, los
 oculta. Vibra y sale un aviso. Empieza por ▼ para no disparar el atajo ▲▼ del usuario. Depende del servicio de
 accesibilidad: si está parado no llega la tecla. No se puede probar por ADB (`input keyevent` no pasa por
-`onKeyEvent`). Sin probar en el móvil.
+`onKeyEvent`). **Probada por el usuario (build 168): funciona.**
 
 ## Iconos tachados en el centro de control (2026-12-22)
 
