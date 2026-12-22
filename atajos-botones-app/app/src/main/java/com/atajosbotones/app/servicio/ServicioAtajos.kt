@@ -88,7 +88,6 @@ class ServicioAtajos : AccessibilityService() {
         super.onServiceConnected()
         audio = getSystemService(AudioManager::class.java)
         detector = Detector(handler, ::disparar, ::reproducir)
-        android.util.Log.w("Catapult", "servicio conectado, flags=${serviceInfo?.flags}")
         movimiento = Movimiento(this, ::alMoverse)
         pantallaEncendida = getSystemService(PowerManager::class.java)?.isInteractive ?: true
         vigilarPantalla()
@@ -116,7 +115,6 @@ class ServicioAtajos : AccessibilityService() {
                     detector.ventanaMs = ajustes.ventanaMs.toLong()
                     detector.largaMs = ajustes.largaMs.toLong()
                     if (detector.disparadores != porDisparador.keys) detector.disparadores = porDisparador.keys
-                    android.util.Log.w("Catapult", "atajos cargados: ${mapeos.size}, con disparador: ${porDisparador.keys}, pausado=$pausado")
                     movimiento.agitar = Disparador.Agitar in porDisparador.keys
                     movimiento.toques = porDisparador.keys.filterIsInstance<Disparador.ToqueTrasero>().map { it.veces }.toSet()
                     movimiento.sensibilidadAgitar = ajustes.sensibilidadAgitar
@@ -137,9 +135,6 @@ class ServicioAtajos : AccessibilityService() {
     // ---------------------------------------------------------------------------------------
 
     override fun onKeyEvent(event: KeyEvent): Boolean = try {
-        if (event.action == KeyEvent.ACTION_DOWN) {
-            android.util.Log.w("Catapult", "tecla ${event.keyCode} detector=${::detector.isInitialized} atajos=${if (::detector.isInitialized) detector.teclasImplicadas else "-"} pausado=$pausado")
-        }
         filtrarTecla(event)
     } catch (e: Exception) {
         // Un fallo aquí no debe cerrar el servicio: la tecla sigue su camino normal.

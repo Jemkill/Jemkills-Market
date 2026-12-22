@@ -345,7 +345,11 @@ Vigilante cada 10 min y 8 s después de arrancar la app) vuelve a poner los boto
 - **Botones de volumen sin atajos** (el usuario: «nunca, en ningún sitio»; sin cambios en ese código desde hace
   semanas). Sospecha: una app deja el audio en `MODE_IN_COMMUNICATION` y `enLlamada()` dejaba pasar todas las
   pulsaciones. Ahora ese modo solo cuenta como llamada si hay grabaciones activas (`activeRecordingConfigurations`),
-  y cada pulsación ignorada se registra en logcat (`Catapult: botón … sin atajo: motivo`). Sin comprobar en el móvil.
+  y cada pulsación ignorada se registra en logcat (`Catapult: botón … sin atajo: motivo`).
+  **Causa real (build 162, comprobada con el usuario)**: su único atajo era «+ y − a la vez» y en HyperOS 4 /
+  Android 17 el sistema se queda esa combinación antes del filtro de accesibilidad (`onKeyEvent` no recibe ninguna
+  de las dos teclas; una pulsación suelta sí llega). Se cambió a la secuencia ▲▼ y **funciona**. El editor avisa
+  al elegir «+ y − a la vez».
   Linterna: el usuario dice que funciona. Cámara y música sin probar (el móvil se desconectó del PC).
 
 ## Recientes de Catapult (2026-12-21)

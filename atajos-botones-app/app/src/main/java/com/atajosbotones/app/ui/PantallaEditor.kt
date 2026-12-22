@@ -239,6 +239,12 @@ fun PantallaEditor(id: Long, alCerrar: () -> Unit) {
                     TextoSecundario("Este atajo solo se lanzará desde Ajustes rápidos, el widget o una rutina.")
                 disparador != null -> TextoSecundario("Se activará con: ${disparador.descripcion}.")
             }
+            if (b.tipo == TipoDisparador.AMBAS) {
+                TextoSecundario(
+                    "Ojo: en HyperOS 4 (Android 17) el sistema se queda los dos botones pulsados a la vez y no " +
+                        "llegan a Catapult. Si no salta, usa una secuencia (▲ y luego ▼).",
+                )
+            }
             if (b.tipo in listOf(TipoDisparador.DOBLE, TipoDisparador.TRIPLE, TipoDisparador.SECUENCIA)) {
                 TextoSecundario(
                     "Mientras este atajo esté activo, una pulsación suelta de ese botón cambia el volumen " +
