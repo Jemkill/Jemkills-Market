@@ -232,7 +232,7 @@ Ajustes de la pantalla de inicio › «Paquete de iconos» › «Importar archiv
 en PNG (nombres `[a-z0-9_]`) y `nombre.txt` (título), sin instalar ninguna app. `PaqueteIconos.importar` lo guarda en
 `files/paquetes-iconos/<título>/` y el paquete se llama «archivo:<título>»; importar otro con el mismo título lo
 sustituye. `iconback` y `scale` ponen el marco a las apps que el paquete no trae. Si el paquete trae el icono de
-Catapult, manda sobre el de Material You. No entra en la copia de seguridad: hay que volver a importarlo.
+Catapult, manda sobre el de Material You. No entra en la copia de seguridad: hay que volver a importarlo. **Probado por ADB en el Redmi (build 170)**: importar, inicio, carpetas, dock y cajón.
 
 El paquete «Neón redondo» del usuario (redondo, líneas de luz sobre fondo oscuro) se hizo a medida de sus apps y está
 **solo en su PC** (`iconos-neon/`, fuera de git: el repositorio es público y la lista de apps es suya). Se regenera con
