@@ -2,10 +2,10 @@ package com.atajosbotones.app.logica
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.app.TimePickerDialog
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.widget.TimePicker
 import android.widget.Toast
 import com.atajosbotones.app.app
 import com.atajosbotones.app.shh.repo
@@ -155,10 +155,18 @@ object Momentos {
     }
 
     private fun elegirHora(a: Activity, titulo: String, m: Int, listo: (Int) -> Unit) {
-        TimePickerDialog(a, { _, h, min -> listo(h * 60 + min) }, m / 60, m % 60, true).apply {
-            setTitle(titulo)
-            show()
+        // No con TimePickerDialog: en el tema del sistema no enseña el título y no se sabe qué hora se elige.
+        val reloj = TimePicker(a).apply {
+            setIs24HourView(true)
+            hour = m / 60
+            minute = m % 60
         }
+        AlertDialog.Builder(a)
+            .setTitle(titulo)
+            .setView(reloj)
+            .setPositiveButton("Aceptar") { _, _ -> listo(reloj.hour * 60 + reloj.minute) }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun elegirPerfil(a: Activity, listo: (Momento) -> Unit) {

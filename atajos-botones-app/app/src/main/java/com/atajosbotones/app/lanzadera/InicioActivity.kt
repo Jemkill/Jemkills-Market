@@ -105,6 +105,7 @@ class InicioActivity : Activity() {
     private var cambiosVistos = -1
     private var modoNoche = 0
     private var reanudada = false
+    private var pausadaEn = 0L
     private var toqueX = 0f
     private var toqueY = 0f
     private var iconosOscuros: Boolean? = null
@@ -201,6 +202,7 @@ class InicioActivity : Activity() {
     override fun onPause() {
         super.onPause()
         reanudada = false
+        pausadaEn = android.os.SystemClock.elapsedRealtime()
         if (GestosNavegacion.enInicio === this) GestosNavegacion.enInicio = null
         FranjaSuperior.alInicio(null, false)
         Bloqueo.salir(this)
@@ -227,14 +229,16 @@ class InicioActivity : Activity() {
         revisarCopia(intent)
         // Botón de inicio: se cierran el cajón y el centro de control (con animación si ya estábamos aquí).
         if (intent.action == Intent.ACTION_MAIN) {
+            // Con la pantalla de inicio ya delante, Android la pausa un instante antes de avisar del botón.
+            val aqui = reanudada || android.os.SystemClock.elapsedRealtime() - pausadaEn < 300
             menu?.cerrar()
-            carpeta?.cerrar(reanudada)
+            carpeta?.cerrar(aqui)
             marco?.terminar()
-            val yaAqui = !desCajon.abierto && !desCentro.abierto && !desNotif.abierto && !menosUno.abierto && carpeta == null && reanudada
-            if (desNotif.abierto) desNotif.cerrar(reanudada)
-            if (desCajon.abierto) desCajon.cerrar(reanudada)
-            if (desCentro.abierto) desCentro.cerrar(reanudada)
-            if (menosUno.abierto) menosUno.cerrar(reanudada)
+            val yaAqui = !desCajon.abierto && !desCentro.abierto && !desNotif.abierto && !menosUno.abierto && carpeta == null && aqui
+            if (desNotif.abierto) desNotif.cerrar(aqui)
+            if (desCajon.abierto) desCajon.cerrar(aqui)
+            if (desCentro.abierto) desCentro.cerrar(aqui)
+            if (menosUno.abierto) menosUno.cerrar(aqui)
             // Pulsar inicio ya en la pantalla de inicio: sale del modo edición o vuelve a la primera página.
             if (yaAqui) {
                 if (editando) salirEdicion() else if (pag != principal()) paginador.ir(principal())
@@ -1578,7 +1582,7 @@ class InicioActivity : Activity() {
             Toast.makeText(
                 this,
                 if (nuevo is Momento.Siempre) "La página ${i + 1} se ve siempre"
-                else "La página ${i + 1} saldrá sola: ${Momentos.describir(nuevo, "")}. Fuera de ese momento se esconde.",
+                else "Página ${i + 1}: ${Momentos.describir(nuevo, "")}",
                 Toast.LENGTH_LONG,
             ).show()
         }
