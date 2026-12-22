@@ -318,6 +318,34 @@ object Profundidad {
         abrir(s)
     }
 
+    // --- La cámara desde el bloqueo ---
+    // La cámara «segura» se abre encima del bloqueo; al cerrarla, HyperOS enseña su propia pantalla de bloqueo.
+    // Mientras está abierta se apunta su paquete y, en cuanto otra ventana se pone delante con el móvil aún
+    // bloqueado, se vuelve a poner la de Catapult.
+
+    @Volatile
+    private var camaraHasta = 0L
+    private var paqueteCamara: String? = null
+
+    fun alAbrirCamara(paquete: String?) {
+        paqueteCamara = paquete
+        camaraHasta = android.os.SystemClock.elapsedRealtime() + 15 * 60_000L
+    }
+
+    /** Lo llama el servicio de accesibilidad con cada ventana que se pone delante. */
+    fun alCambiarVentana(s: ServicioAtajos, paquete: String) {
+        if (camaraHasta == 0L) return
+        if (android.os.SystemClock.elapsedRealtime() > camaraHasta) {
+            camaraHasta = 0L
+            return
+        }
+        if (paquete == paqueteCamara || paquete == s.packageName) return
+        camaraHasta = 0L
+        val bloqueado = s.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
+        val encendida = s.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
+        if (bloqueado && encendida && activa(s)) abrir(s)
+    }
+
     fun abrir(c: Context) {
         val i = Intent(c, BloqueoProfundidadActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)

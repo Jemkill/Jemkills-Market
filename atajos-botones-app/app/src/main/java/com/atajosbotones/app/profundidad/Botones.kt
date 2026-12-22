@@ -96,7 +96,9 @@ object Botones {
         if (accion == "camara") {
             // La cámara «segura» se abre encima del bloqueo, como en cualquier móvil.
             try {
-                a.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE))
+                val i = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE)
+                Profundidad.alAbrirCamara(a.packageManager.resolveActivity(i, 0)?.activityInfo?.packageName)
+                a.startActivity(i)
             } catch (_: Exception) {
                 desbloquear { a.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }

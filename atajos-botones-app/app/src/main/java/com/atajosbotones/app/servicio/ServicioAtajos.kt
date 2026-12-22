@@ -286,6 +286,11 @@ class ServicioAtajos : AccessibilityService() {
         val e = event ?: return
         if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val paquete = e.packageName?.toString() ?: return
+        try {
+            com.atajosbotones.app.profundidad.Profundidad.alCambiarVentana(this, paquete)
+        } catch (ex: Exception) {
+            RegistroErrores.guardar(this, ex, fatal = false)
+        }
         // Ajustes por app: la pantalla de inicio de Catapult cuenta como «ninguna app» (vuelve todo a como estaba).
         if (paquete == packageName && e.className?.toString()?.endsWith("lanzadera.InicioActivity") == true && appActual != null) {
             appActual = null
