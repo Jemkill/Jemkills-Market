@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
         val contexto = applicationContext
         runCatching { Actualizador.ponerAlDia(contexto) }
             .onFailure { android.util.Log.w("Tesela", "ponerAlDia", it) }
+        com.atajosbotones.app.tesela.datos.Actividad.alVolver(contexto)
         Tesela.alcance.launch(Dispatchers.IO) {
             // Con la app en primer plano sí se puede leer la ubicación: se aprovecha para refrescar el tiempo.
             val ahora = System.currentTimeMillis()
@@ -163,7 +164,7 @@ private fun Principal(seccion: String, onSeccion: (String) -> Unit) {
                     edicion = Edicion(null, TipoWidget.RELOJ_TIEMPO_ANCHO, Paletas.predeterminada(contexto))
                 }
                 else -> PantallaWidgets(refresco, relleno) { w ->
-                    edicion = Edicion(w.id, w.tipo, Paletas.de(contexto, w.id))
+                    edicion = Edicion(w.id, w.tipo, Paletas.de(contexto, w.id, w.tipo))
                 }
             }
         }

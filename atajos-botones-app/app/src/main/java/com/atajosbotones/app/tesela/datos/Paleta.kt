@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.Build
 import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
+import com.atajosbotones.app.tesela.widgets.TipoWidget
 
 /**
  * Lo único editable de cada widget: colores de fondo, texto y acento, y la opacidad del fondo.
@@ -74,6 +75,7 @@ data class Paleta(
 
         // Literales directos (sin c()): así la clase Paleta no depende de la inicialización de
         // PaletaKt (TEMAS_RAPIDOS), que a su vez usa esta constante. Evita un ciclo de <clinit>.
+        val ACTIVIDAD = Paleta(NEGRO, BLANCO, 0xFFFF3D85.toInt(), 100)
         val PREDETERMINADA = Paleta(0xFF1C1B1F.toInt(), 0xFFFFFFFF.toInt(), 0xFF8AB4F8.toInt(), 75)
     }
 }
@@ -130,6 +132,13 @@ object Paletas {
     /** Paleta del widget; si aún no tiene una propia, la predeterminada. */
     fun de(contexto: Context, widgetId: Int): Paleta =
         propia(contexto, widgetId) ?: predeterminada(contexto)
+
+    /** Los de actividad son negros mientras no se les pongan otros colores; el resto, la predeterminada. */
+    fun de(contexto: Context, widgetId: Int, tipo: TipoWidget): Paleta =
+        propia(contexto, widgetId) ?: deTipo(contexto, tipo)
+
+    fun deTipo(contexto: Context, tipo: TipoWidget): Paleta =
+        if (tipo.usaActividad) Paleta.ACTIVIDAD else predeterminada(contexto)
 
     fun propia(contexto: Context, widgetId: Int): Paleta? =
         Paleta.leer(prefs(contexto).getString("w_$widgetId", null))

@@ -6,6 +6,13 @@
          Catapult y el Buscador no lo usan. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Widgets de actividad: lo que Google Fit comparte en Health Connect (Android 14+). -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
+
     <!-- Buscador: contactos y documentos (en Android 11+ hace falta «acceso a todos los archivos»). -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission
@@ -704,6 +711,54 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/tesela_info_resumen" />
+        </receiver>
+
+        <!-- Health Connect solo deja pedir permisos a las apps que explican para qué los quieren. -->
+        <activity-alias
+            android:name=".tesela.ui.UsoActividad"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".tesela.ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetActividad"
+            android:exported="true"
+            android:label="@string/tesela_w_actividad_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_actividad" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetActividadLinea"
+            android:exported="true"
+            android:label="@string/tesela_w_actividad_linea_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_actividad_linea" />
+        </receiver>
+
+        <receiver
+            android:name=".tesela.widgets.WidgetActividadAnillos"
+            android:exported="true"
+            android:label="@string/tesela_w_actividad_anillos_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tesela_info_actividad_anillos" />
         </receiver>
 
         <receiver

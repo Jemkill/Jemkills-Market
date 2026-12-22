@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import com.atajosbotones.app.tesela.datos.Actividad
 import com.atajosbotones.app.tesela.ui.MainActivity
 
 /** Qué app se abre al tocar cada zona de un widget. */
@@ -43,6 +44,10 @@ object Aperturas {
         if (seResuelve(contexto, ver)) return ver
         return Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
     }
+
+    /** Google Fit; si no está, los ajustes de los widgets. */
+    fun fit(contexto: Context): Intent =
+        lanzador(contexto, listOf(Actividad.FIT)) ?: app(contexto, MainActivity.SECCION_AJUSTES)
 
     fun reloj(contexto: Context): Intent {
         val alarmas = Intent(AlarmClock.ACTION_SHOW_ALARMS)

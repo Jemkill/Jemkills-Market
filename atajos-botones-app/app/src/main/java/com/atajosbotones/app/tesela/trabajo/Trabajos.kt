@@ -11,6 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.atajosbotones.app.tesela.datos.Actividad
 import com.atajosbotones.app.tesela.datos.Agenda
 import com.atajosbotones.app.tesela.widgets.Actualizador
 import java.util.concurrent.TimeUnit
@@ -80,6 +81,39 @@ class CalendarioWorker(contexto: Context, parametros: WorkerParameters) : Corout
                 if (encadenar) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,
                 peticion,
             )
+        }
+    }
+}
+
+/** Relee la actividad (Health Connect) cada 15 minutos mientras haya widgets de anillos. */
+class ActividadWorker(contexto: Context, parametros: WorkerParameters) : CoroutineWorker(contexto, parametros) {
+
+    override suspend fun doWork(): Result {
+        if (!Actualizador.hayWidgetsDeActividad(applicationContext)) return Result.success()
+        Actividad.leer(applicationContext)
+        Actualizador.actualizarTodos(applicationContext) { it.usaActividad }
+        return Result.success()
+    }
+
+    companion object {
+        private const val PERIODICO = "actividad-periodico"
+        private const val INMEDIATO = "actividad-ahora"
+
+        fun programar(contexto: Context) {
+            WorkManager.getInstance(contexto).enqueueUniquePeriodicWork(
+                PERIODICO,
+                ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<ActividadWorker>(15, TimeUnit.MINUTES).build(),
+            )
+        }
+
+        fun ahora(contexto: Context) {
+            WorkManager.getInstance(contexto)
+                .enqueueUniqueWork(INMEDIATO, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<ActividadWorker>().build())
+        }
+
+        fun cancelar(contexto: Context) {
+            WorkManager.getInstance(contexto).cancelUniqueWork(PERIODICO)
         }
     }
 }

@@ -30,4 +30,11 @@
     <string name="tesela_w_reloj_analogico_descripcion">Esfera con agujas.</string>
     <string name="tesela_w_reloj_analogico_tiempo_nombre">Reloj · Analógico y tiempo</string>
     <string name="tesela_w_reloj_analogico_tiempo_descripcion">Esfera con agujas y el tiempo debajo.</string>
+
+    <string name="tesela_w_actividad_nombre">Actividad · Anillos y cifras</string>
+    <string name="tesela_w_actividad_descripcion">Tres anillos con las calorías, el ejercicio y los pasos de Google Fit, con su objetivo.</string>
+    <string name="tesela_w_actividad_linea_nombre">Actividad · En una fila</string>
+    <string name="tesela_w_actividad_linea_descripcion">Anillos pequeños con las calorías, los minutos y los pasos de hoy.</string>
+    <string name="tesela_w_actividad_anillos_nombre">Actividad · Solo anillos</string>
+    <string name="tesela_w_actividad_anillos_descripcion">Los tres anillos de actividad de Google Fit, en grande.</string>
 </resources>

@@ -161,6 +161,7 @@ class InicioActivity : Activity() {
         bloquearSiToca()
         ponerFranjaSuperior()
         Guardian.revisarSiToca(this)
+        com.atajosbotones.app.tesela.datos.Actividad.alVolver(this)
         // La guía de «Primeros pasos», una vez y solo si falta algo. Con espera: tras instalar o actualizar,
         // Shizuku tarda un poco en conectar y parecería que falta.
         raiz.postDelayed({ if (reanudada) PrimerosPasosActivity.abrirSiHaceFalta(this) }, 3000)

@@ -1,7 +1,10 @@
 package com.atajosbotones.app.tesela.ui
 
 import android.Manifest
+import android.content.Intent
+import android.os.Build
 import android.text.format.DateUtils
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -29,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,11 +45,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.atajosbotones.app.tesela.datos.Actividad
 import com.atajosbotones.app.tesela.datos.Agenda
 import com.atajosbotones.app.tesela.datos.AlmacenTiempo
 import com.atajosbotones.app.tesela.datos.CodigosTiempo
 import com.atajosbotones.app.tesela.datos.Lugar
 import com.atajosbotones.app.tesela.datos.ModoUbicacion
+import com.atajosbotones.app.tesela.datos.ObjetivosActividad
 import com.atajosbotones.app.tesela.datos.OpenMeteo
 import com.atajosbotones.app.tesela.datos.Ubicacion
 import com.atajosbotones.app.tesela.trabajo.CalendarioWorker
@@ -236,5 +243,125 @@ fun SeccionPermisoCalendario(modifier: Modifier = Modifier) {
                 Button(onClick = { pedir.launch(Manifest.permission.READ_CALENDAR) }) { Text("Permitir") }
             }
         }
+    }
+}
+
+/** Widgets de actividad: permiso de Health Connect, cómo conectar Google Fit y los objetivos de los anillos. */
+@Composable
+fun SeccionActividad(modifier: Modifier = Modifier) {
+    val contexto = LocalContext.current
+    val alcance = rememberCoroutineScope()
+    var version by remember { mutableIntStateOf(0) }
+    val permiso = remember(version) { Actividad.tieneTodos(contexto) }
+    val fondo = remember(version) { Actividad.enSegundoPlano(contexto) }
+    val datos = remember(version) { Actividad.datos(contexto) }
+    val objetivos = remember(version) { Actividad.objetivos(contexto) }
+
+    fun releer() {
+        alcance.launch {
+            withContext(Dispatchers.IO) {
+                Actividad.leer(contexto)
+                Actualizador.actualizarTodos(contexto) { it.usaActividad }
+            }
+            version++
+        }
+    }
+    LifecycleResumeEffect(Unit) {
+        releer()
+        onPauseOrDispose { }
+    }
+
+    val pedirFondo = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { releer() }
+    val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        version++
+        // Aparte y después: Android solo ofrece leer en segundo plano cuando ya hay algún permiso de lectura.
+        if (Build.VERSION.SDK_INT >= 35 && Actividad.tienePermiso(contexto) && !Actividad.enSegundoPlano(contexto)) {
+            pedirFondo.launch(Actividad.SEGUNDO_PLANO)
+        } else {
+            releer()
+        }
+    }
+
+    fun poner(o: ObjetivosActividad) {
+        Actividad.guardarObjetivos(contexto, o)
+        version++
+        Actualizador.actualizarTodosEnSegundoPlano(contexto) { it.usaActividad }
+    }
+
+    fun abrir(vararg intents: Intent?) {
+        val ok = intents.filterNotNull().any { i -> runCatching { contexto.startActivity(i) }.isSuccess }
+        if (!ok) Toast.makeText(contexto, "No se puede abrir en este móvil", Toast.LENGTH_SHORT).show()
+    }
+
+    Card(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Titulo("Actividad (Google Fit)")
+            val gris = MaterialTheme.colorScheme.onSurfaceVariant
+            if (!Actividad.disponible) {
+                Text("Necesita Android 14 o posterior.", style = MaterialTheme.typography.bodyMedium)
+                return@Column
+            }
+            Text(
+                "Fit comparte tus datos a través de Health Connect. En Google Fit: Perfil › ajustes › sincronizar Fit " +
+                    "con Health Connect, y acepta los permisos.",
+                style = MaterialTheme.typography.bodySmall,
+                color = gris,
+            )
+            Text(
+                when {
+                    !permiso -> "Falta que Catapult pueda leer Health Connect."
+                    datos.momento == 0L -> "Aún no se ha leído nada hoy."
+                    else -> "Hoy: ${datos.kcal} kcal, ${datos.minutos} min y ${datos.pasos} pasos, " +
+                        if (datos.deFit) "de Google Fit." else "de otras apps: Fit no ha mandado nada hoy a Health Connect."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (permiso && !fondo && Build.VERSION.SDK_INT >= 35) {
+                Text(
+                    "Sin permiso en segundo plano, los anillos solo se actualizan al volver a la pantalla de inicio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = gris,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!permiso) {
+                    Button(onClick = { pedir.launch(Actividad.PERMISOS) }) { Text("Permitir") }
+                } else if (!fondo && Build.VERSION.SDK_INT >= 35) {
+                    Button(onClick = { pedirFondo.launch(Actividad.SEGUNDO_PLANO) }) { Text("Segundo plano") }
+                }
+                OutlinedButton(onClick = {
+                    abrir(contexto.packageManager.getLaunchIntentForPackage(Actividad.FIT))
+                }) { Text("Abrir Fit") }
+                OutlinedButton(onClick = {
+                    abrir(Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"))
+                }) { Text("Health Connect") }
+            }
+            HorizontalDivider()
+            Objetivo("Moverse", "${objetivos.kcal} kcal") {
+                poner(objetivos.copy(kcal = (objetivos.kcal + it * 50).coerceIn(100, 9000)))
+            }
+            Objetivo("Ejercicio", "${objetivos.minutos} min") {
+                poner(objetivos.copy(minutos = (objetivos.minutos + it * 5).coerceIn(5, 600)))
+            }
+            Objetivo("Pasos", "${objetivos.pasos}") {
+                poner(objetivos.copy(pasos = (objetivos.pasos + it * 500).coerceIn(500, 60000)))
+            }
+            Text(
+                "Las calorías son las totales del día, también las de reposo, como en Fit. El ejercicio son los " +
+                    "minutos andando a buen paso o los de tus entrenamientos.",
+                style = MaterialTheme.typography.bodySmall,
+                color = gris,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Objetivo(nombre: String, valor: String, cambiar: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Objetivo · $nombre", Modifier.weight(1f))
+        TextButton(onClick = { cambiar(-1) }) { Text("−") }
+        Text(valor)
+        TextButton(onClick = { cambiar(1) }) { Text("+") }
     }
 }

@@ -14,6 +14,7 @@ import android.widget.RemoteViews
 import androidx.core.os.BundleCompat
 import com.atajosbotones.app.tesela.Tesela
 import com.atajosbotones.app.tesela.datos.Paletas
+import com.atajosbotones.app.tesela.trabajo.ActividadWorker
 import com.atajosbotones.app.tesela.trabajo.CalendarioWorker
 import com.atajosbotones.app.tesela.trabajo.TiempoWorker
 import kotlinx.coroutines.Dispatchers
@@ -34,10 +35,11 @@ object Actualizador {
 
     fun hayWidgetsDeTiempo(contexto: Context) = colocados(contexto).any { it.tipo.usaTiempo }
     fun hayWidgetsDeAgenda(contexto: Context) = colocados(contexto).any { it.tipo.usaAgenda }
+    fun hayWidgetsDeActividad(contexto: Context) = colocados(contexto).any { it.tipo.usaActividad }
 
     fun actualizar(contexto: Context, widgetId: Int, tipo: TipoWidget) {
         val gestor = AppWidgetManager.getInstance(contexto) ?: return
-        val paleta = Paletas.de(contexto, widgetId)
+        val paleta = Paletas.de(contexto, widgetId, tipo)
         val opciones = gestor.getAppWidgetOptions(widgetId)
         fun para(ancho: Float, alto: Float) =
             Renderizador.construir(contexto, tipo.adaptado(ancho, alto), paleta, widgetId)
@@ -95,6 +97,7 @@ object Actualizador {
         programarMedianoche(contexto)
         if (hayWidgetsDeTiempo(contexto)) TiempoWorker.programar(contexto) else TiempoWorker.cancelar(contexto)
         if (hayWidgetsDeAgenda(contexto)) CalendarioWorker.programar(contexto)
+        if (hayWidgetsDeActividad(contexto)) ActividadWorker.programar(contexto) else ActividadWorker.cancelar(contexto)
     }
 }
 

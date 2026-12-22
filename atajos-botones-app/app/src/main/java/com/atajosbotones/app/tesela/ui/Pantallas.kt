@@ -73,7 +73,7 @@ fun PantallaWidgets(
         item {
             Text("Widgets", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(
-                "Widgets de calendario y reloj con tus colores.",
+                "Widgets de calendario, reloj y actividad con tus colores.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -93,7 +93,7 @@ fun PantallaWidgets(
         items(colocados, key = { "w${it.id}" }) { w ->
             TarjetaWidget(
                 tipo = w.tipo,
-                paletaDe = { Paletas.de(contexto, w.id) },
+                paletaDe = { Paletas.de(contexto, w.id, w.tipo) },
                 refresco = refresco,
             ) {
                 Button(onClick = { onEditar(w) }) {
@@ -106,7 +106,7 @@ fun PantallaWidgets(
         Familia.entries.forEach { familia ->
             item { Seccion("Catálogo · ${familia.titulo}") }
             items(TipoWidget.entries.filter { it.familia == familia }, key = { "t${it.name}" }) { tipo ->
-                TarjetaWidget(tipo = tipo, paletaDe = { predeterminada }, refresco = refresco) {
+                TarjetaWidget(tipo = tipo, paletaDe = { if (tipo.usaActividad) Paletas.deTipo(contexto, tipo) else predeterminada }, refresco = refresco) {
                     if (puedeAnclar) {
                         OutlinedButton(onClick = {
                             val ok = runCatching {
@@ -226,6 +226,7 @@ fun PantallaAjustes(refresco: Int, relleno: PaddingValues, onEditarPredeterminad
         }
 
         SeccionPermisoCalendario()
+        SeccionActividad()
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -257,7 +258,7 @@ fun PantallaAjustes(refresco: Int, relleno: PaddingValues, onEditarPredeterminad
                 Text(
                     "Datos meteorológicos: Open-Meteo.com, licencia CC BY 4.0. Solo se envían coordenadas " +
                         "redondeadas (unos 1–2 km) o el nombre de la ciudad que busques. Sin cuentas ni analítica. " +
-                        "Los eventos del calendario nunca salen del móvil.",
+                        "Los eventos del calendario y los datos de actividad nunca salen del móvil.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

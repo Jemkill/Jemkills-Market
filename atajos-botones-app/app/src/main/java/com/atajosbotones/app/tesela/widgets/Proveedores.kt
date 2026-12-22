@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.util.Log
 import com.atajosbotones.app.tesela.Tesela
 import com.atajosbotones.app.tesela.datos.Paletas
+import com.atajosbotones.app.tesela.trabajo.ActividadWorker
 import com.atajosbotones.app.tesela.trabajo.CalendarioWorker
 import com.atajosbotones.app.tesela.trabajo.TiempoWorker
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,10 @@ abstract class WidgetBase(private val tipo: TipoWidget) : AppWidgetProvider() {
             TiempoWorker.ahora(contexto)
         }
         if (tipo.usaAgenda) CalendarioWorker.programar(contexto)
+        if (tipo.usaActividad) {
+            ActividadWorker.programar(contexto)
+            ActividadWorker.ahora(contexto)
+        }
     }
 
     override fun onDeleted(contexto: Context, ids: IntArray) {
@@ -39,6 +44,7 @@ abstract class WidgetBase(private val tipo: TipoWidget) : AppWidgetProvider() {
     override fun onDisabled(contexto: Context) {
         // Era el último widget de este tipo: si ya no queda ninguno con tiempo, se deja de consultar.
         if (tipo.usaTiempo && !Actualizador.hayWidgetsDeTiempo(contexto)) TiempoWorker.cancelar(contexto)
+        if (tipo.usaActividad && !Actualizador.hayWidgetsDeActividad(contexto)) ActividadWorker.cancelar(contexto)
     }
 
     private fun enSegundoPlano(contexto: Context, bloque: suspend () -> Unit) {
@@ -69,3 +75,6 @@ class WidgetRelojHoras : WidgetBase(TipoWidget.RELOJ_HORAS)
 class WidgetRelojAnalogico : WidgetBase(TipoWidget.RELOJ_ANALOGICO)
 class WidgetRelojAnalogicoTiempo : WidgetBase(TipoWidget.RELOJ_ANALOGICO_TIEMPO)
 class WidgetResumen : WidgetBase(TipoWidget.RESUMEN)
+class WidgetActividad : WidgetBase(TipoWidget.ACTIVIDAD)
+class WidgetActividadLinea : WidgetBase(TipoWidget.ACTIVIDAD_LINEA)
+class WidgetActividadAnillos : WidgetBase(TipoWidget.ACTIVIDAD_ANILLOS)

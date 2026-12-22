@@ -15,6 +15,11 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_CALENDAR" tools:node="remove" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" tools:node="remove" />
 
     <application>
         <!-- Shh (y LED, que recibe las notificaciones a través de Shh) -->
@@ -57,6 +62,10 @@
         <receiver android:name=".tesela.widgets.WidgetCalLinea" tools:node="remove" />
         <receiver android:name=".tesela.widgets.WidgetCalAgenda" tools:node="remove" />
         <receiver android:name=".tesela.widgets.WidgetResumen" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetActividad" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetActividadLinea" tools:node="remove" />
+        <receiver android:name=".tesela.widgets.WidgetActividadAnillos" tools:node="remove" />
+        <activity-alias android:name=".tesela.ui.UsoActividad" tools:node="remove" />
         <receiver android:name=".tesela.widgets.WidgetCalMesHoy" tools:node="remove" />
         <receiver android:name=".tesela.widgets.WidgetRelojDigital" tools:node="remove" />
         <receiver android:name=".tesela.widgets.WidgetRelojFecha" tools:node="remove" />

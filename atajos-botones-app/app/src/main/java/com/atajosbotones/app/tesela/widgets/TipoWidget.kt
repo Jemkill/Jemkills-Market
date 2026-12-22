@@ -8,6 +8,7 @@ import com.atajosbotones.app.R
 enum class Familia(val titulo: String) {
     CALENDARIO("Calendario"),
     RELOJ("Reloj"),
+    ACTIVIDAD("Actividad"),
 }
 
 /** Cada estilo/tamaño es un proveedor distinto: así aparece por separado en el selector de widgets. */
@@ -21,6 +22,7 @@ enum class TipoWidget(
     val clase: Class<out AppWidgetProvider>,
     val usaTiempo: Boolean = false,
     val usaAgenda: Boolean = false,
+    val usaActividad: Boolean = false,
 ) {
     CAL_MES(R.string.tesela_w_cal_mes_nombre, R.string.tesela_w_cal_mes_descripcion, Familia.CALENDARIO,
         R.layout.tesela_widget_cal_mes, 2, 2, WidgetCalMes::class.java),
@@ -50,7 +52,14 @@ enum class TipoWidget(
     RELOJ_ANALOGICO_TIEMPO(R.string.tesela_w_reloj_analogico_tiempo_nombre, R.string.tesela_w_reloj_analogico_tiempo_descripcion, Familia.RELOJ,
         R.layout.tesela_widget_reloj_analogico_tiempo, 2, 2, WidgetRelojAnalogicoTiempo::class.java, usaTiempo = true),
     RESUMEN(R.string.tesela_w_resumen_nombre, R.string.tesela_w_resumen_descripcion, Familia.RELOJ,
-        R.layout.tesela_widget_resumen, 4, 2, WidgetResumen::class.java, usaTiempo = true, usaAgenda = true);
+        R.layout.tesela_widget_resumen, 4, 2, WidgetResumen::class.java, usaTiempo = true, usaAgenda = true),
+
+    ACTIVIDAD(R.string.tesela_w_actividad_nombre, R.string.tesela_w_actividad_descripcion, Familia.ACTIVIDAD,
+        R.layout.tesela_widget_actividad, 4, 2, WidgetActividad::class.java, usaActividad = true),
+    ACTIVIDAD_LINEA(R.string.tesela_w_actividad_linea_nombre, R.string.tesela_w_actividad_linea_descripcion, Familia.ACTIVIDAD,
+        R.layout.tesela_widget_actividad_linea, 3, 1, WidgetActividadLinea::class.java, usaActividad = true),
+    ACTIVIDAD_ANILLOS(R.string.tesela_w_actividad_anillos_nombre, R.string.tesela_w_actividad_anillos_descripcion, Familia.ACTIVIDAD,
+        R.layout.tesela_widget_actividad_anillos, 2, 2, WidgetActividadAnillos::class.java, usaActividad = true);
 
     fun nombre(contexto: Context): String = contexto.getString(nombreRes)
     fun descripcion(contexto: Context): String = contexto.getString(descripcionRes)
@@ -97,6 +106,12 @@ enum class TipoWidget(
                 bajo -> if (estrecho) RELOJ_DIGITAL else RELOJ_FECHA
                 ancho < 230f -> RELOJ_TIEMPO
                 else -> this
+            }
+            ACTIVIDAD, ACTIVIDAD_LINEA, ACTIVIDAD_ANILLOS -> when {
+                ancho < 150f -> ACTIVIDAD_ANILLOS
+                bajo -> ACTIVIDAD_LINEA
+                this == ACTIVIDAD_ANILLOS && ancho < 230f -> this
+                else -> if (ancho < 190f) ACTIVIDAD_ANILLOS else ACTIVIDAD
             }
             RELOJ_ANALOGICO -> if (bajo) RELOJ_DIGITAL else this
             RELOJ_ANALOGICO_TIEMPO -> when {

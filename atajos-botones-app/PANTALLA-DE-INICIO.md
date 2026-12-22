@@ -428,6 +428,21 @@ alta. Y `TaskSnapshot.getHardwareBuffer()` devuelve null fuera del sistema aunqu
 `mSnapshot`. **Probado por ADB en el Redmi (build 154)**: salen las capturas y tocar una tarjeta vuelve a la app.
 Sin probar quitar tarjetas (no se cerraron apps del usuario).
 
+## Widgets de actividad con anillos (2026-12-22)
+
+Petición del usuario: un widget de Google Fit mejorado, parecido al de Fitness de iOS. Tres tipos de `tesela/`
+(solo en Catapult, no en la app Tesela suelta): `ACTIVIDAD` 4×2 (anillos y cifras con objetivo), `ACTIVIDAD_LINEA` 3×1
+y `ACTIVIDAD_ANILLOS` 2×2. Rojo = calorías totales del día (con las de reposo, como Fit), verde = minutos de ejercicio
+(minutos con 60 pasos o más, o la duración de los entrenamientos), azul = pasos. Negros de serie; con un tema Material
+You los anillos toman los colores del fondo.
+
+- **Datos** (`tesela/datos/Actividad.kt`): Fit no se puede leer directamente; los comparte en **Health Connect**, que en
+  Android 14+ es del sistema (`android.health.connect`, sin librerías). Hay que conectar Fit a Health Connect dentro de
+  Fit y dar permiso a Catapult (menú lateral › Widgets › Ajustes › «Actividad»). Primero se piden solo los datos de Fit;
+  si hoy no ha mandado nada, los de todas las apps.
+- Se relee cada 15 min (`ActividadWorker`, necesita el permiso de segundo plano) y al volver a la pantalla de inicio.
+- `UsoActividad` (alias en el manifiesto) es obligatorio: sin él Android no deja pedir los permisos de salud.
+
 ## Widget «Resumen» de Tesela (2026-12-18)
 
 4×2 (`TipoWidget.RESUMEN`, `WidgetResumen`): hora, día y tiempo (de la ubicación si el tiempo está en automático) a la

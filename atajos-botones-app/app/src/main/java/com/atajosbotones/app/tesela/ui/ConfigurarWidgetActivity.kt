@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.atajosbotones.app.tesela.Tesela
 import com.atajosbotones.app.tesela.datos.Paletas
+import com.atajosbotones.app.tesela.trabajo.ActividadWorker
 import com.atajosbotones.app.tesela.trabajo.CalendarioWorker
 import com.atajosbotones.app.tesela.trabajo.TiempoWorker
 import com.atajosbotones.app.tesela.widgets.Actualizador
@@ -41,13 +42,14 @@ class ConfigurarWidgetActivity : ComponentActivity() {
                 EditorWidget(
                     titulo = "Personaliza el widget",
                     tipo = tipo,
-                    paletaInicial = Paletas.de(this, widgetId),
+                    paletaInicial = Paletas.de(this, widgetId, tipo),
                     textoGuardar = "Colocar",
                     onCancelar = { finish() },
                     onGuardar = { paleta -> guardar(widgetId, tipo, paleta) },
                     extra = {
                         if (tipo.usaTiempo) SeccionUbicacion()
                         if (tipo.usaAgenda) SeccionPermisoCalendario()
+                        if (tipo.usaActividad) SeccionActividad()
                     },
                 )
             }
@@ -66,6 +68,10 @@ class ConfigurarWidgetActivity : ComponentActivity() {
             TiempoWorker.ahora(contexto)
         }
         if (tipo.usaAgenda) CalendarioWorker.programar(contexto)
+        if (tipo.usaActividad) {
+            ActividadWorker.programar(contexto)
+            ActividadWorker.ahora(contexto)
+        }
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
         finish()
     }

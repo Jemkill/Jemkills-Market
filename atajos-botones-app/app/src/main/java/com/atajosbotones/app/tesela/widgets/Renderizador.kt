@@ -4,12 +4,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Build
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.view.View
 import android.widget.RemoteViews
 import com.atajosbotones.app.R
+import com.atajosbotones.app.tesela.datos.Actividad
 import com.atajosbotones.app.tesela.datos.Agenda
 import com.atajosbotones.app.tesela.datos.AlmacenTiempo
 import com.atajosbotones.app.tesela.datos.CodigosTiempo
+import com.atajosbotones.app.tesela.datos.DatosActividad
 import com.atajosbotones.app.tesela.datos.Paleta
 import com.atajosbotones.app.tesela.datos.Pictogramas
 import com.atajosbotones.app.tesela.datos.opaco
@@ -105,6 +110,7 @@ object Renderizador {
                 p.tiempo(ZONA_TIEMPO)
                 p.proximosConPictograma()
             }
+            TipoWidget.ACTIVIDAD, TipoWidget.ACTIVIDAD_LINEA, TipoWidget.ACTIVIDAD_ANILLOS -> p.actividad(tipo)
             TipoWidget.RELOJ_ANALOGICO, TipoWidget.RELOJ_ANALOGICO_TIEMPO -> {
                 p.relojAnalogico()
                 p.alTocar(R.id.raiz, ZONA_HORA) { Aperturas.reloj(it) }
@@ -311,6 +317,64 @@ object Renderizador {
                 eventos.forEach { e -> rv.addView(R.id.res_lista, fila(e.titulo, Agenda.cuando(contexto, e))) }
             }
             alTocar(R.id.zona_eventos, ZONA_FECHA) { Aperturas.calendario(it) }
+        }
+
+        // ---------- Actividad: anillos de calorías, ejercicio y pasos ----------
+
+        fun actividad(tipo: TipoWidget) {
+            val permiso = vistaPrevia || Actividad.tienePermiso(contexto)
+            val d = if (vistaPrevia) DatosActividad.EJEMPLO else Actividad.datos(contexto)
+            val o = Actividad.objetivos(contexto)
+            val colores = Anillos.colores(contexto, paleta)
+            val partes = listOf(
+                d.kcal.toFloat() / o.kcal.coerceAtLeast(1),
+                d.minutos.toFloat() / o.minutos.coerceAtLeast(1),
+                d.pasos.toFloat() / o.pasos.coerceAtLeast(1),
+            )
+            rv.setImageViewBitmap(R.id.act_anillos, Anillos.dibujar(partes, colores))
+            rv.setContentDescription(
+                R.id.act_anillos,
+                "${d.kcal} de ${o.kcal} kilocalorías, ${d.minutos} de ${o.minutos} minutos de ejercicio, ${d.pasos} de ${o.pasos} pasos",
+            )
+            // Sin permiso: al tocar, a los ajustes de los widgets, donde se da.
+            alTocar(R.id.raiz, ZONA_TODO) {
+                if (permiso) Aperturas.fit(it) else Aperturas.app(it, MainActivity.SECCION_AJUSTES)
+            }
+            if (tipo == TipoWidget.ACTIVIDAD_ANILLOS) return
+
+            fun num(n: Int) = String.format(Locale("es", "ES"), "%,d", n)
+            val valores = listOf(R.id.act_kcal, R.id.act_minutos, R.id.act_pasos)
+            valores.forEachIndexed { i, id -> rv.setTextColor(id, colores[i].fin) }
+            if (tipo == TipoWidget.ACTIVIDAD_LINEA) {
+                rv.setTextViewText(R.id.act_kcal, if (permiso) num(d.kcal) else "–")
+                rv.setTextViewText(R.id.act_minutos, if (permiso) num(d.minutos) else "–")
+                rv.setTextViewText(R.id.act_pasos, if (permiso) num(d.pasos) else "–")
+            } else {
+                fun valor(n: Int, meta: Int, unidad: String) = SpannableStringBuilder(if (permiso) num(n) else "–").apply {
+                    val i = length
+                    append("/${num(meta)} $unidad")
+                    setSpan(RelativeSizeSpan(0.68f), i, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                rv.setTextViewText(R.id.act_kcal, valor(d.kcal, o.kcal, "KCAL"))
+                rv.setTextViewText(R.id.act_minutos, valor(d.minutos, o.minutos, "MIN"))
+                rv.setTextViewText(R.id.act_pasos, valor(d.pasos, o.pasos, ""))
+                texto(R.id.act_t_kcal)
+                texto(R.id.act_t_minutos)
+                texto(R.id.act_t_pasos)
+                rv.setTextViewText(
+                    R.id.act_t_pasos,
+                    when {
+                        !permiso -> "Pasos · toca para conectar"
+                        d.metros > 0 -> String.format(Locale("es", "ES"), "Pasos · %.1f km", d.metros / 1000f)
+                        else -> "Pasos"
+                    },
+                )
+            }
+            if (tipo == TipoWidget.ACTIVIDAD_LINEA) {
+                secundario(R.id.act_t_kcal)
+                secundario(R.id.act_t_minutos)
+                secundario(R.id.act_t_pasos)
+            }
         }
 
         // ---------- Reloj analógico ----------
