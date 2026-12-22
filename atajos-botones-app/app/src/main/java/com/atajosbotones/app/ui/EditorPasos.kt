@@ -84,6 +84,8 @@ import com.atajosbotones.app.datos.formatearSegundos
 import com.atajosbotones.app.datos.hhmm
 import com.atajosbotones.app.logica.Condiciones
 import com.atajosbotones.app.logica.Enlaces
+import com.atajosbotones.app.logica.Funciones
+import com.atajosbotones.app.shh.repo as repoShh
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -102,6 +104,7 @@ enum class TipoPaso(val texto: String, val grupo: GrupoPaso) {
     RUTINA("Ejecutar una de tus rutinas", GrupoPaso.ABRIR),
     LINTERNA("Linterna", GrupoPaso.MOVIL),
     DND("No molestar", GrupoPaso.MOVIL),
+    CONCENTRACION("Modo de concentración (Shh)", GrupoPaso.MOVIL),
     SONIDO("Modo de sonido (sonido, vibración, silencio)", GrupoPaso.MOVIL),
     VOLUMEN("Volumen", GrupoPaso.MOVIL),
     BRILLO("Brillo", GrupoPaso.MOVIL),
@@ -243,6 +246,7 @@ fun EditorPasos(pasos: SnapshotStateList<Paso>, modifier: Modifier = Modifier) {
         TipoPaso.RUTINA -> DialogoRutinas(alElegir = { id, nombre -> anadir(Paso.EjecutarRutina(id, nombre)) }, alCerrar = cerrar)
         TipoPaso.LINTERNA -> DialogoOpciones("Linterna", Modo.entries, { it.texto }, { anadir(Paso.Linterna(it)) }, cerrar)
         TipoPaso.DND -> DialogoOpciones("No molestar", Modo.entries, { it.texto }, { anadir(Paso.NoMolestar(it)) }, cerrar)
+        TipoPaso.CONCENTRACION -> DialogoConcentracion(alAceptar = anadir, alCerrar = cerrar)
         TipoPaso.SONIDO -> DialogoOpciones("Modo de sonido", ModoSonido.entries, { it.texto }, { anadir(Paso.Sonido(it)) }, cerrar)
         TipoPaso.VOLUMEN -> DialogoVolumen(alAceptar = anadir, alCerrar = cerrar)
         TipoPaso.BRILLO -> DialogoBrillo(alAceptar = anadir, alCerrar = cerrar)
@@ -674,7 +678,7 @@ private fun DialogoTipoPaso(alElegir: (TipoPaso) -> Unit, alCerrar: () -> Unit) 
                             modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                         )
                     }
-                    items(TipoPaso.entries.filter { it.grupo == grupo }, key = { it.name }) { tipo ->
+                    items(TipoPaso.entries.filter { it.grupo == grupo && (Funciones.extras || it != TipoPaso.CONCENTRACION) }, key = { it.name }) { tipo ->
                         Text(
                             tipo.texto,
                             Modifier
@@ -701,6 +705,22 @@ private fun DialogoConexion(alAceptar: (Paso) -> Unit, alCerrar: () -> Unit) {
         DialogoOpciones("¿Qué conexión?", TipoConexion.entries, { it.texto }, { tipo = it }, alCerrar)
     } else {
         DialogoOpciones(t.texto, Modo.entries, { it.texto }, { alAceptar(Paso.Conexion(t, it)) }, alCerrar)
+    }
+}
+
+/** Primero qué hacer y luego con qué modo de Shh. */
+@Composable
+private fun DialogoConcentracion(alAceptar: (Paso) -> Unit, alCerrar: () -> Unit) {
+    val shh = LocalContext.current.repoShh
+    val modos by shh.perfiles.collectAsStateWithLifecycle(initialValue = emptyList())
+    LaunchedEffect(Unit) { shh.asegurarPerfil() }
+    var accion by remember { mutableStateOf<Modo?>(null) }
+    val a = accion
+    if (a == null) {
+        DialogoOpciones("Modo de concentración", Modo.entries, { it.texto }, { accion = it }, alCerrar)
+    } else {
+        val opciones = modos.map { it.id to it.nombre } + if (a == Modo.APAGAR) listOf(0L to "El que esté encendido") else emptyList()
+        DialogoOpciones("¿Qué modo?", opciones, { it.second }, { alAceptar(Paso.Concentracion(a, it.first, it.second)) }, alCerrar)
     }
 }
 

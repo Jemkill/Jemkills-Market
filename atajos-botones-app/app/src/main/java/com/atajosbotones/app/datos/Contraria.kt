@@ -61,6 +61,9 @@ object Contraria {
                 is Paso.NoMolestar -> p.copy(modo = p.modo.contrario())
                 is Paso.Conexion -> p.copy(modo = p.modo.contrario())
                 is Paso.Rotacion -> p.copy(modo = p.modo.contrario())
+                is Paso.Concentracion ->
+                    if (p.perfilId != 0L) p.copy(modo = p.modo.contrario())
+                    else null.also { avisos += "«${p.descripcion}»: no se sabe qué modo había; añade tú el que quieras encender." }
                 is Paso.Sonido -> when (p.modo) {
                     ModoSonido.SILENCIO, ModoSonido.VIBRACION -> Paso.Sonido(ModoSonido.NORMAL)
                     ModoSonido.NORMAL -> Paso.Sonido(ModoSonido.SILENCIO).also {

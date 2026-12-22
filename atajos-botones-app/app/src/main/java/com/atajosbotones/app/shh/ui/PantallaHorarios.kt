@@ -82,7 +82,7 @@ fun PantallaHorarios(alVolver: () -> Unit) {
             ) {
                 item {
                     Text(
-                        "Al llegar la hora de inicio se activa el perfil elegido; al llegar la de fin se desactiva " +
+                        "Al llegar la hora de inicio se activa el modo elegido; al llegar la de fin se desactiva " +
                             "(solo si lo activó el horario). Si la hora de fin es anterior a la de inicio, termina al día siguiente.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -150,7 +150,7 @@ private fun TarjetaHorario(
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Perfil", style = MaterialTheme.typography.labelMedium)
+                    Text("Modo", style = MaterialTheme.typography.labelMedium)
                     Box {
                         TextButton(onClick = { menu = true }) { Text(nombrePerfil) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {

@@ -281,6 +281,16 @@ sealed interface Paso {
         override val descripcion get() = "${accion.texto} $etiqueta"
     }
 
+    /** Un modo de concentración de Shh; [perfilId] 0 = el que esté encendido (solo para apagar). */
+    data class Concentracion(val modo: Modo, val perfilId: Long, val nombre: String) : Paso {
+        override val descripcion get() = when {
+            perfilId == 0L -> "Apagar el modo de concentración"
+            modo == Modo.ENCENDER -> "Encender el modo «$nombre»"
+            modo == Modo.APAGAR -> "Apagar el modo «$nombre»"
+            else -> "Encender o apagar el modo «$nombre»"
+        }
+    }
+
     data class Notificacion(val titulo: String, val texto: String, val enlace: String?) : Paso {
         override val descripcion get() = "Mostrar aviso «$titulo»"
     }
@@ -405,6 +415,8 @@ object CodecPasos {
             is Paso.Conexion -> o.put("tipo", "conexion").put("conexion", p.tipo.name).put("modo", p.modo.name)
             is Paso.ControlApp -> o.put("tipo", "controlapp").put("accion", p.accion.name).put("paquete", p.paquete)
                 .put("etiqueta", p.etiqueta)
+            is Paso.Concentracion -> o.put("tipo", "concentracion").put("modo", p.modo.name).put("perfil", p.perfilId)
+                .put("nombre", p.nombre)
             is Paso.Notificacion -> o.put("tipo", "aviso").put("titulo", p.titulo).put("texto", p.texto)
                 .put("enlace", p.enlace ?: "")
             is Paso.Confirmar -> o.put("tipo", "confirmar").put("pregunta", p.pregunta)
@@ -447,6 +459,9 @@ object CodecPasos {
                     AccionApp.valueOf(o.getString("accion")),
                     o.getString("paquete"),
                     o.optString("etiqueta", o.getString("paquete")),
+                )
+                "concentracion" -> Paso.Concentracion(
+                    Modo.valueOf(o.getString("modo")), o.getLong("perfil"), o.optString("nombre"),
                 )
                 "aviso" -> Paso.Notificacion(
                     o.getString("titulo"),

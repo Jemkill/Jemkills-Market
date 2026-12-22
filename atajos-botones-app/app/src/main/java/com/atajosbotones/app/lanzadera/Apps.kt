@@ -133,10 +133,13 @@ object Apps {
         return if (ocultas.isEmpty()) lista else lista.filter { "a:" + it.cn.flattenToString() !in ocultas }
     }
 
+    /** Las que se ven en el cajón ahora: con un modo de concentración encendido pueden ser menos ([Modos]). */
+    fun delCajon(c: Context): List<AppEntry> = com.atajosbotones.app.logica.Modos.filtrar(c, visibles(c))
+
     /** Las más abiertas (el mismo contador que usa el Buscador). */
     fun frecuentes(c: Context, n: Int): List<AppEntry> {
         val usos = Motor.usos(c)
-        return visibles(c)
+        return delCajon(c)
             .map { it to usos.getInt(it.clave, 0) }
             .filter { it.second > 0 }
             .sortedByDescending { it.second }

@@ -1,5 +1,7 @@
 package com.atajosbotones.app.lanzadera
 
+import android.content.Context
+import android.content.Intent
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.CheckBox
@@ -9,11 +11,14 @@ import android.util.TypedValue
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.atajosbotones.app.buscador.AppEntry
+import com.atajosbotones.app.logica.Modos
 
-/** Elegir qué apps no salen en el cajón (siguen saliendo en el Buscador). */
+/** Elegir qué apps no salen en el cajón (siguen saliendo en el Buscador), o las del cajón de un modo de concentración. */
 class OcultasActivity : Pantalla() {
 
-    override val titulo = "Apps ocultas"
+    private val modo get() = intent.getLongExtra(MODO, 0L)
+
+    override val titulo get() = if (modo == 0L) "Apps ocultas" else intent.getStringExtra(NOMBRE) ?: "Apps"
 
     override fun usaScroll() = false
 
@@ -29,12 +34,16 @@ class OcultasActivity : Pantalla() {
             setPadding(dp(24), dp(48), dp(24), dp(8))
         })
         contenido.addView(TextView(this).apply {
-            text = "Las apps marcadas no salen en el cajón. Puedes seguir abriéndolas desde el Buscador."
+            text = when {
+                modo == 0L -> "Las apps marcadas no salen en el cajón. Puedes seguir abriéndolas desde el Buscador."
+                Modos.cajon(this@OcultasActivity, modo) == Modos.Cajon.SOLO -> "Con este modo encendido, en el cajón solo salen las apps marcadas."
+                else -> "Con este modo encendido, las apps marcadas no salen en el cajón."
+            }
             setTextColor(col.textoSec)
             setPadding(dp(24), 0, dp(24), dp(12))
         })
         val apps = Apps.lista
-        val ocultas = Ajustes.ocultas(this).toMutableSet()
+        val ocultas = (if (modo == 0L) Ajustes.ocultas(this) else Modos.apps(this, modo)).toMutableSet()
         val lista = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@OcultasActivity)
             setHasFixedSize(true)
@@ -74,7 +83,15 @@ class OcultasActivity : Pantalla() {
             val si = clave !in ocultas
             if (si) ocultas.add(clave) else ocultas.remove(clave)
             cb.isChecked = si
-            Ajustes.ocultar(this, clave, si)
+            if (modo == 0L) Ajustes.ocultar(this, clave, si) else Modos.ponerApps(this, modo, ocultas)
         }
+    }
+
+    companion object {
+        private const val MODO = "modo"
+        private const val NOMBRE = "nombre"
+
+        fun paraModo(c: Context, modo: Long, nombre: String): Intent =
+            Intent(c, OcultasActivity::class.java).putExtra(MODO, modo).putExtra(NOMBRE, "Cajón de «$nombre»")
     }
 }

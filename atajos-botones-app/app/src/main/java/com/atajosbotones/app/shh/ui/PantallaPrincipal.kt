@@ -102,7 +102,7 @@ fun PantallaPrincipal(
         ) {
             item {
               Column {
-                Text("Perfil", style = MaterialTheme.typography.labelLarge)
+                Text("Modo de concentración", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -123,7 +123,7 @@ fun PantallaPrincipal(
                     }
                     Box {
                         IconButton(onClick = { menuPerfil = true }, enabled = perfilActual != null) {
-                            Icon(Icons.Filled.Edit, contentDescription = "Editar perfil")
+                            Icon(Icons.Filled.Edit, contentDescription = "Editar modo")
                         }
                         DropdownMenu(expanded = menuPerfil, onDismissRequest = { menuPerfil = false }) {
                             DropdownMenuItem(
@@ -131,7 +131,7 @@ fun PantallaPrincipal(
                                 onClick = { menuPerfil = false; dialogoRenombrar = perfilActual },
                             )
                             DropdownMenuItem(
-                                text = { Text("Eliminar perfil") },
+                                text = { Text("Eliminar modo") },
                                 enabled = perfiles.size > 1,
                                 onClick = { menuPerfil = false; dialogoBorrar = perfilActual },
                             )
@@ -158,7 +158,7 @@ fun PantallaPrincipal(
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("Qué hace este perfil", style = MaterialTheme.typography.titleMedium)
+                        Text("A quién silencia", style = MaterialTheme.typography.titleMedium)
                         Row(Modifier.fillMaxWidth().clickable { cambiarSolo(false) }, verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = !solo, onClick = { cambiarSolo(false) })
                             Text("Silenciar a estos contactos")
@@ -179,6 +179,8 @@ fun PantallaPrincipal(
                     }
                 }
             }
+
+            perfilActual?.let { p -> item { TarjetaModo(p.id, p.nombre, revision) } }
 
             if (faltanPermisos) {
                 item {
@@ -203,7 +205,7 @@ fun PantallaPrincipal(
             if (contactos.isEmpty()) {
                 item {
                     Text(
-                        "Todavía no hay contactos en este perfil. Pulsa «Añadir contactos» para elegirlos de la agenda.",
+                        "Todavía no hay contactos en este modo. Pulsa «Añadir contactos» para elegirlos de la agenda.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -226,7 +228,7 @@ fun PantallaPrincipal(
 
     if (dialogoNuevo) {
         DialogoTexto(
-            titulo = "Nuevo perfil",
+            titulo = "Nuevo modo",
             inicial = "",
             etiqueta = "Nombre (p. ej. Trabajo, Dormir)",
             confirmar = "Crear",
@@ -241,7 +243,7 @@ fun PantallaPrincipal(
         DialogoTexto(
             titulo = "Cambiar nombre",
             inicial = p.nombre,
-            etiqueta = "Nombre del perfil",
+            etiqueta = "Nombre del modo",
             confirmar = "Guardar",
             alCerrar = { dialogoRenombrar = null },
             alConfirmar = { nombre ->
@@ -253,7 +255,7 @@ fun PantallaPrincipal(
     dialogoBorrar?.let { p ->
         DialogoConfirmar(
             titulo = "Eliminar «${p.nombre}»",
-            texto = "Se borrarán sus contactos silenciados y sus horarios. La bandeja no se toca.",
+            texto = "Se borrarán sus contactos, sus horarios y lo que cambia en el móvil. La bandeja no se toca.",
             confirmar = "Eliminar",
             alCerrar = { dialogoBorrar = null },
             alConfirmar = {

@@ -49,7 +49,7 @@ fun PantallaAjustes(alConfiguracion: () -> Unit, alHorarios: () -> Unit) {
             item {
                 TarjetaPaso(
                     "Horarios",
-                    "Activa un perfil automáticamente a ciertas horas (por ejemplo, de 23:00 a 7:00 entre semana).",
+                    "Activa un modo automáticamente a ciertas horas (por ejemplo, de 23:00 a 7:00 entre semana).",
                     null,
                 ) {
                     Button(onClick = alHorarios) { Text("Programar") }

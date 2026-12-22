@@ -1,5 +1,6 @@
 package com.atajosbotones.app.profundidad
 
+import com.atajosbotones.app.logica.Momentos
 import com.atajosbotones.app.logica.atrasComoSiempre
 import android.app.Activity
 import android.app.KeyguardManager
@@ -42,14 +43,22 @@ class BloqueoProfundidadActivity : Activity() {
     override fun onStart() {
         super.onStart()
         aLaVista = true
-        cargarSiCambio()
+        Momentos.oyentes.add(alCambiarModo)
+        alCambiarModo()
         com.atajosbotones.app.lanzadera.FranjaSuperior.actualizar()
     }
 
     override fun onStop() {
         aLaVista = false
+        Momentos.oyentes.remove(alCambiarModo)
         com.atajosbotones.app.lanzadera.FranjaSuperior.actualizar()
         super.onStop()
+    }
+
+    /** Un modo de concentración encendido o apagado (por una rutina, un horario…) con el bloqueo delante. */
+    private val alCambiarModo: () -> Unit = {
+        Galeria.revisar(this)
+        cargarSiCambio()
     }
 
     private lateinit var vista: VistaProfundidad

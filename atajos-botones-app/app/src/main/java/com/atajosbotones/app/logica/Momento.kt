@@ -110,7 +110,7 @@ object Momentos {
             }
             "$dias, de ${hora(m.inicio)} a ${hora(m.fin)}"
         }
-        is Momento.ConShh -> if (m.perfil == 0L) "Con Shh encendido" else "Con Shh en «${nombres[m.perfil] ?: "un perfil borrado"}»"
+        is Momento.ConShh -> if (m.perfil == 0L) "Con Shh encendido" else "Con Shh en «${nombres[m.perfil] ?: "un modo borrado"}»"
     }
 
     /** Pregunta cuándo; [siempre] es el nombre de la opción sin condiciones. */
@@ -179,7 +179,7 @@ object Momentos {
                 return@launch
             }
             AlertDialog.Builder(a)
-                .setTitle("¿Con qué perfil de Shh?")
+                .setTitle("¿Con qué modo de Shh?")
                 .setItems((listOf("Cualquiera") + perfiles.map { it.nombre }).toTypedArray()) { _, i ->
                     listo(Momento.ConShh(if (i == 0) 0L else perfiles[i - 1].id))
                 }

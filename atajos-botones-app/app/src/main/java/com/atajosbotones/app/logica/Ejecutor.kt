@@ -24,6 +24,7 @@ import com.atajosbotones.app.datos.ModoSonido
 import com.atajosbotones.app.datos.Paso
 import com.atajosbotones.app.datos.Rutina
 import com.atajosbotones.app.servicio.ServicioAtajos
+import com.atajosbotones.app.shh.logica.ControlModo
 import com.atajosbotones.app.ui.EjecutarActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -280,6 +281,16 @@ class Ejecutor(private val app: AtajosApp) {
 
             is Paso.Conexion -> withContext(Dispatchers.IO) { Poderes.conexion(app, paso.tipo, paso.modo) }
                 ?.let { aviso("«${paso.descripcion}»: $it") }
+
+            is Paso.Concentracion -> {
+                if (!Funciones.extras) return aviso("«${paso.descripcion}»: esta versión de Catapult no lleva Shh.")
+                val encender = when (paso.modo) {
+                    Modo.ENCENDER -> true
+                    Modo.APAGAR -> false
+                    Modo.ALTERNAR -> null
+                }
+                ControlModo.aplicar(app, encender, paso.perfilId, paso.nombre)?.let { aviso("«${paso.descripcion}»: $it") }
+            }
 
             is Paso.ControlApp -> withContext(Dispatchers.IO) { Poderes.controlApp(app, paso.accion, paso.paquete) }
                 ?.let { aviso("«${paso.descripcion}»: $it") }

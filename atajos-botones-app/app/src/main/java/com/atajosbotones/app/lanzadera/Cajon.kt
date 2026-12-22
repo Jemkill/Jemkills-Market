@@ -147,7 +147,7 @@ class Cajon(private val act: InicioActivity) : FrameLayout(act) {
             }
         }
         inicioApps = nuevas.size
-        Apps.visibles(act).forEach { nuevas.add(Fila.App(it)) }
+        Apps.delCajon(act).forEach { nuevas.add(Fila.App(it)) }
         filas = nuevas
         adaptador.notifyDataSetChanged()
     }

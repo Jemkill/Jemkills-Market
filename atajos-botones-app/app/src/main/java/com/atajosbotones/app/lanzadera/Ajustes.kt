@@ -2,6 +2,7 @@ package com.atajosbotones.app.lanzadera
 
 import android.content.ComponentName
 import android.content.Context
+import com.atajosbotones.app.logica.Modos
 import com.atajosbotones.app.logica.Momento
 import android.content.Intent
 import android.content.SharedPreferences
@@ -266,7 +267,9 @@ object Escritorio {
     /** Las páginas que ahora no toca ver. Nunca todas: si ninguna tocara, se ven las que haya. */
     fun escondidas(c: Context): Set<Int> {
         val m = momentos(c)
-        val fuera = m.indices.filter { !m[it].activo() }.toSet()
+        // Con un modo de concentración que elige páginas, manda él; si no, el momento de cada una.
+        val delModo = Modos.paginasAhora(c)
+        val fuera = m.indices.filter { if (delModo != null) it !in delModo else !m[it].activo() }.toSet()
         return if (fuera.size == m.size) emptySet() else fuera
     }
 
@@ -283,6 +286,7 @@ object Escritorio {
         val n = paginas(c)
         if (n <= 1 || pagina !in 0 until n) return
         guardarMomentos(c, momentos(c).filterIndexed { i, _ -> i != pagina })
+        Modos.alBorrarPagina(c, pagina)
         val sp = Ajustes.sp(c)
         val e = sp.edit()
         for (i in pagina until n - 1) e.putString(clave(i), sp.getString(clave(i + 1), "") ?: "")
@@ -294,6 +298,7 @@ object Escritorio {
         val n = paginas(c)
         if (de !in 0 until n || a !in 0 until n || de == a) return
         guardarMomentos(c, momentos(c).toMutableList().apply { add(a, removeAt(de)) })
+        Modos.alMoverPagina(c, de, a)
         val sp = Ajustes.sp(c)
         val textos = (0 until n).map { sp.getString(clave(it), "") ?: "" }.toMutableList()
         textos.add(a, textos.removeAt(de))

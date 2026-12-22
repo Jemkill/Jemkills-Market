@@ -39,6 +39,7 @@ import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import com.atajosbotones.app.R
+import com.atajosbotones.app.logica.Modos
 import com.atajosbotones.app.logica.Momento
 import com.atajosbotones.app.logica.Momentos
 import com.atajosbotones.app.buscador.Prefs
@@ -134,6 +135,9 @@ class InicioActivity : Activity() {
 
     /** Las páginas escondidas la última vez que se miró (null: aún no se ha mirado). */
     private var escondidas: Set<Int>? = null
+
+    /** Las apps que un modo de concentración dejaba ver en el cajón la última vez ([Modos.firmaCajon]). */
+    private var modoCajon: String? = null
 
     // ------------------------------------------------------------------ ciclo de vida
 
@@ -601,6 +605,11 @@ class InicioActivity : Activity() {
 
     /** Esconde las páginas que ahora no tocan y, si eso ha cambiado, va a la que toca. Editando se ven todas. */
     private fun revisarMomentos() {
+        val firma = Modos.firmaCajon(this)
+        if (firma != modoCajon) {
+            modoCajon = firma
+            cajon.recargar()
+        }
         val fuera = if (editando) emptySet() else Escritorio.escondidas(this)
         paginador.ocultas = fuera
         puntos.total = paginador.cuantas

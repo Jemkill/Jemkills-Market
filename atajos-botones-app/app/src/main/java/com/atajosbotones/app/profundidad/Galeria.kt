@@ -2,6 +2,7 @@ package com.atajosbotones.app.profundidad
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.atajosbotones.app.logica.Modos
 import com.atajosbotones.app.logica.Momento
 import java.io.File
 
@@ -80,12 +81,14 @@ object Galeria {
         revisar(c)
     }
 
-    /** Pone la que toca ahora: la de un momento activo; si no, la elegida. Devuelve si ha cambiado. */
+    /** Pone la que toca ahora: la del modo de concentración encendido, la de un momento activo o la elegida. Devuelve si ha cambiado. */
     fun revisar(c: Context): Boolean {
         val conFoto = lista(c).filter { Profundidad.fondo(c, it).exists() }
         if (conFoto.isEmpty()) return false
         val elegida = elegida(c)
-        val toca = conFoto.firstOrNull { momento(c, it).let { m -> m !is Momento.Siempre && m.activo() } }
+        val delModo = Modos.bloqueoAhora(c)
+        val toca = conFoto.firstOrNull { it == delModo }
+            ?: conFoto.firstOrNull { momento(c, it).let { m -> m !is Momento.Siempre && m.activo() } }
             ?: conFoto.firstOrNull { it == elegida && momento(c, it) is Momento.Siempre }
             ?: conFoto.firstOrNull { momento(c, it) is Momento.Siempre }
             ?: conFoto.firstOrNull { it == elegida }

@@ -62,6 +62,7 @@ class Repositorio(contexto: Context) {
 
     suspend fun borrarPerfil(perfil: Perfil) {
         db.perfiles().borrar(perfil)
+        com.atajosbotones.app.logica.Modos.borrar(app, perfil.id)
         asegurarPerfil()
         Programador.reprogramar(app)
         refrescarEstadoVisible()

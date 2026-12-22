@@ -71,7 +71,7 @@ object Notificaciones {
         val notificacion = NotificationCompat.Builder(contexto, CANAL_ESTADO)
             .setSmallIcon(R.drawable.ic_catapulta)
             .setContentTitle("Shh activo · ${textoContactos(n)}")
-            .setContentText("Perfil: ${perfil?.nombre ?: "—"}")
+            .setContentText("Modo: ${perfil?.nombre ?: "—"}")
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
