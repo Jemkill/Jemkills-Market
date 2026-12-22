@@ -343,7 +343,9 @@ de HyperOS delante (p. ej. el PIN) sigue mandando su panel. Seguridad (`lanzader
 app, una notificación, una acción o un ajuste pide antes desbloquear (`requestDismissKeyguard`; el panel no se cierra
 hasta saber el resultado), y el texto de las notificaciones se esconde según la opción del bloqueo («Siempre», «Al
 reconocerte», «Nunca»), sin botones de acción. Los mosaicos que solo cambian algo (wifi, linterna…) funcionan sin
-desbloquear, como en HyperOS. Sin probar en el móvil.
+desbloquear, como en HyperOS. **Probado por ADB (build 164)**: baja sobre el bloqueo de Catapult con el texto oculto
+(«Desbloquea para ver el contenido») y la rueda de ajustes pide el PIN; al cancelarlo vuelve el bloqueo de Catapult.
+El primer deslizamiento tras encender la pantalla no lo abrió (el segundo sí): vigilar.
 
 ## Arreglos del bloqueo (2026-12-22)
 
