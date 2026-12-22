@@ -65,13 +65,29 @@ class PanelesActivity : Activity() {
             View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         setContentView(raiz)
         actual = this
+        sobreBloqueo()
         empezar(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        sobreBloqueo()
         empezar(intent)
+    }
+
+    /** Sobre la pantalla de bloqueo de Catapult, los paneles salen encima de ella. */
+    private fun sobreBloqueo() {
+        if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(TrasDesbloquear.bloqueado(this))
+    }
+
+    /** Con el móvil bloqueado, lo que se abra desde los paneles pide antes desbloquear. */
+    override fun startActivity(intent: Intent?, options: Bundle?) {
+        if (intent != null && TrasDesbloquear.bloqueado(this)) {
+            TrasDesbloquear.hacer(this) { super.startActivity(intent, options) }
+        } else {
+            super.startActivity(intent, options)
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -126,6 +142,11 @@ class PanelesActivity : Activity() {
 
     private fun terminar() {
         if (desCentro.abierto || desNotif.abierto || isFinishing) return
+        // Si espera a que desbloquees, se cierra después (si no, Android cancela la petición).
+        if (TrasDesbloquear.esperando) {
+            TrasDesbloquear.cuandoAcabe { terminar() }
+            return
+        }
         finish()
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)

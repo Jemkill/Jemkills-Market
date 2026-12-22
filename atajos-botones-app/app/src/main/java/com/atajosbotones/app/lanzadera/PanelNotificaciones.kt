@@ -333,7 +333,8 @@ class PanelNotificaciones(private val act: Activity, private val des: () -> Desl
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         })
-        val t = titulo(sbn)
+        val oculto = TrasDesbloquear.ocultarContenido(act)
+        val t = if (oculto) "" else titulo(sbn)
         if (t.isNotEmpty()) textos.addView(TextView(act).apply {
             text = t
             setTextColor(col.texto)
@@ -343,7 +344,7 @@ class PanelNotificaciones(private val act: Activity, private val des: () -> Desl
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, act.dp(2), 0, 0)
         })
-        val x = texto(sbn)
+        val x = if (oculto) "Desbloquea para ver el contenido" else texto(sbn)
         if (x.isNotEmpty()) textos.addView(TextView(act).apply {
             text = x
             setTextColor(col.textoSec)
@@ -352,7 +353,7 @@ class PanelNotificaciones(private val act: Activity, private val des: () -> Desl
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, act.dp(2), 0, 0)
         })
-        acciones(sbn, textos)
+        if (!oculto) acciones(sbn, textos)
         if (mas > 0) textos.addView(TextView(act).apply {
             text = if (mas == 1) "1 más · Toca aquí para verla" else "$mas más · Toca aquí para verlas"
             setTextColor(col.mosaicoOn)
@@ -484,7 +485,16 @@ class PanelNotificaciones(private val act: Activity, private val des: () -> Desl
         } else {
             null
         }
-        pi.send(act, 0, datos, null, null, null, opciones)
+        if (TrasDesbloquear.bloqueado(act)) {
+            TrasDesbloquear.hacer(act) {
+                try {
+                    pi.send(act, 0, datos, null, null, null, opciones)
+                } catch (_: Exception) {
+                }
+            }
+        } else {
+            pi.send(act, 0, datos, null, null, null, opciones)
+        }
         if (cerrar) postDelayed({ refrescar() }, 400)
         true
     } catch (_: Exception) {

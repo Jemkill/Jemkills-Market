@@ -334,6 +334,17 @@ desbloquear vuelven los gestos y se ocultan los botones. **Revisión (build 157)
 repetido) y que el servicio es el mismo; si no, las rehace. Si Android cierra Catapult, `revisarSinServicio` (desde el
 Vigilante cada 10 min y 8 s después de arrancar la app) vuelve a poner los botones.
 
+## Paneles de Catapult sobre su pantalla de bloqueo (2026-12-22)
+
+Antes, con el móvil bloqueado la franja superior se quitaba y bajaba el panel de HyperOS. Ahora, si delante está la
+pantalla de bloqueo de Catapult (`BloqueoProfundidadActivity.aLaVista`, de `onStart` a `onStop`) y Catapult es la
+pantalla de inicio, la franja sigue y `PanelesActivity` sale encima (`setShowWhenLocked` si está bloqueado). Con la
+de HyperOS delante (p. ej. el PIN) sigue mandando su panel. Seguridad (`lanzadera/TrasDesbloquear.kt`): abrir una
+app, una notificación, una acción o un ajuste pide antes desbloquear (`requestDismissKeyguard`; el panel no se cierra
+hasta saber el resultado), y el texto de las notificaciones se esconde según la opción del bloqueo («Siempre», «Al
+reconocerte», «Nunca»), sin botones de acción. Los mosaicos que solo cambian algo (wifi, linterna…) funcionan sin
+desbloquear, como en HyperOS. Sin probar en el móvil.
+
 ## Arreglos del bloqueo (2026-12-22)
 
 - **Cámara**: la cámara segura se abre encima del bloqueo y al cerrarla HyperOS enseñaba su bloqueo. Ahora

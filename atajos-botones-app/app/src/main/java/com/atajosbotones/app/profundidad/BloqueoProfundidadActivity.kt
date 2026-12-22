@@ -31,6 +31,23 @@ class BloqueoProfundidadActivity : Activity() {
         @Volatile
         var abierta = false
             private set
+
+        /** La pantalla de bloqueo de Catapult está a la vista (los paneles de Catapult pueden bajar encima). */
+        @Volatile
+        var aLaVista = false
+            private set
+    }
+
+    override fun onStart() {
+        super.onStart()
+        aLaVista = true
+        com.atajosbotones.app.lanzadera.FranjaSuperior.actualizar()
+    }
+
+    override fun onStop() {
+        aLaVista = false
+        com.atajosbotones.app.lanzadera.FranjaSuperior.actualizar()
+        super.onStop()
     }
 
     private lateinit var vista: VistaProfundidad
