@@ -481,9 +481,9 @@ Elegidas por el usuario de una lista de funciones de iOS (1, 3, 7 y 12).
 - **Centro de control**: botones de tres tamaños (`TamanoMosaico`) en varias páginas (`PaginasControl`); deslizar a la
   derecha en la primera sigue pasando a las notificaciones. Se guarda en `mosaicos` como `id,id*1,|,id*4`. Se edita con el lápiz.
 
-**Probado por ADB (builds 175-176)**: crear una pila desde el menú y arrastrando, deslizarla, sacar un widget y que siga tras
+**Probado por ADB (builds 175-177)**: crear una pila desde el menú y arrastrando, deslizarla, sacar un widget y que siga tras
 actualizar; página escondida (Shh apagado) y visible en su horario; tamaños y páginas del centro de control; galería del bloqueo y que
-una pantalla nueva sin foto se descarte. **Sin probar**: cambiar entre dos pantallas de bloqueo con foto y su horario.
+una pantalla nueva sin foto se descarte. También cambiar entre dos pantallas de bloqueo, a mano y por horario (con el móvil bloqueado), y que Atrás no cierre el bloqueo. **Sin probar**: encender Shh.
 
 **Botón de inicio**: Android pausa la actividad antes de `onNewIntent`, así que `reanudada` ya es falsa aunque la pantalla de inicio
 esté delante; por eso no volvía a la primera página. Se mira también `pausadaEn` (menos de 300 ms).
