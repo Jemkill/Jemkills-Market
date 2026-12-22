@@ -82,9 +82,11 @@ object GestosNavegacion {
         }
         vigilarModo(s)
         if (!toca(s)) {
-            // Regla de seguridad: sin franjas, siempre con botones (bloqueado, en horizontal, si algo falla…).
+            // Con «Ocultar los botones», aquí solo se llega con la pantalla apagada o el móvil bloqueado: siguen
+            // ocultos (se desbloquea con la cara, la huella o deslizando). Desbloqueado manda la regla de seguridad
+            // de abajo: sin las tres franjas puestas, siempre con botones.
             quitar()
-            ponerBotones(s, false)
+            ponerBotones(s, ocultarBotones(s))
             // Al desbloquear, el sistema puede tardar un poco en dejar de decir «bloqueado»: se vuelve a mirar.
             if (Ajustes.b(s, Ajustes.GESTOS_NAVEGACION)) reintentar()
             return

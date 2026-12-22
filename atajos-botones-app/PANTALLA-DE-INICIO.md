@@ -355,6 +355,12 @@ oculta. Vibra y sale un aviso. Empieza por ▼ para no disparar el atajo ▲▼ 
 accesibilidad: si está parado no llega la tecla. No se puede probar por ADB (`input keyevent` no pasa por
 `onKeyEvent`). **Probada por el usuario (build 168): funciona.**
 
+## Botones ocultos también con el móvil bloqueado (2026-12-22)
+
+Petición del usuario: ya no salen al bloquear ni un momento al desbloquear (`GestosNavegacion.actualizar`).
+Desbloqueado sigue la regla «sin las tres franjas, con botones»; el latido de 4 s, `revisarSinServicio` y la
+combinación ▼▼▼▲▲▲ cubren los fallos. Sin probar en el móvil.
+
 ## Iconos tachados en el centro de control (2026-12-22)
 
 Petición del usuario: un mosaico apagado (`Mosaicos.encendido` = `false`) enseña su icono tachado, además del color
