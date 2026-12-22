@@ -238,6 +238,9 @@ El paquete «Neón redondo» del usuario (redondo, líneas de luz sobre fondo os
 **solo en su PC** (`iconos-neon/`, fuera de git: el repositorio es público y la lista de apps es suya). Se regenera con
 `neon.py`, que necesita Chrome, Pillow y los SVG de Simple Icons y Lucide en `fuentes/`.
 
+**Paquete «Estilo iOS» (2026-12-22)**: 127 iconos a medida en `iconos-ios/` del PC (`ios.py`, `estilo-ios.zip`; fuera de git
+porque lleva la lista de sus apps). Puesto en el Redmi en lugar del neón; comprobados el inicio y todo el cajón.
+
 ## Icono de Catapult con Material You (build 130, 2026-12-17)
 
 En la pantalla de inicio, el icono de Catapult (solo `.ui.MainActivity`, no el del Buscador) se pinta con los colores
