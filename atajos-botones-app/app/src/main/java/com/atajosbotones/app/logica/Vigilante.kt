@@ -97,6 +97,7 @@ object Vigilante {
             com.atajosbotones.app.lanzadera.GestosNavegacion.revisarSinServicio(contexto)
         } catch (_: Throwable) {
         }
+        com.atajosbotones.app.escudo.EscudoVpn.recuperar(contexto)
         if (!deseado(contexto)) return
         when (estado(contexto)) {
             Estado.FUNCIONANDO -> {

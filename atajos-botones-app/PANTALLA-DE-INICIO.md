@@ -353,7 +353,9 @@ recientes (`lanzadera/SaltoApps.kt`, ajuste `SALTO_APPS`, encendido de serie; ne
 anterior, hacia la izquierda la siguiente, y desde la pantalla de inicio hacia la derecha la última usada. El orden de
 las recientes se guarda 5 s desde el último salto, para que varios seguidos recorran la lista en vez de alternar entre
 dos. La app no sigue al dedo como en iOS (una app no puede mover las ventanas de otras): cambia al soltar, con una
-animación lateral (`res/anim/salto_*`).
+animación lateral (`res/anim/salto_*`). **Probado por ADB (build 173)**: derecha, izquierda, tope de la lista y desde el
+inicio. HyperOS ignoraba la animación (ponía la suya, siempre desde la derecha): desde la build 174 se pide con
+`overrideTaskTransition`.
 
 ## Gestos y bloqueo que fallaban «a ratos» (2026-12-22, build 167)
 
@@ -451,6 +453,14 @@ You los anillos toman los colores del fondo.
   si hoy no ha mandado nada, los de todas las apps.
 - Se relee cada 15 min (`ActividadWorker`, necesita el permiso de segundo plano) y al volver a la pantalla de inicio.
 - `UsoActividad` (alias en el manifiesto) es obligatorio: sin él Android no deja pedir los permisos de salud.
+- **Probado en el Redmi (build 173)** en la pantalla −1: 1.294 kcal y 152 pasos, con 1.294 y 153 en el widget de Fit.
+
+## Escudo apagado tras actualizar (2026-12-22)
+
+Al instalar la build 173, Android (VPN siempre activa) arrancó Catapult a mitad del cambio de APK; el proceso se cerró dos
+veces dentro de `ActivityThread.handleBindApplication` (antes de ejecutar nada nuestro) y la VPN se quedó sin encender.
+`EscudoVpn.recuperar` la vuelve a encender si el usuario la tenía encendida: 8 s después de arrancar la app y en cada
+pasada del Vigilante (10 min). En logcat: «escudo: estaba apagado sin querer…».
 
 ## Widget «Resumen» de Tesela (2026-12-18)
 

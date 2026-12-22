@@ -57,8 +57,11 @@ object SaltoApps {
 
     /** La app nueva entra por el lado del que viene el dedo. */
     private fun animacion(c: Context, paso: Int): Bundle? = try {
-        if (paso > 0) ActivityOptions.makeCustomAnimation(c, R.anim.salto_entra_izquierda, R.anim.salto_sale_derecha).toBundle()
-        else ActivityOptions.makeCustomAnimation(c, R.anim.salto_entra_derecha, R.anim.salto_sale_izquierda).toBundle()
+        val o = if (paso > 0) ActivityOptions.makeCustomAnimation(c, R.anim.salto_entra_izquierda, R.anim.salto_sale_derecha)
+        else ActivityOptions.makeCustomAnimation(c, R.anim.salto_entra_derecha, R.anim.salto_sale_izquierda)
+        // Sin esto, el sistema usa su propia animación al cambiar de app. Pide START_TASKS_FROM_RECENTS, que shell tiene
+        // (es lo que hace la API oculta ActivityOptions.makeCustomTaskAnimation).
+        o.toBundle().apply { putBoolean("android:activity.overrideTaskTransition", true) }
     } catch (_: Throwable) {
         null
     }

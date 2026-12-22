@@ -78,6 +78,20 @@ class EscudoVpn : VpnService() {
             c.startForegroundService(Intent(c, EscudoVpn::class.java).setAction(ACCION_INICIAR))
         }
 
+        /**
+         * Si el usuario lo dejó encendido pero no está en marcha (por ejemplo, Android ha fallado al arrancarlo
+         * mientras se actualizaba la app), lo vuelve a encender. No hace nada si otra VPN ocupa el sitio.
+         */
+        fun recuperar(c: Context) {
+            try {
+                if (activo || !Prefs.b(c, Prefs.ACTIVADO) || VpnService.prepare(c) != null) return
+                android.util.Log.w("Catapult", "escudo: estaba apagado sin querer, se vuelve a encender")
+                iniciar(c)
+            } catch (e: Exception) {
+                error = "No se pudo volver a encender: ${e.message}"
+            }
+        }
+
         /** Apaga el escudo porque lo pide el usuario (no se vuelve a encender solo). */
         fun parar(c: Context) {
             Prefs.setB(c, Prefs.ACTIVADO, false)

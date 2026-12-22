@@ -50,6 +50,8 @@ class AtajosApp : Application() {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             try {
                 com.atajosbotones.app.lanzadera.GestosNavegacion.revisarSinServicio(this)
+                // Y el Escudo, si Android falló al encenderlo mientras se actualizaba la app.
+                com.atajosbotones.app.escudo.EscudoVpn.recuperar(this)
             } catch (_: Throwable) {
             }
         }, 8000)
