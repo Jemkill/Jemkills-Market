@@ -33,7 +33,7 @@ import java.io.FileOutputStream
  * `files/profundidad/`; el encuadre y el reloj, en las SharedPreferences `profundidad`.
  */
 object Profundidad {
-    private const val PREFS = "profundidad"
+    private const val PREFS = "profundidad" // lo común a todas las pantallas de bloqueo (ver [Galeria])
     private const val ACTIVO = "activo"
     private const val LADO_MAX = 2000
     private const val TAG = "Profundidad"
@@ -164,8 +164,8 @@ object Profundidad {
 
     private fun sp(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun estilo(c: Context): Estilo {
-        val p = sp(c)
+    fun estilo(c: Context, id: String = Galeria.puesta(c)): Estilo {
+        val p = Galeria.prefs(c, id)
         val d = Estilo()
         return Estilo(
             ox = p.getFloat("ox", d.ox), oy = p.getFloat("oy", d.oy), altura = p.getFloat("altura", d.altura),
@@ -181,7 +181,7 @@ object Profundidad {
     }
 
     fun guardar(c: Context, e: Estilo) {
-        sp(c).edit()
+        Galeria.prefs(c).edit()
             .putFloat("ox", e.ox).putFloat("oy", e.oy).putFloat("altura", e.altura).putFloat("tamano", e.tamano)
             .putInt("color", e.color).putInt("grosor", e.grosor).putBoolean("fecha", e.fecha)
             .putFloat("estirar", e.estirar)
@@ -200,20 +200,19 @@ object Profundidad {
     /** Si hay que ponerla al apagar la pantalla. */
     fun activa(c: Context) = Funciones.extras && encendida(c) && fondo(c).exists()
 
-    private fun carpeta(c: Context) = File(c.filesDir, "profundidad").apply { mkdirs() }
-    fun fondo(c: Context) = File(carpeta(c), "fondo.jpg")
-    fun sujeto(c: Context) = File(carpeta(c), "sujeto.png")
+    fun fondo(c: Context, id: String = Galeria.puesta(c)) = File(Galeria.carpeta(c, id), "fondo.jpg")
+    fun sujeto(c: Context, id: String = Galeria.puesta(c)) = File(Galeria.carpeta(c, id), "sujeto.png")
 
     // --- Las dos capas, en memoria mientras no cambien (se usan cada vez que se apaga la pantalla) ---
 
     private var capas: Pair<Bitmap?, Bitmap?>? = null
-    private var firma = 0L
+    private var firma = ""
 
     @Synchronized
     fun capas(c: Context): Pair<Bitmap?, Bitmap?> {
         val f = fondo(c)
         val s = sujeto(c)
-        val nueva = f.lastModified() * 31 + s.lastModified()
+        val nueva = "${f.path}|${f.lastModified()}|${s.lastModified()}"
         val actuales = capas
         if (actuales != null && nueva == firma) return actuales
         val r = (if (f.exists()) BitmapFactory.decodeFile(f.path) else null) to (if (s.exists()) BitmapFactory.decodeFile(s.path) else null)
@@ -229,6 +228,8 @@ object Profundidad {
     /** Llama a [listo] en el hilo principal con `null` si ha ido bien o con el motivo si no. */
     fun importar(c: Context, uri: Uri, avance: (String) -> Unit, listo: (String?) -> Unit) {
         val app = c.applicationContext
+        // La pantalla de bloqueo que se está editando: si mientras tanto toca otra, la foto sigue yendo a esta.
+        val id = Galeria.puesta(app)
         Thread {
             val bmp = try {
                 ImageDecoder.decodeBitmap(ImageDecoder.createSource(app.contentResolver, uri)) { d, info, _ ->
@@ -246,28 +247,29 @@ object Profundidad {
                 return@Thread
             }
             try {
-                FileOutputStream(fondo(app)).use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                FileOutputStream(fondo(app, id)).use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
             } catch (e: Exception) {
                 principal.post { listo("No he podido guardar la foto: ${e.message}") }
                 return@Thread
             }
-            principal.post { recortar(app, bmp, 0, avance, listo) }
+            principal.post { recortar(app, id, bmp, 0, avance, listo) }
         }.start()
     }
 
     /** Vuelve a recortar la foto que ya hay (por si la primera vez falló). */
     fun recortarOtraVez(c: Context, avance: (String) -> Unit, listo: (String?) -> Unit) {
         val app = c.applicationContext
+        val id = Galeria.puesta(app)
         Thread {
-            val bmp = BitmapFactory.decodeFile(fondo(app).path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 })
+            val bmp = BitmapFactory.decodeFile(fondo(app, id).path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 })
             principal.post {
-                if (bmp == null) listo("No hay foto que recortar") else recortar(app, bmp, 0, avance, listo)
+                if (bmp == null) listo("No hay foto que recortar") else recortar(app, id, bmp, 0, avance, listo)
             }
         }.start()
     }
 
     /** El recorte con ML Kit; si el modelo aún se está descargando, lo vuelve a intentar un rato. */
-    private fun recortar(c: Context, bmp: Bitmap, intento: Int, avance: (String) -> Unit, listo: (String?) -> Unit) {
+    private fun recortar(c: Context, id: String, bmp: Bitmap, intento: Int, avance: (String) -> Unit, listo: (String?) -> Unit) {
         val opciones = SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
         val cliente = SubjectSegmentation.getClient(opciones)
         avance(if (intento == 0) "Recortando…" else "Descargando el recortador de Google (solo la primera vez)…")
@@ -278,13 +280,13 @@ object Profundidad {
                 val fg = r.foregroundBitmap
                 Log.i(TAG, "Recorte: ${fg?.let { "${it.width}×${it.height}" } ?: "sin sujeto"}, ${r.subjects.size} sujeto(s)")
                 if (fg == null) {
-                    sujeto(c).delete()
+                    sujeto(c, id).delete()
                     listo("No he encontrado ninguna persona, animal u objeto que recortar. La foto se queda sin efecto profundidad.")
                     return@addOnSuccessListener
                 }
                 Thread {
                     val error = try {
-                        FileOutputStream(sujeto(c)).use { fg.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        FileOutputStream(sujeto(c, id)).use { fg.compress(Bitmap.CompressFormat.PNG, 100, it) }
                         null
                     } catch (e: Exception) {
                         Log.w(TAG, "Guardar el recorte", e)
@@ -298,9 +300,9 @@ object Profundidad {
                 Log.w(TAG, "Recorte fallido (intento $intento): ${e.message}")
                 if (intento < 24) {
                     // Lo normal la primera vez: «Waiting for the subject segmentation module to be downloaded».
-                    principal.postDelayed({ recortar(c, bmp, intento + 1, avance, listo) }, 5000)
+                    principal.postDelayed({ recortar(c, id, bmp, intento + 1, avance, listo) }, 5000)
                 } else {
-                    sujeto(c).delete()
+                    sujeto(c, id).delete()
                     listo("No se ha podido recortar: ${e.message ?: e.javaClass.simpleName}")
                 }
             }
@@ -310,6 +312,8 @@ object Profundidad {
 
     /** Al apagarse la pantalla: se abre ya, para que esté al encenderla (y no se vea antes la de HyperOS). */
     fun alApagarPantalla(s: ServicioAtajos) {
+        // La que toca ahora (por horario o por Shh), ya puesta para cuando se encienda.
+        if (Funciones.extras && encendida(s)) Galeria.revisar(s)
         // «abierta» puede seguir a true con la pantalla quedándose detrás de otra app (p. ej. al desbloquear sin que
         // le llegue el aviso): solo se salta si de verdad está a la vista; si no, abrir() la vuelve a traer delante.
         if (!activa(s) || BloqueoProfundidadActivity.aLaVista) return
@@ -325,6 +329,7 @@ object Profundidad {
      * se pone ahora. Al encender aún no sale el PIN de HyperOS, así que no se le quita de en medio.
      */
     fun alEncenderPantalla(s: ServicioAtajos) {
+        if (Funciones.extras && encendida(s)) Galeria.revisar(s)
         if (!activa(s) || BloqueoProfundidadActivity.aLaVista || Reposo.mostrando()) return
         if (s.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked != true) return
         if (camaraHasta != 0L) return

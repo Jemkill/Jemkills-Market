@@ -48,8 +48,7 @@ object Copia {
         val awm = AppWidgetManager.getInstance(c)
         var perdidos = 0
         fun vale(clave: String): Boolean {
-            if (!clave.startsWith("w:")) return true
-            val id = clave.removePrefix("w:").toIntOrNull() ?: return false
+            val id = clave.toIntOrNull() ?: return false
             return (try { awm.getAppWidgetInfo(id) } catch (_: Exception) { null }) != null
         }
         val e = Ajustes.sp(c).edit()
@@ -71,10 +70,13 @@ object Copia {
                     var v = o.getString("v")
                     // Páginas («inicio», «inicio:1»…): fuera los widgets que no existen aquí.
                     if (k == Ajustes.INICIO || k.startsWith(Ajustes.INICIO + ":")) {
-                        val lineas = v.split('\n').filter { l ->
-                            val ok = vale(l.substringAfter('|', ""))
-                            if (!ok) perdidos++
-                            ok
+                        val lineas = v.split('\n').mapNotNull { l ->
+                            val sitio = l.substringBefore('|')
+                            val el = Elemento.de(l.substringAfter('|', ""))
+                            if (el == null || !el.esWidget) return@mapNotNull l
+                            val quedan = el.widgets.filter { vale(it.toString()) }
+                            perdidos += el.widgets.size - quedan.size
+                            Elemento.deWidgets(quedan)?.let { "$sitio|${it.clave}" }
                         }
                         v = lineas.joinToString("\n")
                     }

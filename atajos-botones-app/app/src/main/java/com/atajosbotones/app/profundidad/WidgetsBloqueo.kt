@@ -30,12 +30,10 @@ object WidgetsBloqueo {
     const val ALARMA = "alarma"
     val TODOS = listOf(TIEMPO to "Tiempo", BATERIA to "Batería", EVENTO to "Próximo evento", ALARMA to "Alarma")
 
-    private fun sp(c: Context) = c.getSharedPreferences("profundidad", Context.MODE_PRIVATE)
+    fun elegidos(c: Context, id: String = Galeria.puesta(c)): List<String> =
+        (Galeria.prefs(c, id).getString("widgets", "$TIEMPO,$BATERIA,$EVENTO") ?: "").split(',').filter { w -> TODOS.any { it.first == w } }
 
-    fun elegidos(c: Context): List<String> =
-        (sp(c).getString("widgets", "$TIEMPO,$BATERIA,$EVENTO") ?: "").split(',').filter { w -> TODOS.any { it.first == w } }
-
-    fun poner(c: Context, lista: List<String>) = sp(c).edit().putString("widgets", lista.joinToString(",")).apply()
+    fun poner(c: Context, lista: List<String>) = Galeria.prefs(c).edit().putString("widgets", lista.joinToString(",")).apply()
 
     /** Lo que se dibuja: [icono] (recurso) o, en la batería, [nivel] como anillo. */
     data class Pieza(val tipo: String, val texto: String, val icono: Int = 0, val nivel: Float = -1f)

@@ -27,7 +27,7 @@ import com.atajosbotones.app.R
 
 /**
  * Centro de control personalizable, al estilo de los ajustes rápidos de un Pixel: hora, brillo, los
- * mosaicos elegidos (2 por fila) y el volumen. Se abre deslizando hacia abajo en la pantalla de inicio y
+ * mosaicos elegidos (de tres tamaños y en varias páginas) y el volumen. Se abre deslizando hacia abajo en la pantalla de inicio y
  * se cierra deslizando hacia arriba.
  */
 @SuppressLint("ViewConstructor")
@@ -43,6 +43,8 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
     private lateinit var brillo: Deslizador
     private lateinit var volumen: Deslizador
     private lateinit var auto: ImageView
+    private lateinit var paginas: PaginasControl
+    private lateinit var puntos: Puntos
     private val vistas = mutableListOf<Pair<Mosaico, LinearLayout>>()
 
     val arrastre = Arrastre(
@@ -132,21 +134,31 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
             bottomMargin = act.dp(12)
         })
 
-        // Mosaicos, de dos en dos.
-        val activos = Mosaicos.activos(act)
-        activos.chunked(2).forEach { par ->
-            val fila = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL }
-            par.forEachIndexed { k, m ->
-                val v = mosaico(m)
-                vistas.add(m to v)
-                fila.addView(v, LinearLayout.LayoutParams(0, act.dp(68), 1f).apply { if (k == 1) marginStart = act.dp(10) })
+        // Los botones: varias páginas (deslizando a los lados), cada una con botones de tres tamaños.
+        val llenas = Mosaicos.paginas(act).filter { it.isNotEmpty() }
+        val antes = if (::paginas.isInitialized) paginas.pagina else 0
+        paginas = PaginasControl(act)
+        for (p in llenas) {
+            val r = RejillaControl(act)
+            for (puesto in p) {
+                val v = mosaico(puesto.m, puesto.tam)
+                vistas.add(puesto.m to v)
+                r.anadir(v, puesto.tam)
             }
-            if (par.size == 1) fila.addView(View(act), LinearLayout.LayoutParams(0, act.dp(68), 1f).apply { marginStart = act.dp(10) })
-            contenido.addView(fila, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = act.dp(10)
-            })
+            paginas.addView(r)
         }
-        if (activos.isEmpty()) {
+        puntos = Puntos(act).apply {
+            total = llenas.size
+            color = col.texto
+            visibility = if (llenas.size > 1) View.VISIBLE else View.GONE
+        }
+        paginas.alCambiar = { puntos.actual = it }
+        contenido.addView(paginas, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = act.dp(10)
+        })
+        contenido.addView(puntos, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, act.dp(12)).apply { bottomMargin = act.dp(8) })
+        paginas.ir(antes, false)
+        if (llenas.isEmpty()) {
             contenido.addView(TextView(act).apply {
                 text = "Toca el lápiz para elegir los mosaicos"
                 setTextColor(col.textoSec)
@@ -185,11 +197,23 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
         setOnClickListener { accion() }
     }
 
-    private fun mosaico(m: Mosaico): LinearLayout {
+    private fun mosaico(m: Mosaico, tam: TamanoMosaico): LinearLayout {
         val v = LinearLayout(act).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(act.dp(18), 0, act.dp(12), 0)
+            when (tam) {
+                TamanoMosaico.PEQUENO -> {
+                    gravity = Gravity.CENTER
+                    contentDescription = m.nombre
+                }
+                TamanoMosaico.MEDIANO -> {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(act.dp(18), 0, act.dp(12), 0)
+                }
+                TamanoMosaico.GRANDE -> {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(act.dp(18), act.dp(18), act.dp(14), act.dp(16))
+                }
+            }
             isClickable = true
             setOnClickListener {
                 if (Mosaicos.tocar(act, m.id)) des().cerrar(false)
@@ -203,14 +227,17 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
                 true
             }
         }
-        v.addView(ImageView(act).apply { setImageDrawable(Mosaicos.dibujo(act, m)) }, LinearLayout.LayoutParams(act.dp(22), act.dp(22)))
+        val lado = act.dp(when (tam) { TamanoMosaico.GRANDE -> 34; TamanoMosaico.PEQUENO -> 24; else -> 22 })
+        v.addView(ImageView(act).apply { setImageDrawable(Mosaicos.dibujo(act, m)) }, LinearLayout.LayoutParams(lado, lado))
+        if (tam == TamanoMosaico.PEQUENO) return v
+        val grande = tam == TamanoMosaico.GRANDE
         val textos = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(act.dp(14), 0, 0, 0)
+            if (grande) gravity = Gravity.BOTTOM else setPadding(act.dp(14), 0, 0, 0)
         }
         textos.addView(TextView(act).apply {
             text = m.nombre
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (grande) 16f else 14f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -220,7 +247,11 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         })
-        v.addView(textos, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        v.addView(
+            textos,
+            if (grande) LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+            else LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+        )
         return v
     }
 
@@ -250,7 +281,7 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
                 }
                 setColorFilter(texto)
             }
-            val textos = v.getChildAt(1) as LinearLayout
+            val textos = v.getChildAt(1) as? LinearLayout ?: continue // los pequeños solo llevan el icono
             (textos.getChildAt(0) as TextView).setTextColor(texto)
             (textos.getChildAt(1) as TextView).apply {
                 text = Mosaicos.subtitulo(act, m.id, on)
@@ -275,10 +306,22 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
     /** Deslizar a la derecha pasa a las notificaciones (están a la izquierda, como en HyperOS). */
     val lateral = CambioLateral(this, izquierda = false, des)
 
-    override fun onInterceptTouchEvent(ev: MotionEvent) = lateral.interceptar(ev) or arrastre.interceptar(ev)
+    init {
+        // En la segunda página y siguientes, deslizar a la derecha vuelve a la anterior.
+        lateral.permitido = { paginas.pagina == 0 }
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        // Al cerrarlo, la próxima vez empieza por la primera página.
+        if (visibility != View.VISIBLE && ::paginas.isInitialized && paginas.pagina != 0) paginas.ir(0, false)
+    }
+
+    override fun onInterceptTouchEvent(ev: MotionEvent) =
+        lateral.interceptar(ev) or paginas.procesar(this, ev) or arrastre.interceptar(ev)
 
     @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(ev: MotionEvent) = lateral.tocar(ev) or arrastre.tocar(ev)
+    override fun onTouchEvent(ev: MotionEvent) = lateral.tocar(ev) or paginas.procesar(this, ev) or arrastre.tocar(ev)
 
     // ------------------------------------------------------------------ deslizador
 

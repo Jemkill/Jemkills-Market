@@ -45,12 +45,10 @@ object Botones {
     const val NADA = "nada"
     private val PREDETERMINADOS = listOf("linterna", "camara")
 
-    private fun sp(c: Context) = c.getSharedPreferences("profundidad", Context.MODE_PRIVATE)
-
-    fun leer(c: Context, lado: Int): String = sp(c).getString("boton_$lado", PREDETERMINADOS[lado]) ?: NADA
+    fun leer(c: Context, lado: Int, id: String = Galeria.puesta(c)): String = Galeria.prefs(c, id).getString("boton_$lado", PREDETERMINADOS[lado]) ?: NADA
 
     fun guardar(c: Context, lado: Int, accion: String) {
-        sp(c).edit().putString("boton_$lado", accion).apply()
+        Galeria.prefs(c).edit().putString("boton_$lado", accion).apply()
     }
 
     fun funcion(accion: String) = funciones.firstOrNull { it.clave == accion }

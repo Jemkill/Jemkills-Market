@@ -59,6 +59,8 @@ class AtajosApp : Application() {
         if (Funciones.extras) {
             ErroresBuscador.instalar(this)
             Shh.iniciar(this)
+            // Páginas del inicio y pantallas de bloqueo que salen con Shh.
+            com.atajosbotones.app.logica.Momentos.iniciar(this)
             Led.iniciar(this)
             Auriculares.iniciar(this)
             ModoDiablo.iniciar(this)

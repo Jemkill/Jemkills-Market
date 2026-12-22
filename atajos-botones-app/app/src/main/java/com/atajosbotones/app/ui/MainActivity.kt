@@ -139,7 +139,7 @@ private fun abrirExterna(contexto: Context, s: Seccion) {
     val clase = when (s) {
         Seccion.INICIO -> com.atajosbotones.app.lanzadera.PreferenciasActivity::class.java
         Seccion.ESCUDO -> EscudoActivity::class.java
-        Seccion.BLOQUEO -> com.atajosbotones.app.profundidad.EditorProfundidadActivity::class.java
+        Seccion.BLOQUEO -> com.atajosbotones.app.profundidad.GaleriaActivity::class.java
         Seccion.WIDGETS -> com.atajosbotones.app.tesela.ui.MainActivity::class.java
         Seccion.BUSCADOR -> AjustesActivity::class.java
         else -> return

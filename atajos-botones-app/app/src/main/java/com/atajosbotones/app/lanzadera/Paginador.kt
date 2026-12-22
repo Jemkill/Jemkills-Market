@@ -57,6 +57,34 @@ class Paginador(c: Context) : ViewGroup(c) {
 
     val paginas get() = childCount
 
+    /** Páginas que ahora no se ven (su horario o su modo no toca): se saltan al deslizar. */
+    var ocultas: Set<Int> = emptySet()
+        set(v) {
+            if (field == v) return
+            field = v
+            ajustar()
+        }
+
+    /** Las que se ven, en orden. */
+    private fun visibles(): List<Int> {
+        val l = (0 until childCount).filter { it !in ocultas }
+        return l.ifEmpty { (0 until childCount).toList() }
+    }
+
+    val cuantas get() = visibles().size
+
+    /** En qué puesto queda una página entre las que se ven (si está oculta, el de la visible más cercana). */
+    fun puesto(i: Int): Int {
+        val l = visibles()
+        val k = l.indexOf(i)
+        return if (k >= 0) k else l.indices.minByOrNull { abs(l[it] - i) } ?: 0
+    }
+
+    private fun enPuesto(k: Int): Int {
+        val l = visibles()
+        return if (l.isEmpty()) 0 else l[k.coerceIn(0, l.size - 1)]
+    }
+
     fun pagina(i: Int): View? = getChildAt(i)
 
     override fun onMeasure(wSpec: Int, hSpec: Int) {
@@ -70,24 +98,24 @@ class Paginador(c: Context) : ViewGroup(c) {
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val w = r - l
-        for (i in 0 until childCount) getChildAt(i).layout(i * w, 0, (i + 1) * w, b - t)
-        if (animacion == null && !deslizando) scrollTo(pagina * w, 0)
+        for (i in 0 until childCount) puesto(i).let { k -> getChildAt(i).layout(k * w, 0, (k + 1) * w, b - t) }
+        if (animacion == null && !deslizando) scrollTo(puesto(pagina) * w, 0)
     }
 
     /** Va a una página (con animación o de golpe). */
     fun ir(i: Int, animado: Boolean = true) {
-        val destino = i.coerceIn(0, (childCount - 1).coerceAtLeast(0))
+        val destino = enPuesto(puesto(i.coerceIn(0, (childCount - 1).coerceAtLeast(0))))
         animacion?.cancel()
         animacion = null
         if (!animado || width == 0) {
             pagina = destino
-            scrollTo(destino * width, 0)
+            scrollTo(puesto(destino) * width, 0)
             soloLaActual()
             alCambiar(pagina)
             return
         }
         todasVisibles()
-        val a = ValueAnimator.ofInt(scrollX, destino * width)
+        val a = ValueAnimator.ofInt(scrollX, puesto(destino) * width)
         a.duration = 260
         a.interpolator = DecelerateInterpolator(1.6f)
         a.addUpdateListener { scrollTo(it.animatedValue as Int, 0) }
@@ -111,20 +139,21 @@ class Paginador(c: Context) : ViewGroup(c) {
 
     /** Tras cambiar las páginas (añadir, quitar): se queda en una que exista. */
     fun ajustar() {
-        if (pagina > childCount - 1) pagina = (childCount - 1).coerceAtLeast(0)
+        pagina = if (childCount == 0) 0 else enPuesto(puesto(pagina.coerceIn(0, childCount - 1)))
         requestLayout()
         soloLaActual()
     }
 
     private fun todasVisibles() {
-        for (i in 0 until childCount) getChildAt(i).visibility = View.VISIBLE
+        val l = visibles()
+        for (i in 0 until childCount) getChildAt(i).visibility = if (i in l) View.VISIBLE else View.INVISIBLE
     }
 
     private fun soloLaActual() {
         for (i in 0 until childCount) getChildAt(i).visibility = if (i == pagina) View.VISIBLE else View.INVISIBLE
     }
 
-    private fun puedeMenosUno(dx: Float) = menosUno != null && pagina == 0 && dx > 0 && animacion == null && scrollX <= 0
+    private fun puedeMenosUno(dx: Float) = menosUno != null && puesto(pagina) == 0 && dx > 0 && animacion == null && scrollX <= 0
 
     private fun empezarMenosUno() {
         haciaMenosUno = true
@@ -133,7 +162,7 @@ class Paginador(c: Context) : ViewGroup(c) {
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-        if (childCount < 2 && menosUno == null) return false
+        if (cuantas < 2 && menosUno == null) return false
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 x0 = ev.rawX
@@ -157,7 +186,7 @@ class Paginador(c: Context) : ViewGroup(c) {
                 if (!deslizando && abs(dx) > umbral && abs(dx) > abs(dy) * 1.2f && puedeMenosUno(dx)) {
                     deslizando = true
                     empezarMenosUno()
-                } else if (!deslizando && childCount > 1 && abs(dx) > umbral && abs(dx) > abs(dy) * 1.2f) {
+                } else if (!deslizando && cuantas > 1 && abs(dx) > umbral && abs(dx) > abs(dy) * 1.2f) {
                     deslizando = true
                     ultimoX = ev.rawX
                     todasVisibles()
@@ -195,7 +224,7 @@ class Paginador(c: Context) : ViewGroup(c) {
                         empezarMenosUno()
                         return true
                     }
-                    if (childCount < 2) return true
+                    if (cuantas < 2) return true
                     deslizando = true
                     ultimoX = ev.rawX
                     todasVisibles()
@@ -205,7 +234,7 @@ class Paginador(c: Context) : ViewGroup(c) {
                     menosUno?.mover((ev.rawX - x0).coerceAtLeast(0f))
                     return true
                 }
-                val max = (childCount - 1) * width
+                val max = (cuantas - 1) * width
                 var nuevo = scrollX - (ev.rawX - ultimoX)
                 // En los extremos se resiste un poco.
                 if (nuevo < 0) nuevo = scrollX - (ev.rawX - ultimoX) / 3f
@@ -230,12 +259,12 @@ class Paginador(c: Context) : ViewGroup(c) {
                     val v = vt?.xVelocity ?: 0f
                     val w = width.coerceAtLeast(1)
                     val destino = when {
-                        v < -minimaFling -> pagina + 1
-                        v > minimaFling -> pagina - 1
+                        v < -minimaFling -> puesto(pagina) + 1
+                        v > minimaFling -> puesto(pagina) - 1
                         else -> ((scrollX + w / 2) / w)
                     }
                     deslizando = false
-                    ir(destino)
+                    ir(enPuesto(destino))
                 }
                 vt?.recycle()
                 vt = null

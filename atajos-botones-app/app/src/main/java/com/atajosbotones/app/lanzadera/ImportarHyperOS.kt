@@ -345,7 +345,7 @@ object ImportarHyperOS {
         // Fuera lo que había: sus widgets y carpetas (las apps siguen en el cajón).
         for (p in Escritorio.inicio(c)) {
             when (val e = p.e) {
-                is Elemento.Widget -> Widgets.borrar(c, e.id)
+                is Elemento.Widget, is Elemento.Pila -> e.widgets.forEach { Widgets.borrar(c, it) }
                 is Elemento.Carpeta -> Carpetas.borrar(c, e.id)
                 else -> Unit
             }

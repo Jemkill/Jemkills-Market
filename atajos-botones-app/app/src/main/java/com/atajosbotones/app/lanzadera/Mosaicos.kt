@@ -133,13 +133,32 @@ object Mosaicos {
 
     private const val POR_DEFECTO = "wifi,bluetooth,datos,linterna,nomolestar,sonido,rotacion,ahorro"
 
-    fun activos(c: Context): List<Mosaico> {
-        val ids = Ajustes.s(c, Ajustes.MOSAICOS).ifEmpty { POR_DEFECTO }.split(',')
-        val externos = if (ids.any { it.startsWith("t:") }) externos(c) else emptyList()
-        return ids.mapNotNull { id -> fijos.firstOrNull { it.id == id } ?: externos.firstOrNull { it.id == id } }
+    /**
+     * Las páginas del centro de control con sus botones. Se guarda como «id,id*1,|,id*4»: `*` y el tamaño
+     * ([TamanoMosaico]; sin él, mediano) y `|` donde empieza otra página.
+     */
+    fun paginas(c: Context): MutableList<MutableList<Puesto>> {
+        val partes = Ajustes.s(c, Ajustes.MOSAICOS).ifEmpty { POR_DEFECTO }.split(',')
+        val externos = if (partes.any { it.startsWith("t:") }) externos(c) else emptyList()
+        val r = mutableListOf(mutableListOf<Puesto>())
+        for (parte in partes) {
+            if (parte == "|") {
+                r.add(mutableListOf())
+                continue
+            }
+            val id = parte.substringBefore('*')
+            val m = fijos.firstOrNull { it.id == id } ?: externos.firstOrNull { it.id == id } ?: continue
+            r.last().add(Puesto(m, TamanoMosaico.de(parte.substringAfter('*', ""))))
+        }
+        return r
     }
 
-    fun guardar(c: Context, lista: List<Mosaico>) = Ajustes.poner(c, Ajustes.MOSAICOS, lista.joinToString(",") { it.id })
+    fun guardar(c: Context, paginas: List<List<Puesto>>) {
+        val texto = paginas.joinToString(",|,") { p ->
+            p.joinToString(",") { if (it.tam == TamanoMosaico.MEDIANO) it.m.id else it.m.id + "*" + it.tam.clave }
+        }
+        Ajustes.poner(c, Ajustes.MOSAICOS, texto.ifEmpty { "|" })
+    }
 
     // ------------------------------------------------------------------ linterna
 

@@ -431,6 +431,11 @@
             android:taskAffinity="com.atajosbotones.app.profundidad"
             android:theme="@style/Theme.AtajosBotones.Reposo" />
         <activity
+            android:name=".profundidad.GaleriaActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Tema.Lanzadera" />
+        <activity
             android:name=".profundidad.EditorProfundidadActivity"
             android:exported="false"
             android:screenOrientation="portrait"

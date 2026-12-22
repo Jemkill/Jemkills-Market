@@ -2,6 +2,7 @@ package com.atajosbotones.app.lanzadera
 
 import android.content.ComponentName
 import android.content.Context
+import com.atajosbotones.app.logica.Momento
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
@@ -33,6 +34,7 @@ object Ajustes {
     const val VISTAZO_TIEMPO = "vistazo_tiempo"
     const val SUGERENCIAS = "sugerencias"
     const val INICIO = "inicio" // página 0; las demás, «inicio:1», «inicio:2»…
+    const val MOMENTOS = "momentos" // cuándo se ve cada página (una por línea, ver Momento)
     const val PAGINAS = "paginas" // cuántas páginas tiene la pantalla de inicio
     const val DOCK = "dock"
     const val OCULTAS = "ocultas"
@@ -158,11 +160,33 @@ sealed class Elemento {
         override val clave = "w:$id"
     }
 
+    /** Varios widgets en el mismo hueco (ver [PilaWidgets]); siempre dos o más. */
+    data class Pila(val ids: List<Int>) : Elemento() {
+        override val clave = "p:" + ids.joinToString(",")
+    }
+
     /** Apps y accesos: lo único que puede ir dentro de una carpeta. */
     val esIcono get() = this is App || this is Atajo
+    val esWidget get() = this is Widget || this is Pila
+
+    /** Los widgets del sistema que lleva (uno, varios si es una pila o ninguno). */
+    val widgets: List<Int>
+        get() = when (this) {
+            is Widget -> listOf(id)
+            is Pila -> ids
+            else -> emptyList()
+        }
 
     companion object {
+        /** Un widget suelto o una pila, según cuántos sean. */
+        fun deWidgets(ids: List<Int>): Elemento? = when (ids.size) {
+            0 -> null
+            1 -> Widget(ids[0])
+            else -> Pila(ids)
+        }
+
         fun de(s: String): Elemento? = when {
+            s.startsWith("p:") -> deWidgets(s.substring(2).split(',').mapNotNull { it.toIntOrNull() })
             s.startsWith("a:") -> ComponentName.unflattenFromString(s.substring(2))?.let { App(it) }
             s.startsWith("s:") -> {
                 val r = s.substring(2)
@@ -229,6 +253,23 @@ object Escritorio {
     /** Todas las páginas, cada una con sus piezas. */
     fun todas(c: Context): MutableList<MutableList<Pieza>> = MutableList(paginas(c)) { inicio(c, it) }
 
+    /** Cuándo se ve cada página (como las páginas de los modos de concentración de iOS). */
+    fun momentos(c: Context): List<Momento> {
+        val l = Ajustes.s(c, Ajustes.MOMENTOS).split('\n')
+        return (0 until paginas(c)).map { Momento.de(l.getOrNull(it)) }
+    }
+
+    fun guardarMomentos(c: Context, l: List<Momento>) {
+        Ajustes.sp(c).edit().putString(Ajustes.MOMENTOS, l.joinToString("\n") { it.texto }).apply()
+    }
+
+    /** Las páginas que ahora no toca ver. Nunca todas: si ninguna tocara, se ven las que haya. */
+    fun escondidas(c: Context): Set<Int> {
+        val m = momentos(c)
+        val fuera = m.indices.filter { !m[it].activo() }.toSet()
+        return if (fuera.size == m.size) emptySet() else fuera
+    }
+
     /** Añade una página vacía al final y devuelve su número (o -1 si ya hay demasiadas). */
     fun nuevaPagina(c: Context): Int {
         val n = paginas(c)
@@ -241,6 +282,7 @@ object Escritorio {
     fun borrarPagina(c: Context, pagina: Int) {
         val n = paginas(c)
         if (n <= 1 || pagina !in 0 until n) return
+        guardarMomentos(c, momentos(c).filterIndexed { i, _ -> i != pagina })
         val sp = Ajustes.sp(c)
         val e = sp.edit()
         for (i in pagina until n - 1) e.putString(clave(i), sp.getString(clave(i + 1), "") ?: "")
@@ -251,6 +293,7 @@ object Escritorio {
     fun moverPagina(c: Context, de: Int, a: Int) {
         val n = paginas(c)
         if (de !in 0 until n || a !in 0 until n || de == a) return
+        guardarMomentos(c, momentos(c).toMutableList().apply { add(a, removeAt(de)) })
         val sp = Ajustes.sp(c)
         val textos = (0 until n).map { sp.getString(clave(it), "") ?: "" }.toMutableList()
         textos.add(a, textos.removeAt(de))
@@ -324,7 +367,7 @@ object Escritorio {
         val lista = MutableList<Elemento?>(tam) { null }
         val sobran = mutableListOf<Elemento>()
         Ajustes.s(c, Ajustes.DOCK).split('\n').forEachIndexed { i, p ->
-            val e = Elemento.de(p)?.takeIf { it !is Elemento.Widget } ?: return@forEachIndexed
+            val e = Elemento.de(p)?.takeIf { !it.esWidget } ?: return@forEachIndexed
             if (i < tam) lista[i] = e else sobran.add(e)
         }
         for (e in sobran) {
@@ -365,7 +408,8 @@ object Escritorio {
     /** Como [anadir], pero sin mirar si ya estaba. -1 solo si no cabe ni en una página nueva. */
     fun colocar(c: Context, e: Elemento, desde: Int = 0, w: Int = 1, h: Int = 1): Int {
         val n = paginas(c)
-        val orden = (0 until n).sortedBy { (it - desde + n) % n }
+        val fuera = escondidas(c)
+        val orden = (0 until n).filter { it !in fuera || it == desde }.sortedBy { (it - desde + n) % n }
         for (p in orden + listOf(-1)) {
             val pagina = if (p >= 0) p else nuevaPagina(c).takeIf { it >= 0 } ?: return -1
             val piezas = inicio(c, pagina)

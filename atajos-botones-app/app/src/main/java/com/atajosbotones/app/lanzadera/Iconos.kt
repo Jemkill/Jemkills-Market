@@ -125,7 +125,7 @@ object Iconos {
                 }
             }
             // Las carpetas y los widgets se pintan con su propia vista.
-            is Elemento.Carpeta, is Elemento.Widget -> null
+            is Elemento.Carpeta, is Elemento.Widget, is Elemento.Pila -> null
         }
     } catch (_: Throwable) {
         null

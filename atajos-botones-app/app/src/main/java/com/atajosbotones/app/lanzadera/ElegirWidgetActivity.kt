@@ -24,6 +24,9 @@ class ElegirWidgetActivity : Pantalla() {
 
         /** Para la pantalla −1 (va a su lista en vez de a una página). */
         const val MENOS_UNO = "menos_uno"
+
+        /** El id de un widget ya puesto: el nuevo se apila con él ([PilaWidgets]). */
+        const val PILA = "pila"
         private const val VINCULAR = 1
         private const val CONFIGURAR = 2
     }
@@ -142,6 +145,21 @@ class ElegirWidgetActivity : Pantalla() {
             pendiente = -1
             finish()
             return
+        }
+        val con = intent.getIntExtra(PILA, -1)
+        if (con >= 0) {
+            for (n in 0 until Escritorio.paginas(this)) {
+                val piezas = Escritorio.inicio(this, n)
+                val p = piezas.firstOrNull { con in it.e.widgets } ?: continue
+                val ids = p.e.widgets + pendiente
+                p.e = Elemento.Pila(ids)
+                Escritorio.guardarInicio(this, piezas, n)
+                PilaWidgets.ver(this, ids, pendiente)
+                Ajustes.cambios++
+                pendiente = -1
+                finish()
+                return
+            }
         }
         val cols = Ajustes.i(this, Ajustes.COLUMNAS)
         val filas = Ajustes.i(this, Ajustes.FILAS)

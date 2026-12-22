@@ -29,14 +29,15 @@ object PasarDeTesela {
             val piezas = Escritorio.inicio(c, pagina)
             var tocada = false
             for (p in piezas) {
-                val viejo = (p.e as? Elemento.Widget)?.id ?: continue
-                val info = Widgets.info(c, viejo) ?: continue
-                if (info.provider.packageName != TESELA) continue
-                val nuevo = reemplazo(c, info.provider) ?: continue
-                p.e = Elemento.Widget(nuevo)
-                Widgets.borrar(c, viejo)
-                tocada = true
-                cambiados++
+                for (viejo in p.e.widgets) {
+                    val info = Widgets.info(c, viejo) ?: continue
+                    if (info.provider.packageName != TESELA) continue
+                    val nuevo = reemplazo(c, info.provider) ?: continue
+                    p.e = Elemento.deWidgets(p.e.widgets.map { if (it == viejo) nuevo else it }) ?: continue
+                    Widgets.borrar(c, viejo)
+                    tocada = true
+                    cambiados++
+                }
             }
             if (tocada) Escritorio.guardarInicio(c, piezas, pagina)
         }

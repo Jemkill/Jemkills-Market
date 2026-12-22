@@ -39,6 +39,8 @@ import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import com.atajosbotones.app.R
+import com.atajosbotones.app.logica.Momento
+import com.atajosbotones.app.logica.Momentos
 import com.atajosbotones.app.buscador.Prefs
 import com.atajosbotones.app.buscador.SearchActivity
 import java.util.Date
@@ -123,6 +125,15 @@ class InicioActivity : Activity() {
         override fun onReceive(c: Context, i: Intent) = actualizarVistazo(i)
     }
 
+    /** Cada minuto, solo con la pantalla de inicio delante: ¿toca enseñar otras páginas? */
+    private val minuto = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) = revisarMomentos()
+    }
+    private val alCambiarShh: () -> Unit = { if (reanudada) revisarMomentos() }
+
+    /** Las páginas escondidas la última vez que se miró (null: aún no se ha mirado). */
+    private var escondidas: Set<Int>? = null
+
     // ------------------------------------------------------------------ ciclo de vida
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -134,6 +145,7 @@ class InicioActivity : Activity() {
         construir()
         if (savedInstanceState == null) revisarCopia(intent)
         Apps.escuchar(oyenteApps)
+        Momentos.oyentes.add(alCambiarShh)
         try {
             WallpaperManager.getInstance(this).addOnColorsChangedListener(oyenteFondo, Handler(Looper.getMainLooper()))
         } catch (_: Exception) {
@@ -167,6 +179,13 @@ class InicioActivity : Activity() {
         raiz.postDelayed({ if (reanudada) PrimerosPasosActivity.abrirSiHaceFalta(this) }, 3000)
         PasarDeTesela.pasar(this)
         if (cambiosVistos != Ajustes.cambios) reconstruir()
+        revisarMomentos()
+        try {
+            androidx.core.content.ContextCompat.registerReceiver(
+                this, minuto, IntentFilter(Intent.ACTION_TIME_TICK), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        } catch (_: Exception) {
+        }
         try {
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(bateria, IntentFilter(Intent.ACTION_BATTERY_CHANGED), Context.RECEIVER_NOT_EXPORTED)
             else registerReceiver(bateria, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -187,6 +206,10 @@ class InicioActivity : Activity() {
         Bloqueo.salir(this)
         menu?.cerrar()
         marco?.terminar()
+        try {
+            unregisterReceiver(minuto)
+        } catch (_: Exception) {
+        }
         try {
             unregisterReceiver(bateria)
         } catch (_: Exception) {
@@ -214,7 +237,7 @@ class InicioActivity : Activity() {
             if (menosUno.abierto) menosUno.cerrar(reanudada)
             // Pulsar inicio ya en la pantalla de inicio: sale del modo edición o vuelve a la primera página.
             if (yaAqui) {
-                if (editando) salirEdicion() else if (pag != 0) paginador.ir(0)
+                if (editando) salirEdicion() else if (pag != principal()) paginador.ir(principal())
             }
         }
     }
@@ -281,6 +304,7 @@ class InicioActivity : Activity() {
         FranjaSuperior.alInicio(null, false)
         Insignias.parar()
         Apps.dejarDeEscuchar(oyenteApps)
+        Momentos.oyentes.remove(alCambiarShh)
         try {
             WallpaperManager.getInstance(this).removeOnColorsChangedListener(oyenteFondo)
         } catch (_: Exception) {
@@ -302,7 +326,7 @@ class InicioActivity : Activity() {
             desCajon.abierto -> desCajon.cerrar()
             menosUno.abierto -> menosUno.cerrar()
             editando -> salirEdicion()
-            pag != 0 -> paginador.ir(0)
+            pag != principal() -> paginador.ir(principal())
         }
     }
 
@@ -389,7 +413,7 @@ class InicioActivity : Activity() {
         inicio.addView(vistazo)
 
         paginador = Paginador(this).apply {
-            alCambiar = { puntos.actual = it }
+            alCambiar = { puntos.actual = puesto(it) }
             alMantenerHueco = { menuInicio() }
             alTocarHueco = { if (editando) menuInicio() else tocarHueco() }
         }
@@ -559,10 +583,29 @@ class InicioActivity : Activity() {
             r.tamIcono = tam
         }
         paginador.ajustar()
-        puntos.total = rejillas.size
-        puntos.actual = pag
-        puntos.visibility = if (rejillas.size > 1 || editando) View.VISIBLE else View.GONE
+        revisarMomentos()
         marcarEdicion()
+    }
+
+    /** La página a la que lleva el botón de inicio: la de un momento activo (horario, Shh) o la primera. */
+    private fun principal(): Int {
+        val m = Escritorio.momentos(this)
+        val fuera = paginador.ocultas
+        return m.indices.firstOrNull { it !in fuera && m[it] !is Momento.Siempre && m[it].activo() }
+            ?: m.indices.firstOrNull { it !in fuera } ?: 0
+    }
+
+    /** Esconde las páginas que ahora no tocan y, si eso ha cambiado, va a la que toca. Editando se ven todas. */
+    private fun revisarMomentos() {
+        val fuera = if (editando) emptySet() else Escritorio.escondidas(this)
+        paginador.ocultas = fuera
+        puntos.total = paginador.cuantas
+        puntos.actual = paginador.puesto(pag)
+        puntos.visibility = if (paginador.cuantas > 1 || editando) View.VISIBLE else View.GONE
+        if (editando || fuera == escondidas) return
+        val primera = escondidas == null
+        escondidas = fuera
+        if (!primera || fuera.isNotEmpty() || principal() != 0) paginador.ir(principal(), false)
     }
 
     private fun prepararRejilla(r: Rejilla) {
@@ -617,6 +660,7 @@ class InicioActivity : Activity() {
             alTocar = { app -> if (app != null) Apps.abrirElemento(this@InicioActivity, app, this) else abrirCarpeta(e.id) }
         }
         is Elemento.Widget -> WidgetMarco(this, Widgets.vista(this, e.id))
+        is Elemento.Pila -> PilaWidgets(this, e.ids)
         else -> IconoVista(this).apply {
             conEtiqueta = r.conEtiquetas
             tamIcono = r.tamIcono
@@ -630,7 +674,7 @@ class InicioActivity : Activity() {
         is Elemento.App -> Apps.etiqueta(e.cn)
         is Elemento.Atajo -> Apps.atajoFijado(this, e)?.shortLabel?.toString() ?: ""
         is Elemento.Carpeta -> Carpetas.nombre(this, e.id)
-        is Elemento.Widget -> ""
+        is Elemento.Widget, is Elemento.Pila -> ""
     }
 
     /** Colores de la pantalla de inicio según el fondo (texto claro u oscuro, como en un Pixel). */
@@ -886,18 +930,31 @@ class InicioActivity : Activity() {
                 m.opcion(R.drawable.ic_inicio, "Deshacer carpeta") { deshacerCarpeta(r, p, e) }
                 m.opcion(R.drawable.ic_quitar, "Quitar carpeta") { quitar(r, p) }
             }
-            is Elemento.Widget -> {
+            is Elemento.Widget, is Elemento.Pila -> {
+                val ids = e.widgets
+                val visto = PilaWidgets.actual(this, ids)
+                val pila = e is Elemento.Pila
                 m.opcion(R.drawable.ic_tamano, "Cambiar tamaño") { cambiarTamano(p) }
-                if (Widgets.info(this, e.id)?.configure != null) {
+                m.opcion(R.drawable.ic_anadir, if (pila) "Añadir a la pila" else "Crear una pila") { apilar(visto) }
+                if (Widgets.info(this, visto)?.configure != null) {
                     m.opcion(R.drawable.ic_ajustes, "Ajustes del widget") {
                         try {
-                            Widgets.host(this).startAppWidgetConfigureActivityForResult(this, e.id, 0, 77, null)
+                            Widgets.host(this).startAppWidgetConfigureActivityForResult(this, visto, 0, 77, null)
                         } catch (_: Exception) {
                             Toast.makeText(this, "Este widget no deja cambiar sus ajustes", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
-                m.opcion(R.drawable.ic_quitar, "Quitar widget") { quitar(r, p) }
+                if (pila) {
+                    m.opcion(R.drawable.ic_widgets, "Sacar este de la pila") { sacarDePila(p, visto) }
+                    m.opcion(R.drawable.ic_quitar, "Quitar este widget") {
+                        p.e = Elemento.deWidgets(ids - visto) ?: return@opcion
+                        Widgets.borrar(this, visto)
+                        guardarListas()
+                        poner()
+                    }
+                }
+                m.opcion(R.drawable.ic_quitar, if (pila) "Quitar la pila" else "Quitar widget") { quitar(r, p) }
             }
         }
         if (r !== dock) m.opcion(R.drawable.ic_tamano, "Mover a otra página") { moverAPagina(p) }
@@ -1043,6 +1100,10 @@ class InicioActivity : Activity() {
         val e = p.e
         val (minW, minH) = if (e is Elemento.Widget) {
             Widgets.minimas(Widgets.info(this, e.id), rejilla.anchoCelda(), rejilla.altoCelda())
+        } else if (e is Elemento.Pila) {
+            // Donde quepan todos los de la pila (o como está ahora, si ya era más pequeña).
+            val m = e.ids.map { Widgets.minimas(Widgets.info(this, it), rejilla.anchoCelda(), rejilla.altoCelda()) }
+            m.maxOf { it.first }.coerceAtMost(p.w) to m.maxOf { it.second }.coerceAtMost(p.h)
         } else {
             1 to 1
         }
@@ -1117,7 +1178,7 @@ class InicioActivity : Activity() {
         guardarListas()
         when (val e = p.e) {
             is Elemento.Atajo -> Apps.soltarAtajo(this, e)
-            is Elemento.Widget -> Widgets.borrar(this, e.id)
+            is Elemento.Widget, is Elemento.Pila -> e.widgets.forEach { Widgets.borrar(this, it) }
             is Elemento.Carpeta -> {
                 val dentro = Carpetas.apps(this, e.id)
                 Carpetas.borrar(this, e.id)
@@ -1161,8 +1222,16 @@ class InicioActivity : Activity() {
                 cambiarEnDestino(bajo, c)
                 quitarDelOrigen()
             }
+            // Un widget soltado sobre el centro de otro: pila con los dos, como en iOS.
+            bajo != null && bajoE != null && !alDock && !desdeDock && p.e.esWidget && bajoE.esWidget && enElCentro(bajo, x, y) -> {
+                val ids = bajoE.widgets + p.e.widgets
+                PilaWidgets.ver(this, ids, PilaWidgets.actual(this, p.e.widgets))
+                bajo.e = Elemento.Pila(ids)
+                listaInicio.remove(p)
+                Toast.makeText(this, "Pila de widgets: desliza arriba o abajo sobre ella para cambiar", Toast.LENGTH_LONG).show()
+            }
             alDock -> {
-                if (p.w != 1 || p.h != 1 || p.e is Elemento.Widget) {
+                if (p.w != 1 || p.h != 1 || p.e.esWidget) {
                     Toast.makeText(this, "En el dock solo caben iconos y carpetas pequeñas", Toast.LENGTH_SHORT).show()
                     return
                 }
@@ -1188,7 +1257,7 @@ class InicioActivity : Activity() {
                             listaInicio.add(Pieza(p.e, nx, ny))
                             listaDock[p.x] = null
                         }
-                        ahi.w == 1 && ahi.h == 1 && ahi.e !is Elemento.Widget -> {
+                        ahi.w == 1 && ahi.h == 1 && !ahi.e.esWidget -> {
                             listaDock[p.x] = ahi.e
                             ahi.e = p.e
                         }
@@ -1214,6 +1283,35 @@ class InicioActivity : Activity() {
         raiz.postDelayed({ poner() }, 160)
     }
 
+    /** El dedo está sobre la parte central de una pieza grande. */
+    private fun enElCentro(p: Pieza, x: Float, y: Float): Boolean {
+        val r = rejilla.rectDe(p.x, p.y, p.w, p.h)
+        return kotlin.math.abs(x - r.centerX()) < r.width() * 0.3f && kotlin.math.abs(y - r.centerY()) < r.height() * 0.3f
+    }
+
+    /** Elegir un widget más para la pila en la que está [id] (o para empezarla con él). */
+    private fun apilar(id: Int) {
+        guardarListas()
+        startActivity(
+            Intent(this, ElegirWidgetActivity::class.java)
+                .putExtra(ElegirWidgetActivity.ANCHO, rejilla.anchoCelda())
+                .putExtra(ElegirWidgetActivity.ALTO, rejilla.altoCelda())
+                .putExtra(ElegirWidgetActivity.PAGINA, pag)
+                .putExtra(ElegirWidgetActivity.PILA, id),
+        )
+    }
+
+    /** Saca un widget de su pila y lo deja suelto en el primer hueco donde quepa. */
+    private fun sacarDePila(p: Pieza, id: Int) {
+        val resto = Elemento.deWidgets(p.e.widgets - id) ?: return
+        val destino = colocarEnPaginas(Elemento.Widget(id), pag, p.w, p.h)
+        if (destino < 0) return
+        p.e = resto
+        guardarListas()
+        poner()
+        if (destino != pag) paginador.ir(destino)
+    }
+
     // ------------------------------------------------------------------ páginas y modo edición
 
     /**
@@ -1226,6 +1324,7 @@ class InicioActivity : Activity() {
         val n = listas.size
         for (k in 0 until n) {
             val i = (desde + k) % n
+            if (i in paginador.ocultas) continue
             val sitio = Escritorio.libre(listas[i], cols, filas, w, h) ?: continue
             listas[i].add(Pieza(e, sitio.first, sitio.second, w, h))
             return i
@@ -1266,7 +1365,7 @@ class InicioActivity : Activity() {
         val hacer = {
             for (p in listas[i]) {
                 when (val e = p.e) {
-                    is Elemento.Widget -> Widgets.borrar(this, e.id)
+                    is Elemento.Widget, is Elemento.Pila -> e.widgets.forEach { Widgets.borrar(this, it) }
                     is Elemento.Atajo -> Apps.soltarAtajo(this, e)
                     is Elemento.Carpeta -> Carpetas.borrar(this, e.id)
                     else -> Unit
@@ -1402,6 +1501,7 @@ class InicioActivity : Activity() {
     private fun salirEdicion() {
         if (!editando) return
         editando = false
+        escondidas = null // al volver a esconder páginas, a la que toca
         menu?.cerrar()
         ponerBarra()
         montarPaginas()
@@ -1458,12 +1558,30 @@ class InicioActivity : Activity() {
         val opciones = mutableListOf<Pair<String, () -> Unit>>()
         if (pag > 0) opciones.add("Mover la página a la izquierda" to { moverPaginaActual(-1) })
         if (pag < listas.size - 1) opciones.add("Mover la página a la derecha" to { moverPaginaActual(1) })
+        val m = Escritorio.momentos(this)
+        opciones.add("Cuándo se ve: " + Momentos.describir(m[pag], "siempre").replaceFirstChar { it.lowercase() } to { elegirMomento() })
         opciones.add("Quitar esta página" to { quitarPagina() })
         opciones.add("Ajustes de inicio" to { startActivity(Intent(this, PreferenciasActivity::class.java)) })
         AlertDialog.Builder(this)
             .setTitle("Página ${pag + 1} de ${listas.size}")
             .setItems(opciones.map { it.first }.toTypedArray()) { _, i -> opciones[i].second() }
             .show()
+    }
+
+    /** La página solo se ve en un horario o con Shh encendido (y entonces es la primera que sale). */
+    private fun elegirMomento() {
+        val i = pag
+        val actuales = Escritorio.momentos(this)
+        Momentos.elegir(this, "Cuándo se ve la página ${i + 1}", actuales[i], "Siempre") { nuevo ->
+            Escritorio.guardarMomentos(this, Escritorio.momentos(this).mapIndexed { k, m -> if (k == i) nuevo else m })
+            revisarMomentos()
+            Toast.makeText(
+                this,
+                if (nuevo is Momento.Siempre) "La página ${i + 1} se ve siempre"
+                else "La página ${i + 1} saldrá sola: ${Momentos.describir(nuevo, "")}. Fuera de ese momento se esconde.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
     }
 
     private fun pintarBarraEdicion() {

@@ -65,6 +65,9 @@ class EditorProfundidadActivity : Activity() {
 
     /** Lo que había al entrar, para «Cancelar». */
     private lateinit var inicial: Profundidad.Estilo
+
+    /** La pantalla de bloqueo que se edita ([Galeria]). */
+    private var mia = Galeria.PRIMERA
     private val botonesIniciales = arrayOf("", "")
 
     /** Panel abierto: "reloj", "foto", "mas" o null. */
@@ -85,6 +88,7 @@ class EditorProfundidadActivity : Activity() {
         window.statusBarColor = Color.TRANSPARENT
         @Suppress("DEPRECATION")
         window.navigationBarColor = Color.TRANSPARENT
+        mia = Galeria.puesta(this)
         inicial = Profundidad.estilo(this)
         for (l in 0..1) botonesIniciales[l] = Botones.leer(this, l)
 
@@ -148,6 +152,8 @@ class EditorProfundidadActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // Al apagar la pantalla puede haberse puesto otra (la de su horario): aquí se sigue con esta.
+        if (Galeria.puesta(this) != mia && mia in Galeria.lista(this)) Galeria.fijar(this, mia)
         ponerBotones()
         vista.invalidate()
     }

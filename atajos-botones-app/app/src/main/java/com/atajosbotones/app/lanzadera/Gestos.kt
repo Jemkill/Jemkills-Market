@@ -179,6 +179,8 @@ fun desplazableEnWidget(raiz: View, x: Float, y: Float): View? {
         v is android.widget.AdapterViewAnimator || v.canScrollVertically(1) || v.canScrollVertically(-1)
     fun buscar(v: View, enWidget: Boolean): View? {
         if (!debajo(v)) return null
+        // Una pila de widgets se desliza ella (y, dentro, la lista del widget que se ve).
+        if (v is PilaWidgets) return v
         val dentro = enWidget || v is android.appwidget.AppWidgetHostView
         if (v is android.view.ViewGroup) {
             for (i in v.childCount - 1 downTo 0) buscar(v.getChildAt(i), dentro)?.let { return it }
@@ -192,7 +194,7 @@ fun desplazableEnWidget(raiz: View, x: Float, y: Float): View? {
 const val SIN_LATERAL = "sin_lateral"
 
 /** Si en (x, y) de pantalla hay una vista marcada con [SIN_LATERAL]. */
-private fun bloqueaLateral(raiz: View, x: Float, y: Float): Boolean {
+fun bloqueaLateral(raiz: View, x: Float, y: Float): Boolean {
     val pos = IntArray(2)
     fun buscar(v: View): Boolean {
         if (!v.isShown) return false
@@ -217,6 +219,9 @@ class CambioLateral(
 ) {
     /** El otro panel y su [Deslizable] (lo pone quien monta los dos); null: no se cambia. */
     var otro: (() -> Pair<View, Deslizable>)? = null
+
+    /** false: ahora ese deslizamiento es para otra cosa (volver a la página anterior del centro de control). */
+    var permitido: () -> Boolean = { true }
     private val umbral = ViewConfiguration.get(panel.context).scaledTouchSlop
     private var x0 = 0f
     private var y0 = 0f
@@ -252,7 +257,7 @@ class CambioLateral(
                 x0 = ev.rawX
                 y0 = ev.rawY
                 activo = false
-                bloqueado = otro == null || des().progreso < 1f || bloqueaLateral(panel, ev.rawX, ev.rawY)
+                bloqueado = otro == null || !permitido() || des().progreso < 1f || bloqueaLateral(panel, ev.rawX, ev.rawY)
                 vt?.recycle()
                 vt = VelocityTracker.obtain()
                 anotar(ev)

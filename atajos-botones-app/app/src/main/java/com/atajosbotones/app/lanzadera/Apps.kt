@@ -191,7 +191,7 @@ object Apps {
                 }
                 abrirAtajo(c, si, v)
             }
-            is Elemento.Carpeta, is Elemento.Widget -> Unit // los abre la pantalla de inicio
+            is Elemento.Carpeta, is Elemento.Widget, is Elemento.Pila -> Unit // los abre la pantalla de inicio
         }
     }
 

@@ -24,7 +24,7 @@ import androidx.core.view.WindowInsetsControllerCompat
  * - desbloquear con la huella directamente también la cierra (al llegar `USER_PRESENT`);
  * - si al encender la pantalla el móvil no está bloqueado (se encendió antes de que se bloqueara), se cierra;
  * - los dos botones de abajo ([Botones]) se usan manteniéndolos pulsados, como en iOS;
- * - mantener pulsado en cualquier otro sitio pide desbloquear y abre el editor, como en iOS.
+ * - mantener pulsado en cualquier otro sitio pide desbloquear y abre la galería ([GaleriaActivity]), como en iOS.
  */
 class BloqueoProfundidadActivity : Activity() {
     companion object {
@@ -41,6 +41,7 @@ class BloqueoProfundidadActivity : Activity() {
     override fun onStart() {
         super.onStart()
         aLaVista = true
+        cargarSiCambio()
         com.atajosbotones.app.lanzadera.FranjaSuperior.actualizar()
     }
 
@@ -73,6 +74,8 @@ class BloqueoProfundidadActivity : Activity() {
             when (i.action) {
                 Intent.ACTION_USER_PRESENT -> finish()
                 Intent.ACTION_SCREEN_ON -> {
+                    Galeria.revisar(this@BloqueoProfundidadActivity)
+                    cargarSiCambio()
                     leerWidgets()
                     vista.invalidate()
                     pila?.refrescar()
@@ -97,11 +100,7 @@ class BloqueoProfundidadActivity : Activity() {
             isAppearanceLightStatusBars = false
         }
         vista = VistaProfundidad(this)
-        val (f, s) = Profundidad.capas(this)
-        vista.fondo = f
-        vista.sujeto = s
-        vista.estilo = Profundidad.estilo(this)
-        ponerBotones()
+        cargarSiCambio()
         // Las notificaciones, como en iOS: abajo, encima de los botones, sin tapar el reloj.
         val raiz = android.widget.FrameLayout(this)
         raiz.addView(vista)
@@ -138,6 +137,21 @@ class BloqueoProfundidadActivity : Activity() {
         )
     }
 
+    /** La que se está enseñando ([Galeria]). */
+    private var mostrada: String? = null
+
+    /** Pone la pantalla de bloqueo que toca, si no es la que ya se ve (horarios, Shh o elegida en la galería). */
+    private fun cargarSiCambio() {
+        val id = Galeria.puesta(this)
+        if (id == mostrada) return
+        mostrada = id
+        val (f, s) = Profundidad.capas(this)
+        vista.fondo = f
+        vista.sujeto = s
+        vista.estilo = Profundidad.estilo(this)
+        ponerBotones()
+    }
+
     private fun ponerBotones() {
         vista.botones = (0..1).map { lado ->
             val a = Botones.leer(this, lado)
@@ -166,6 +180,7 @@ class BloqueoProfundidadActivity : Activity() {
     private val hiloWidgets = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val cadaMinuto = object : Runnable {
         override fun run() {
+            if (Galeria.revisar(this@BloqueoProfundidadActivity)) cargarSiCambio()
             leerWidgets()
             principal.postDelayed(this, 60_000)
         }
@@ -208,13 +223,13 @@ class BloqueoProfundidadActivity : Activity() {
                 usado = false
                 val lado = vista.botonEn(e.x, e.y)
                 if (lado < 0) {
-                    // Mantener pulsado el fondo: editar la pantalla de bloqueo.
+                    // Mantener pulsado el fondo: las pantallas de bloqueo, como en iOS (y desde ahí, editarlas).
                     mantener = Runnable {
                         usado = true
                         vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         desbloquear {
                             startActivity(
-                                android.content.Intent(this, EditorProfundidadActivity::class.java)
+                                android.content.Intent(this, GaleriaActivity::class.java)
                                     // Si ya estaba abierto, se usa ese (no uno encima de otro).
                                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP),
                             )

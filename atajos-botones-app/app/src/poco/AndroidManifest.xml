@@ -34,6 +34,7 @@
         <!-- Efecto profundidad de la pantalla de bloqueo -->
         <activity android:name=".profundidad.BloqueoProfundidadActivity" tools:node="remove" />
         <activity android:name=".profundidad.EditorProfundidadActivity" tools:node="remove" />
+        <activity android:name=".profundidad.GaleriaActivity" tools:node="remove" />
 
         <!-- Buscador -->
         <activity android:name=".buscador.SearchActivity" tools:node="remove" />
