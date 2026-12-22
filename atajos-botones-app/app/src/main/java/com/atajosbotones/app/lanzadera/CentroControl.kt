@@ -313,8 +313,10 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
 
     override fun onVisibilityChanged(changedView: View, visibility: Int) {
         super.onVisibilityChanged(changedView, visibility)
-        // Al cerrarlo, la próxima vez empieza por la primera página.
-        if (visibility != View.VISIBLE && ::paginas.isInitialized && paginas.pagina != 0) paginas.ir(0, false)
+        // Al cerrarlo, la próxima vez empieza por la primera página y desde arriba.
+        if (visibility == View.VISIBLE || !::paginas.isInitialized) return
+        scroll.scrollTo(0, 0)
+        if (paginas.pagina != 0) paginas.ir(0, false)
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent) =

@@ -161,6 +161,7 @@ class GaleriaActivity : Activity() {
         val hayFoto = Profundidad.fondo(this, id).exists()
         c.addView(TextView(this).apply {
             text = if (!hayFoto) "Elige una foto" else if (usada) "✓ En uso" else ""
+            gravity = Gravity.CENTER
             setTextColor(blanco)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setPadding(0, dp(8), 0, 0)
