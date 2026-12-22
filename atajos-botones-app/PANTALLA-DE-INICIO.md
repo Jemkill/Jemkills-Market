@@ -334,6 +334,12 @@ desbloquear vuelven los gestos y se ocultan los botones. **Revisión (build 157)
 repetido) y que el servicio es el mismo; si no, las rehace. Si Android cierra Catapult, `revisarSinServicio` (desde el
 Vigilante cada 10 min y 8 s después de arrancar la app) vuelve a poner los botones.
 
+## Iconos tachados en el centro de control (2026-12-22)
+
+Petición del usuario: un mosaico apagado (`Mosaicos.encendido` = `false`) enseña su icono tachado, además del color
+(`lanzadera/IconoTachado.kt`: raya en diagonal con un hueco transparente, como los `_off` de Material; coge el
+tinte del ImageView). Si no se sabe el estado (`null`), el icono va tal cual. Sin probar en el móvil.
+
 ## Paneles de Catapult sobre su pantalla de bloqueo (2026-12-22)
 
 Antes, con el móvil bloqueado la franja superior se quitaba y bajaba el panel de HyperOS. Ahora, si delante está la

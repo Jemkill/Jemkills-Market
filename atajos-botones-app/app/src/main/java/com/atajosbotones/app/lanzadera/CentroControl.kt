@@ -240,7 +240,16 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
                 },
                 null,
             )
-            (v.getChildAt(0) as ImageView).setColorFilter(texto)
+            (v.getChildAt(0) as ImageView).apply {
+                // Apagado: el icono sale tachado (si no se sabe el estado, tal cual).
+                val tachar = on == false
+                if (tag != tachar) {
+                    tag = tachar
+                    val d = Mosaicos.dibujo(act, m)
+                    setImageDrawable(if (tachar && d != null) IconoTachado(d) else d)
+                }
+                setColorFilter(texto)
+            }
             val textos = v.getChildAt(1) as LinearLayout
             (textos.getChildAt(0) as TextView).setTextColor(texto)
             (textos.getChildAt(1) as TextView).apply {
