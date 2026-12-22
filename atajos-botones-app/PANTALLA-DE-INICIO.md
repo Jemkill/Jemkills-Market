@@ -342,6 +342,10 @@ Vigilante cada 10 min y 8 s después de arrancar la app) vuelve a poner los boto
 - **Música que no salía**: `DatosReposo.musica` dependía del lector de notificaciones conectado, que puede quedarse
   desconectado tras actualizar Catapult. Si no da nada, pide las sesiones a `MediaSessionManager.getActiveSessions`
   (con el componente del lector) y pide `requestRebind`. El hilo de `MusicaBloqueo` se rehace si se cerró.
+- **Botones de volumen sin atajos** (el usuario: «nunca, en ningún sitio»; sin cambios en ese código desde hace
+  semanas). Sospecha: una app deja el audio en `MODE_IN_COMMUNICATION` y `enLlamada()` dejaba pasar todas las
+  pulsaciones. Ahora ese modo solo cuenta como llamada si hay grabaciones activas (`activeRecordingConfigurations`),
+  y cada pulsación ignorada se registra en logcat (`Catapult: botón … sin atajo: motivo`). Sin comprobar en el móvil.
   Linterna: el usuario dice que funciona. Cámara y música sin probar (el móvil se desconectó del PC).
 
 ## Recientes de Catapult (2026-12-21)

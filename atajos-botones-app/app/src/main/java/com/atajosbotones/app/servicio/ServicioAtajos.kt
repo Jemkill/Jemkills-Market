@@ -145,21 +145,39 @@ class ServicioAtajos : AccessibilityService() {
     private fun filtrarTecla(event: KeyEvent): Boolean {
         if (!::detector.isInitialized) return false
         val tecla = Tecla.deKeyCode(event.keyCode) ?: return false
-        if (pausado || enLlamada()) {
-            if (event.action == KeyEvent.ACTION_DOWN) detector.reiniciar()
+        val motivo = when {
+            pausado -> "pausado"
+            enLlamada() -> "en llamada (modo de audio ${audio.mode})"
+            tecla !in detector.teclasImplicadas -> "ningún atajo usa ${tecla.name}"
+            else -> null
+        }
+        if (motivo != null) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (motivo == "pausado" || motivo.startsWith("en llamada")) detector.reiniciar()
+                android.util.Log.d("Catapult", "botón ${tecla.name} sin atajo: $motivo")
+            }
             return false
         }
-        if (tecla !in detector.teclasImplicadas) return false
         return detector.alEvento(tecla, event)
     }
 
-    /** En llamadas, o mientras suena el teléfono, los botones hacen lo de siempre. */
+    /**
+     * En llamadas, o mientras suena el teléfono, los botones hacen lo de siempre.
+     * Algunas apps dejan el audio en «comunicación» al colgar: solo cuenta como llamada si además el micrófono
+     * se está usando de verdad (o es una llamada de teléfono o está sonando).
+     */
     private fun enLlamada(): Boolean {
         val modo = audio.mode
-        return modo == AudioManager.MODE_RINGTONE ||
-            modo == AudioManager.MODE_IN_CALL ||
-            modo == AudioManager.MODE_IN_COMMUNICATION ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && modo == AudioManager.MODE_CALL_SCREENING)
+        if (modo == AudioManager.MODE_RINGTONE || modo == AudioManager.MODE_IN_CALL) return true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && modo == AudioManager.MODE_CALL_SCREENING) return true
+        if (modo == AudioManager.MODE_IN_COMMUNICATION) {
+            return try {
+                audio.activeRecordingConfigurations.isNotEmpty()
+            } catch (_: Exception) {
+                true
+            }
+        }
+        return false
     }
 
     private fun disparar(d: Disparador) {
