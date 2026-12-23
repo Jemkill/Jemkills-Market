@@ -449,7 +449,7 @@ Sin probar quitar tarjetas (no se cerraron apps del usuario).
 de 8 dp volvía a empezar; además la lista se pedía al abrir (medido: 280 ms hasta reaccionar y 170 ms más hasta una pantalla
 vacía). Ahora (`GestosNavegacion.Franja.alSubir`) cuenta la **pausa**: 100 ms si el dedo venía deprisa y ha frenado (150 si iba despacio) sin salir de un círculo de 10 dp y a más de
 72 dp del borde; soltar es siempre volver al inicio. (La build 183 miraba la velocidad, 50 ms por debajo de 110 dp/s o soltar casi
-parado, y al usuario le abría siempre las recientes: un dedo de verdad frena al final. No volver a eso.) `RecientesActivity.preparar` pide lista, iconos y las dos
+parado, y al usuario le abría siempre las recientes: un dedo de verdad frena al final. No volver a eso.) Build 186, por ADB: frenar y soltar no abre las recientes; frenar sin soltar, sí, también temblando. `RecientesActivity.preparar` pide lista, iconos y las dos
 primeras capturas mientras se desliza (solo si el gesto pasa de 130 ms, para no gastar en cada «inicio»). **Probado por ADB (build 183)**: salta con el dedo temblando, las tarjetas están a los 53 ms en caliente (311 la primera vez) y deslizar en 120 o 250 ms sigue yendo al inicio. Falta la opinión del usuario con el dedo.
 
 ## Widgets de actividad con anillos (2026-12-22)
