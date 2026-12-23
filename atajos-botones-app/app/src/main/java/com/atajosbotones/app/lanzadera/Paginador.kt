@@ -1,5 +1,7 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.Haptica
+import com.atajosbotones.app.logica.golpe
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -36,7 +38,7 @@ class Paginador(c: Context) : ViewGroup(c) {
 
     private val mantener = Runnable {
         mantenido = true
-        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        golpe(Haptica.Golpe.MEDIO)
         alMantenerHueco()
     }
     private var mantenido = false

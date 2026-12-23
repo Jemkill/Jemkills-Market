@@ -1,5 +1,6 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.mantenerPulsado
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -620,7 +621,7 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
                     guardarTareas(leerTareas().map { if (it.first == t) t to si else it })
                     post { pintarTareas() }
                 }
-                setOnLongClickListener {
+                mantenerPulsado {
                     guardarTareas(leerTareas().filter { it.first != t })
                     pintarTareas()
                     true

@@ -1,5 +1,6 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.mantenerPulsado
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
@@ -222,7 +223,7 @@ class CentroControl(private val act: Activity, private val des: () -> Deslizable
                 postDelayed({ refrescar() }, 900)
                 postDelayed({ refrescar() }, 2000)
             }
-            setOnLongClickListener {
+            mantenerPulsado {
                 if (Mosaicos.mantener(act, m.id)) des().cerrar(false)
                 true
             }

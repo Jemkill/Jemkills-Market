@@ -17,7 +17,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -420,7 +419,7 @@ class ModuloGesto(private val s: AccessibilityService) {
 
         private fun disparar() {
             disparado = true
-            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            EnlacesBuscador.vibrar(this, fuerte = false)
             abrirBuscador(true)
             cerrarPanelSistema()
         }

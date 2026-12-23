@@ -1,10 +1,11 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.Haptica
+import com.atajosbotones.app.logica.golpe
 import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -113,7 +114,7 @@ class MarcoTamano(
         pieza.y = y
         pieza.w = w
         pieza.h = h
-        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        golpe(Haptica.Golpe.LIGERO)
         alCambiar()
         invalidate()
     }

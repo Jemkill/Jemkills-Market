@@ -1,5 +1,7 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.Haptica
+import com.atajosbotones.app.logica.golpe
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.annotation.SuppressLint
@@ -13,7 +15,6 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.util.Log
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -403,7 +404,7 @@ object GestosNavegacion {
         private val rodear = Runnable {
             if (hecho) return@Runnable
             hecho = true
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            golpe(Haptica.Golpe.MEDIO)
             RodearActivity.abrir(s)
         }
 
@@ -412,7 +413,7 @@ object GestosNavegacion {
             hecho = true
             removeCallbacks(mantener)
             Log.i("Recientes", "gesto: pausa a los ${SystemClock.uptimeMillis() - t0} ms, altura ${(y0 - ultimoY).toInt()} px")
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            golpe(Haptica.Golpe.MEDIO)
             // Las recientes de Catapult (con Shizuku) o, si no, las de HyperOS.
             if (Ajustes.b(s, Ajustes.RECIENTES_CATAPULT) && com.atajosbotones.app.diablo.Consola.listo(s)) {
                 RecientesActivity.abrir(s)
@@ -477,7 +478,7 @@ object GestosNavegacion {
                 ABAJO -> if (abs(dx) > umbralSalto && abs(dx) > abs(dy) * 1.5f && Ajustes.b(s, Ajustes.SALTO_APPS) &&
                     com.atajosbotones.app.diablo.Consola.listo(s)
                 ) {
-                    performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    golpe(Haptica.Golpe.LIGERO)
                     SaltoApps.saltar(s, if (dx > 0) 1 else -1, enInicio != null)
                     return
                 } else if (-dy > umbralGesto && -dy > abs(dx)) {
@@ -486,7 +487,7 @@ object GestosNavegacion {
                         // cajón u otra cosa abierta encima, en cambio, vuelve al inicio como en cualquier app.
                         repetir(s, puntos.toList(), dur)
                     } else {
-                        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        golpe(Haptica.Golpe.LIGERO)
                         s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
                     }
                     return
@@ -499,7 +500,7 @@ object GestosNavegacion {
         }
 
         private fun atras() {
-            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            golpe(Haptica.Golpe.LIGERO)
             s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
         }
     }

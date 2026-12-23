@@ -1,5 +1,6 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.mantenerPulsado
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Context
@@ -311,7 +312,7 @@ class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, 
             Apps.abrirElemento(act, e, this)
             cerrar(animado = false)
         }
-        setOnLongClickListener {
+        mantenerPulsado {
             act.menuEnCarpeta(this@CarpetaAbierta, e, this)
             true
         }

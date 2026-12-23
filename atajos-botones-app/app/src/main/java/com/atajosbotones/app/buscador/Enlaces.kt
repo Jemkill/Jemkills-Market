@@ -20,6 +20,16 @@ object EnlacesBuscador {
     @Volatile
     var anadirAInicio: ((Context, ComponentName) -> Unit)? = null
 
+    /** La vibración de Catapult (`fuerte`: al mantener pulsado). Sin ella, la del sistema. */
+    @Volatile
+    var golpe: ((android.view.View, Boolean) -> Unit)? = null
+
+    fun vibrar(v: android.view.View, fuerte: Boolean) {
+        golpe?.invoke(v, fuerte) ?: v.performHapticFeedback(
+            if (fuerte) android.view.HapticFeedbackConstants.LONG_PRESS else android.view.HapticFeedbackConstants.VIRTUAL_KEY,
+        )
+    }
+
     /** Si Shizuku está listo para ejecutar órdenes (lo rellena Catapult). */
     @Volatile
     var shizukuListo: (() -> Boolean)? = null

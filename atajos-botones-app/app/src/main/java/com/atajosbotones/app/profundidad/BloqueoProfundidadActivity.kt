@@ -1,5 +1,7 @@
 package com.atajosbotones.app.profundidad
 
+import com.atajosbotones.app.logica.Haptica
+import com.atajosbotones.app.logica.golpe
 import com.atajosbotones.app.logica.Momentos
 import com.atajosbotones.app.logica.atrasComoSiempre
 import android.app.Activity
@@ -13,7 +15,6 @@ import android.hardware.camera2.CameraManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -237,7 +238,7 @@ class BloqueoProfundidadActivity : Activity() {
                     // Mantener pulsado el fondo: las pantallas de bloqueo, como en iOS (y desde ahí, editarlas).
                     mantener = Runnable {
                         usado = true
-                        vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        vista.golpe(Haptica.Golpe.MEDIO)
                         desbloquear {
                             startActivity(
                                 android.content.Intent(this, GaleriaActivity::class.java)
@@ -251,7 +252,7 @@ class BloqueoProfundidadActivity : Activity() {
                     // Mantener pulsado, como en iOS (un toque suelto no hace nada, para no encenderlo en el bolsillo).
                     mantener = Runnable {
                         usado = true
-                        vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        vista.golpe(Haptica.Golpe.MEDIO)
                         vista.pulsado = -1
                         Botones.ejecutar(this, acciones[lado]) { despues -> desbloquear(despues) }
                     }.also { principal.postDelayed(it, 400) }

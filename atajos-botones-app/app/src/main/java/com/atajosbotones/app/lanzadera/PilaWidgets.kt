@@ -1,5 +1,6 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.mantenerPulsado
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -56,7 +57,7 @@ class PilaWidgets(c: Context, private val ids: List<Int>) : FrameLayout(c) {
         for (id in ids) {
             addView(WidgetMarco(c, Widgets.vista(c, id)).apply {
                 // Mantener pulsado un widget de dentro es mantener pulsada la pila.
-                setOnLongClickListener { this@PilaWidgets.performLongClick() }
+                mantenerPulsado { this@PilaWidgets.performLongClick() }
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         }
         colocar(0f)

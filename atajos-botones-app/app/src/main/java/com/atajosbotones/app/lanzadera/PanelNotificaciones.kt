@@ -1,5 +1,6 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.mantenerPulsado
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityOptions
@@ -314,7 +315,7 @@ class PanelNotificaciones(private val act: Activity, private val des: () -> Desl
             )
             isClickable = true
             setOnClickListener { abrirNotificacion(sbn) }
-            setOnLongClickListener {
+            mantenerPulsado {
                 menuOcultar(sbn)
                 true
             }

@@ -35,7 +35,6 @@ import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -1069,7 +1068,7 @@ class SearchActivity : Activity() {
     }
 
     private fun menu(ancla: View, opciones: List<Triple<String, Int, () -> Unit>>) {
-        ancla.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        EnlacesBuscador.vibrar(ancla, fuerte = true)
         esconderTeclado()
         val radio = dp(14f).toFloat()
         val caja = LinearLayout(this).apply {

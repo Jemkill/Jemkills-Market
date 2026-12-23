@@ -105,6 +105,25 @@ fun PantallaAjustes() {
             }
         }) { Text("Restablecer tiempos") }
 
+        TituloSeccion("Vibración")
+        var golpeMs by remember { mutableFloatStateOf(com.atajosbotones.app.logica.Haptica.base(contexto).toFloat()) }
+        Text(if (golpeMs < 1f) "Golpe: sin vibración" else "Golpe: ${golpeMs.roundToInt()} ms")
+        TextoSecundario(
+            "Un golpe corto y seco, como en iOS, en los atajos, los gestos y la pantalla de inicio. Más corto = más " +
+                "fino; si no lo notas, súbelo. Al soltar, vibra para que lo pruebes. El teclado va aparte: en Gboard, " +
+                "Preferencias › Intensidad de la vibración; pon los mismos milisegundos.",
+        )
+        Slider(
+            value = golpeMs,
+            onValueChange = { golpeMs = it },
+            onValueChangeFinished = {
+                val h = com.atajosbotones.app.logica.Haptica
+                h.fijarBase(contexto, golpeMs.roundToInt())
+                h.golpe(contexto, com.atajosbotones.app.logica.Haptica.Golpe.MEDIO)
+            },
+            valueRange = 0f..com.atajosbotones.app.logica.Haptica.MAX.toFloat(),
+        )
+
         TituloSeccion("Agitar y toques atrás")
         TextoSecundario(
             "Para los atajos que se activan agitando el móvil o dando toques en la parte de atrás. Solo funcionan " +

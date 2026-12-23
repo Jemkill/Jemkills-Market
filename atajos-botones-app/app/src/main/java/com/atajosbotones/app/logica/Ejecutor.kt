@@ -89,7 +89,7 @@ class Ejecutor(private val app: AtajosApp) {
 
     /** Ejecuta los pasos en orden. Los pasos sin espera se ejecutan de inmediato. */
     private fun ejecutarPasos(pasos: List<Paso>, vibrarAlEmpezar: Boolean): Job = app.alcance.launch {
-        if (vibrarAlEmpezar) vibrar(35)
+        if (vibrarAlEmpezar) Haptica.golpe(app, Haptica.Golpe.MEDIO)
         try {
             ejecutarLista(pasos, 0)
         } catch (_: Detener) {

@@ -48,6 +48,11 @@ hay un solo servicio que vigilar y la VPN de Escudo mantiene viva la app (ver
 | Bajar dos o tres dedos | tres dedos → abrir una app |
 | Doble o triple toque en la trasera | toc toc → abrir la cámara |
 
+**Vibración** al estilo de iOS (`logica/Haptica.kt`, 2026-12-23): un solo golpe corto en los atajos, los gestos y la pantalla de
+inicio, ajustable en *Ajustes › Vibración* (15 ms de serie). No se usa `performHapticFeedback`: HyperOS lo cambia por un doble golpe de
+15 + 26 ms. El motor del Redmi 17 5G solo se enciende y se apaga (sin fuerza ni efectos), así que no puede igualar al Taptic
+Engine: solo cambia la duración. El teclado es Gboard y tiene su propio ajuste en ms (estaba en 26).
+
 **Agitar y toques atrás** usan el acelerómetro y solo funcionan con la pantalla encendida (también
 en la de bloqueo): con la pantalla apagada habría que tener el móvil despierto todo el rato. El sensor
 solo se escucha si algún atajo activo los usa. Los toques se reconocen por un golpe seco que empuja el

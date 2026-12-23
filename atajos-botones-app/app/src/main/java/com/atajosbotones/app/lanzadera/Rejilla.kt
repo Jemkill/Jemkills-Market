@@ -1,5 +1,6 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.mantenerPulsado
 import android.content.Context
 import android.graphics.Rect
 import android.view.MotionEvent
@@ -52,10 +53,10 @@ class Rejilla(c: Context) : ViewGroup(c) {
             if (p.fuera || p.x + p.w > columnas || p.y + p.h > filas) continue
             val v = crear(p)
             v.tag = p
-            v.setOnLongClickListener {
+            v.mantenerPulsado {
                 if (fija()) {
                     alMantener(p, v)
-                    return@setOnLongClickListener true
+                    return@mantenerPulsado true
                 }
                 arrastrada = v
                 pieza = p

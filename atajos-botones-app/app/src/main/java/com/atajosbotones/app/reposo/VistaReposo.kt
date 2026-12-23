@@ -1,5 +1,7 @@
 package com.atajosbotones.app.reposo
 
+import com.atajosbotones.app.logica.Haptica
+import com.atajosbotones.app.logica.golpe
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -96,7 +98,7 @@ class VistaReposo(
     private var ignorar = false
     private val pulsacionLarga = Runnable {
         largaHecha = true
-        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        golpe(Haptica.Golpe.MEDIO)
         salir()
     }
 

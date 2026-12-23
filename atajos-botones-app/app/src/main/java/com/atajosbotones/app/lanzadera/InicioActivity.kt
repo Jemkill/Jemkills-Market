@@ -1,5 +1,8 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.Haptica
+import com.atajosbotones.app.logica.golpe
+import com.atajosbotones.app.logica.mantenerPulsado
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlarmManager
@@ -396,7 +399,7 @@ class InicioActivity : Activity() {
             clipChildren = false
             clipToPadding = false
             isLongClickable = true
-            setOnLongClickListener {
+            mantenerPulsado {
                 menuInicio()
                 true
             }
@@ -934,7 +937,7 @@ class InicioActivity : Activity() {
         }
         val e = p.e
         if (e is Elemento.App && v != null && Apps.atajos(this, e.cn).isNotEmpty()) {
-            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            v.golpe(Haptica.Golpe.MEDIO)
             val m = nuevoMenu()
             anadirAtajos(m, e, v)
             m.opcion(R.drawable.ic_arriba, "Al deslizar hacia arriba…") { elegirDeslizarDock(p) }

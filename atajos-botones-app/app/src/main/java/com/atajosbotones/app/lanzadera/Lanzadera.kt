@@ -1,5 +1,7 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.Haptica
+import com.atajosbotones.app.logica.golpe
 import android.app.Activity
 import android.app.Application
 import android.content.ComponentCallbacks2
@@ -24,6 +26,9 @@ object Lanzadera {
         }
         // Lo que el Buscador hace con Shizuku (buscar en todo el móvil, espacio, extraer APK…).
         EnlacesBuscador.shizukuListo = { Consola.estado(app) == Consola.Estado.LISTO }
+        EnlacesBuscador.golpe = { v, fuerte ->
+            v.golpe(if (fuerte) Haptica.Golpe.MEDIO else Haptica.Golpe.LIGERO)
+        }
         EnlacesBuscador.shell = { orden ->
             try {
                 Consola.ejecutar(orden)

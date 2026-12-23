@@ -1,5 +1,6 @@
 package com.atajosbotones.app.lanzadera
 
+import com.atajosbotones.app.logica.mantenerPulsado
 import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -193,7 +194,7 @@ class Cajon(private val act: InicioActivity) : FrameLayout(act) {
             val e = Elemento.App(f.e.cn)
             v.mostrar(e, f.e.etiqueta)
             v.setOnClickListener { Apps.abrir(act, f.e.cn, v) }
-            v.setOnLongClickListener {
+            v.mantenerPulsado {
                 act.menuCajon(e, v)
                 // Si además se arrastra, la app sale del cajón hacia la pantalla de inicio.
                 act.empezarArrastreCajon(e)
