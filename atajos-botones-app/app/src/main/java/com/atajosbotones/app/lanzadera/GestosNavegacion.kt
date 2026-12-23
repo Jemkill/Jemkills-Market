@@ -12,9 +12,9 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
+import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
-import android.view.VelocityTracker
 import android.view.View
 import android.view.WindowManager
 import com.atajosbotones.app.servicio.ServicioAtajos
@@ -338,11 +338,8 @@ object GestosNavegacion {
             const val IZQUIERDA = 1
             const val DERECHA = 2
 
-            /** Yendo despacio durante este tiempo, recientes. */
-            private const val LENTO_MS = 50L
-
-            /** Sin ningún movimiento durante este tiempo, recientes. */
-            private const val QUIETO_MS = 110L
+            /** Con el dedo parado (temblor aparte) durante este tiempo, recientes. */
+            private const val PAUSA_MS = 150L
         }
 
         private val puntos = mutableListOf<Pair<Float, Float>>()
@@ -354,20 +351,22 @@ object GestosNavegacion {
         private val umbralSalto = s.dp(56)
         private var ultimoY = 0f
 
-        // Recientes: deslizar hacia arriba y frenar. Como en Android y en iOS, lo que cuenta es la velocidad del dedo, no que
-        // esté clavado: un dedo «quieto» siempre tiembla un poco, y antes cada temblor volvía a empezar la cuenta.
-        private var vt: VelocityTracker? = null
-        private var lentoDesde = 0L
+        // Recientes: deslizar hacia arriba y pararse sin soltar. Se mira cuánto ha avanzado el dedo en los últimos 150 ms: un
+        // temblor no cuenta, pero la frenada con la que acaba cualquier deslizamiento tampoco (con 50 ms sí contaba, y
+        // siempre salían las recientes). Soltar es siempre volver al inicio.
+        private class Punto(val t: Long, val x: Float, val y: Float)
+        private val ventana = ArrayDeque<Punto>()
         private var ultimoEvento = 0L
         private var esperado = false
-        private val lento = 110 * s.resources.displayMetrics.density // px por segundo
+        private val alturaRecientes = s.dp(72)
+        private val temblor = s.dp(10)
 
         /** El dedo se ha quedado del todo quieto (entonces ni siquiera llegan movimientos). */
         private val mantener = object : Runnable {
             override fun run() {
-                if (hecho || y0 - ultimoY <= umbralGesto) return
+                if (hecho || y0 - ultimoY <= alturaRecientes) return
                 // Si el móvil iba atascado, puede haber movimientos sin leer: se les da un momento antes de decidir.
-                if (!esperado && SystemClock.uptimeMillis() - ultimoEvento > QUIETO_MS + 80) {
+                if (!esperado && SystemClock.uptimeMillis() - ultimoEvento > PAUSA_MS + 30) {
                     esperado = true
                     postDelayed(this, 40)
                     return
@@ -376,16 +375,18 @@ object GestosNavegacion {
             }
         }
 
-        private fun velocidad(): Float {
-            val v = vt ?: return Float.MAX_VALUE
-            v.computeCurrentVelocity(1000)
-            return hypot(v.xVelocity, v.yVelocity)
+        /** Si el dedo lleva 150 ms sin salir de un círculo pequeño. */
+        private fun parado(ahora: Long, x: Float, y: Float): Boolean {
+            // Se conserva un punto de hace 150 ms o más: sin él todavía no se sabe.
+            while (ventana.size > 1 && ventana[1].t <= ahora - PAUSA_MS) ventana.removeFirst()
+            return ventana.first().t <= ahora - PAUSA_MS && ventana.all { hypot(it.x - x, it.y - y) <= temblor }
         }
 
         private fun recientes() {
             if (hecho) return
             hecho = true
             removeCallbacks(mantener)
+            Log.i("Recientes", "gesto: pausa a los ${SystemClock.uptimeMillis() - t0} ms, altura ${(y0 - ultimoY).toInt()} px")
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             // Las recientes de Catapult (con Shizuku) o, si no, las de HyperOS.
             if (Ajustes.b(s, Ajustes.RECIENTES_CATAPULT) && com.atajosbotones.app.diablo.Consola.listo(s)) {
@@ -396,25 +397,18 @@ object GestosNavegacion {
         }
 
         private fun alSubir(ev: MotionEvent, x: Float, y: Float) {
-            vt?.addMovement(ev)
+            ventana.addLast(Punto(ev.eventTime, x, y))
             ultimoY = y
             ultimoEvento = SystemClock.uptimeMillis()
             removeCallbacks(mantener)
             val sube = y0 - y
-            if (sube <= umbralGesto || sube <= abs(x - x0)) {
-                lentoDesde = 0L
-                return
-            }
+            if (sube <= umbralGesto || sube <= abs(x - x0)) return
             // Un deslizamiento rápido (volver al inicio) dura menos: si sigue el dedo, se va preparando la lista.
             if (ultimoEvento - t0 > 130 && Ajustes.b(s, Ajustes.RECIENTES_CATAPULT)) RecientesActivity.preparar(s)
-            if (velocidad() < lento) {
-                if (lentoDesde == 0L) lentoDesde = ultimoEvento
-                if (ultimoEvento - lentoDesde >= LENTO_MS) return recientes()
-            } else {
-                lentoDesde = 0L
-            }
+            if (sube <= alturaRecientes) return
+            if (parado(ev.eventTime, x, y)) return recientes()
             esperado = false
-            postDelayed(mantener, QUIETO_MS)
+            postDelayed(mantener, PAUSA_MS)
         }
 
         override fun onTouchEvent(ev: MotionEvent): Boolean {
@@ -427,9 +421,7 @@ object GestosNavegacion {
                     t0 = SystemClock.uptimeMillis()
                     x0 = x; y0 = y; ultimoY = y
                     hecho = false
-                    lentoDesde = 0L
-                    vt?.recycle()
-                    vt = if (lado == ABAJO) VelocityTracker.obtain().apply { addMovement(ev) } else null
+                    ventana.clear()
                 }
                 MotionEvent.ACTION_MOVE -> {
                     puntos += x to y
@@ -440,13 +432,9 @@ object GestosNavegacion {
                     puntos += x to y
                     val cancelado = ev.actionMasked == MotionEvent.ACTION_CANCEL
                     if (!cancelado && !hecho) {
-                        vt?.addMovement(ev)
-                        // Levantar el dedo ya casi parado, lejos del borde, también es «recientes».
-                        if (lado == ABAJO && y0 - y > umbralGesto * 2 && y0 - y > abs(x - x0) && velocidad() < lento) recientes()
-                        else soltar(x, y)
+                        if (lado == ABAJO) Log.i("Recientes", "gesto: suelto a los ${ev.eventTime - ev.downTime} ms, altura ${(y0 - y).toInt()} px")
+                        soltar(x, y)
                     }
-                    vt?.recycle()
-                    vt = null
                 }
             }
             return true
