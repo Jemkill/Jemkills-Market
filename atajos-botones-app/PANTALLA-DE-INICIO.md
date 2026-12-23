@@ -449,7 +449,7 @@ Sin probar quitar tarjetas (no se cerraron apps del usuario).
 de 8 dp volvía a empezar; además la lista se pedía al abrir (medido: 280 ms hasta reaccionar y 170 ms más hasta una pantalla
 vacía). Ahora (`GestosNavegacion.Franja.alSubir`) manda la **velocidad** (`VelocityTracker`): por debajo de 110 dp/s durante 50 ms, o
 110 ms sin movimientos, o levantar el dedo casi parado lejos del borde. `RecientesActivity.preparar` pide lista, iconos y las dos
-primeras capturas mientras se desliza (solo si el gesto pasa de 130 ms, para no gastar en cada «inicio»).
+primeras capturas mientras se desliza (solo si el gesto pasa de 130 ms, para no gastar en cada «inicio»). **Probado por ADB (build 183)**: salta con el dedo temblando, las tarjetas están a los 53 ms en caliente (311 la primera vez) y deslizar en 120 o 250 ms sigue yendo al inicio. Falta la opinión del usuario con el dedo.
 
 ## Widgets de actividad con anillos (2026-12-22)
 

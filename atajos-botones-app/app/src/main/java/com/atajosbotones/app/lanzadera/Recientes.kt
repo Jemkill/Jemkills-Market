@@ -49,7 +49,7 @@ object Recientes {
                 return@mapNotNull null
             }
             val etiqueta = try {
-                t.taskDescription?.label?.toString()
+                t.taskDescription?.label?.toString()?.takeIf { it.isNotBlank() }
             } catch (_: Throwable) {
                 null
             }
