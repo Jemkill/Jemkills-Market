@@ -20,13 +20,13 @@ object Haptica {
 
     enum class Golpe(val factor: Float) {
         /** Un paso, una tecla, un gesto de navegación. */
-        LIGERO(0.8f),
+        LIGERO(1f),
 
         /** Mantener pulsado, abrir algo, lanzar un atajo. */
-        MEDIO(1.2f),
+        MEDIO(1.25f),
     }
 
-    const val DEFECTO = 15
+    const val DEFECTO = 16 // el que el usuario encontró más parecido al teclado de iOS, entre 8, 12, 16, 20 y 26
     const val MIN = 0
     const val MAX = 35
 
