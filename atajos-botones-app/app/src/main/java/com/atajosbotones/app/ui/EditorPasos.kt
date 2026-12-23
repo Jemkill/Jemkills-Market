@@ -98,6 +98,7 @@ enum class GrupoPaso(val titulo: String) {
 
 enum class TipoPaso(val texto: String, val grupo: GrupoPaso) {
     APP("Abrir una app", GrupoPaso.ABRIR),
+    RODEAR("Rodear para buscar (Circle to Search)", GrupoPaso.ABRIR),
     ENLACE("Abrir un enlace o deep link", GrupoPaso.ABRIR),
     ACCESO("Acceso directo de otra app", GrupoPaso.ABRIR),
     ATAJO("Ejecutar uno de tus atajos", GrupoPaso.ABRIR),
@@ -110,7 +111,7 @@ enum class TipoPaso(val texto: String, val grupo: GrupoPaso) {
     BRILLO("Brillo", GrupoPaso.MOVIL),
     ROTACION("Girar la pantalla automáticamente", GrupoPaso.MOVIL),
     MULTIMEDIA("Música y vídeo", GrupoPaso.MOVIL),
-    SISTEMA("Acción del sistema (bloquear, captura, rodear…)", GrupoPaso.MOVIL),
+    SISTEMA("Acción del sistema (bloquear, captura…)", GrupoPaso.MOVIL),
     CONEXION("Datos, wifi, avión, Bluetooth o ubicación (Shizuku)", GrupoPaso.MOVIL),
     CONTROL_APP("Cerrar o congelar una app (Shizuku)", GrupoPaso.MOVIL),
     NOTIFICACION("Mostrar un aviso", GrupoPaso.AVISOS),
@@ -194,6 +195,9 @@ fun EditorPasos(pasos: SnapshotStateList<Paso>, modifier: Modifier = Modifier) {
                             ),
                         )
                     }
+                    TipoPaso.RODEAR -> {
+                        pasos.add(Paso.Sistema(AccionSistema.RODEAR))
+                    }
                     TipoPaso.DETENER -> {
                         pasos.add(Paso.Detener)
                     }
@@ -255,7 +259,7 @@ fun EditorPasos(pasos: SnapshotStateList<Paso>, modifier: Modifier = Modifier) {
         TipoPaso.MULTIMEDIA ->
             DialogoOpciones("Música y vídeo", AccionMultimedia.entries, { it.texto }, { anadir(Paso.Multimedia(it)) }, cerrar)
         TipoPaso.SISTEMA ->
-            DialogoOpciones("Acción del sistema", AccionSistema.entries, { it.texto }, { anadir(Paso.Sistema(it)) }, cerrar)
+            DialogoOpciones("Acción del sistema", AccionSistema.entries - AccionSistema.RODEAR, { it.texto }, { anadir(Paso.Sistema(it)) }, cerrar)
         TipoPaso.CONEXION -> DialogoConexion(alAceptar = anadir, alCerrar = cerrar)
         TipoPaso.CONTROL_APP -> DialogoControlApp(alAceptar = anadir, alCerrar = cerrar)
         TipoPaso.NOTIFICACION -> DialogoAviso(alAceptar = anadir, alCerrar = cerrar)
@@ -281,7 +285,7 @@ fun EditorPasos(pasos: SnapshotStateList<Paso>, modifier: Modifier = Modifier) {
             { anadir(Paso.Vibrar(it)) },
             cerrar,
         )
-        TipoPaso.SI, TipoPaso.REPETIR, TipoPaso.MENU, TipoPaso.DETENER, null -> Unit
+        TipoPaso.SI, TipoPaso.REPETIR, TipoPaso.MENU, TipoPaso.DETENER, TipoPaso.RODEAR, null -> Unit
     }
 }
 

@@ -537,7 +537,7 @@ las recientes, apps sugeridas por hora, deshacer al quitar un icono, parejas de 
   **delante**: una actividad transparente lo pide y se quita. No necesita Shizuku. Se abre dejando el dedo quieto 450 ms en la
   franja de abajo (`Ajustes.RODEAR`, de serie encendido) o con los gestos de la pantalla de inicio (`AccionesInicio`, «rodear»).
   **Probado por ADB (build 187)** sobre una app y sobre el inicio.
-- «Rodear» es también una acción de los atajos (Acción del sistema, `AccionSistema.RODEAR`). **Probada por ADB (build 190).**
+- «Rodear» es también una acción de los atajos (segunda opción de «Añadir paso»; el usuario no la encontraba dentro de «Acción del sistema»; `AccionSistema.RODEAR`). **Probada por ADB (build 190).**
 - **Gestos para activar atajos** (`Disparador.Gesto`, `TipoGesto`; petición del usuario): dos golpes de nudillo, bajar dos dedos y bajar tres. **Sin probar con los dedos** (ADB no simula varios).
   - Nudillo (`logica/Nudillo.kt`): una ventana de 1 píxel recibe `ACTION_OUTSIDE` con cada toque y enciende el acelerómetro medio segundo;
     el segundo golpe tiene que pasar de `GOLPE` (12 m/s²; un golpe real del usuario dio 20,1; faltan sus dobles toques con la yema). El
