@@ -14,10 +14,12 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
 import android.view.WindowManager
 import com.atajosbotones.app.servicio.ServicioAtajos
 import kotlin.math.abs
+import kotlin.math.hypot
 
 /**
  * Navegación por gestos hecha por Catapult, porque HyperOS no deja usar la suya con otra pantalla de inicio (con
@@ -26,7 +28,7 @@ import kotlin.math.abs
  *
  * Tres franjas invisibles de la accesibilidad de Catapult:
  * - **abajo**, justo encima de la barra de botones (o en el borde si no hay barra): deslizar hacia arriba va a la
- *   pantalla de inicio; deslizar y mantener quieto un momento abre las apps recientes. En la pantalla de inicio de
+ *   pantalla de inicio; deslizar y frenar (sin soltar) abre las apps recientes. En la pantalla de inicio de
  *   Catapult, deslizar hacia arriba se le pasa a ella (abre el cajón; si ya está abierto, se cierra), y mantener
  *   sigue abriendo recientes.
  *   Deslizar de lado pasa de una app reciente a otra ([SaltoApps], con Shizuku).
@@ -335,6 +337,12 @@ object GestosNavegacion {
             const val ABAJO = 0
             const val IZQUIERDA = 1
             const val DERECHA = 2
+
+            /** Yendo despacio durante este tiempo, recientes. */
+            private const val LENTO_MS = 50L
+
+            /** Sin ningún movimiento durante este tiempo, recientes. */
+            private const val QUIETO_MS = 110L
         }
 
         private val puntos = mutableListOf<Pair<Float, Float>>()
@@ -344,22 +352,69 @@ object GestosNavegacion {
         private var hecho = false // ya se ha lanzado una acción (recientes): el resto del gesto se ignora
         private val umbralGesto = s.dp(40)
         private val umbralSalto = s.dp(56)
-        private val quieto = s.dp(8)
-        private var ultimoX = 0f
         private var ultimoY = 0f
 
-        /** Deslizar hacia arriba y quedarse quieto: recientes. */
-        private val mantener = Runnable {
-            if (!hecho && y0 - ultimoY > umbralGesto) {
-                hecho = true
-                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                // Las recientes de Catapult (con Shizuku) o, si no, las de HyperOS.
-                if (Ajustes.b(s, Ajustes.RECIENTES_CATAPULT) && com.atajosbotones.app.diablo.Consola.listo(s)) {
-                    RecientesActivity.abrir(s)
-                } else {
-                    s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
+        // Recientes: deslizar hacia arriba y frenar. Como en Android y en iOS, lo que cuenta es la velocidad del dedo, no que
+        // esté clavado: un dedo «quieto» siempre tiembla un poco, y antes cada temblor volvía a empezar la cuenta.
+        private var vt: VelocityTracker? = null
+        private var lentoDesde = 0L
+        private var ultimoEvento = 0L
+        private var esperado = false
+        private val lento = 110 * s.resources.displayMetrics.density // px por segundo
+
+        /** El dedo se ha quedado del todo quieto (entonces ni siquiera llegan movimientos). */
+        private val mantener = object : Runnable {
+            override fun run() {
+                if (hecho || y0 - ultimoY <= umbralGesto) return
+                // Si el móvil iba atascado, puede haber movimientos sin leer: se les da un momento antes de decidir.
+                if (!esperado && SystemClock.uptimeMillis() - ultimoEvento > QUIETO_MS + 80) {
+                    esperado = true
+                    postDelayed(this, 40)
+                    return
                 }
+                recientes()
             }
+        }
+
+        private fun velocidad(): Float {
+            val v = vt ?: return Float.MAX_VALUE
+            v.computeCurrentVelocity(1000)
+            return hypot(v.xVelocity, v.yVelocity)
+        }
+
+        private fun recientes() {
+            if (hecho) return
+            hecho = true
+            removeCallbacks(mantener)
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            // Las recientes de Catapult (con Shizuku) o, si no, las de HyperOS.
+            if (Ajustes.b(s, Ajustes.RECIENTES_CATAPULT) && com.atajosbotones.app.diablo.Consola.listo(s)) {
+                RecientesActivity.abrir(s)
+            } else {
+                s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
+            }
+        }
+
+        private fun alSubir(ev: MotionEvent, x: Float, y: Float) {
+            vt?.addMovement(ev)
+            ultimoY = y
+            ultimoEvento = SystemClock.uptimeMillis()
+            removeCallbacks(mantener)
+            val sube = y0 - y
+            if (sube <= umbralGesto || sube <= abs(x - x0)) {
+                lentoDesde = 0L
+                return
+            }
+            // Un deslizamiento rápido (volver al inicio) dura menos: si sigue el dedo, se va preparando la lista.
+            if (ultimoEvento - t0 > 130 && Ajustes.b(s, Ajustes.RECIENTES_CATAPULT)) RecientesActivity.preparar(s)
+            if (velocidad() < lento) {
+                if (lentoDesde == 0L) lentoDesde = ultimoEvento
+                if (ultimoEvento - lentoDesde >= LENTO_MS) return recientes()
+            } else {
+                lentoDesde = 0L
+            }
+            esperado = false
+            postDelayed(mantener, QUIETO_MS)
         }
 
         override fun onTouchEvent(ev: MotionEvent): Boolean {
@@ -370,25 +425,28 @@ object GestosNavegacion {
                     puntos.clear()
                     puntos += x to y
                     t0 = SystemClock.uptimeMillis()
-                    x0 = x; y0 = y; ultimoX = x; ultimoY = y
+                    x0 = x; y0 = y; ultimoY = y
                     hecho = false
+                    lentoDesde = 0L
+                    vt?.recycle()
+                    vt = if (lado == ABAJO) VelocityTracker.obtain().apply { addMovement(ev) } else null
                 }
                 MotionEvent.ACTION_MOVE -> {
                     puntos += x to y
-                    if (lado == ABAJO && !hecho) {
-                        // Cada vez que el dedo se mueve, vuelve a contar el rato quieto.
-                        if (abs(x - ultimoX) > quieto || abs(y - ultimoY) > quieto) {
-                            ultimoX = x; ultimoY = y
-                            removeCallbacks(mantener)
-                            postDelayed(mantener, 220)
-                        }
-                    }
+                    if (lado == ABAJO && !hecho) alSubir(ev, x, y)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     removeCallbacks(mantener)
                     puntos += x to y
                     val cancelado = ev.actionMasked == MotionEvent.ACTION_CANCEL
-                    if (!cancelado && !hecho) soltar(x, y)
+                    if (!cancelado && !hecho) {
+                        vt?.addMovement(ev)
+                        // Levantar el dedo ya casi parado, lejos del borde, también es «recientes».
+                        if (lado == ABAJO && y0 - y > umbralGesto * 2 && y0 - y > abs(x - x0) && velocidad() < lento) recientes()
+                        else soltar(x, y)
+                    }
+                    vt?.recycle()
+                    vt = null
                 }
             }
             return true

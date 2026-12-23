@@ -445,6 +445,12 @@ alta. Y `TaskSnapshot.getHardwareBuffer()` devuelve null fuera del sistema aunqu
 `mSnapshot`. **Probado por ADB en el Redmi (build 154)**: salen las capturas y tocar una tarjeta vuelve a la app.
 Sin probar quitar tarjetas (no se cerraron apps del usuario).
 
+**Gesto pulido (2026-12-23)**, porque el usuario lo notaba peor que inicio y atrás. Antes pedía 220 ms clavado y cada temblor de más
+de 8 dp volvía a empezar; además la lista se pedía al abrir (medido: 280 ms hasta reaccionar y 170 ms más hasta una pantalla
+vacía). Ahora (`GestosNavegacion.Franja.alSubir`) manda la **velocidad** (`VelocityTracker`): por debajo de 110 dp/s durante 50 ms, o
+110 ms sin movimientos, o levantar el dedo casi parado lejos del borde. `RecientesActivity.preparar` pide lista, iconos y las dos
+primeras capturas mientras se desliza (solo si el gesto pasa de 130 ms, para no gastar en cada «inicio»).
+
 ## Widgets de actividad con anillos (2026-12-22)
 
 Petición del usuario: un widget de Google Fit mejorado, parecido al de Fitness de iOS. Tres tipos de `tesela/`
