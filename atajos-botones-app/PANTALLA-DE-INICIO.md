@@ -665,7 +665,7 @@ Se abre sola **una vez**, 3 s después de ver la pantalla de inicio, solo si fal
     Desinstalar. Si además se arrastra, el menú se cierra y el icono se mueve (también entre inicio y dock).
   - Mantener pulsado un hueco: fondo de pantalla, editar el centro de control y ajustes.
   - Acepta «Añadir a la pantalla de inicio» de otras apps (Chrome, **Iconos de Catapult**…) en `FijarActivity`.
-- **Cajón de apps vertical** (deslizar hacia arriba): barra de búsqueda arriba que abre el Buscador, fila de
+- **Cajón de apps vertical** (deslizar hacia arriba): barra de búsqueda **abajo** (lo pidió el usuario, 2026-12-23) que abre el Buscador, fila de
   las más usadas (el mismo contador que el Buscador) y todas por orden alfabético. Franja a la derecha para
   saltar por letras. Se cierra deslizando hacia abajo desde arriba de la lista. Apps ocultas en Ajustes.
 - **Centro de control personalizable** (deslizar hacia abajo por la mitad derecha; la izquierda son las

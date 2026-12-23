@@ -20,8 +20,8 @@ import com.atajosbotones.app.R
 import com.atajosbotones.app.buscador.AppEntry
 
 /**
- * Cajón de apps vertical, como el de un Pixel: barra de búsqueda arriba (abre el Buscador de Catapult),
- * las apps más usadas y luego todas por orden alfabético. Se cierra deslizando hacia abajo desde arriba
+ * Cajón de apps vertical, como el de un Pixel: las apps más usadas, luego todas por orden alfabético y, abajo, a mano
+ * del pulgar, la barra de búsqueda (abre el Buscador de Catapult). Se cierra deslizando hacia abajo desde arriba
  * de la lista.
  */
 @SuppressLint("ViewConstructor")
@@ -73,9 +73,6 @@ class Cajon(private val act: InicioActivity) : FrameLayout(act) {
             setPadding(act.dp(14), 0, 0, 0)
         }
         barra.addView(textoBarra)
-        columna.addView(barra, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, act.dp(52)).apply {
-            setMargins(act.dp(20), act.dp(12), act.dp(20), act.dp(8))
-        })
 
         gestor.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(p: Int) = if (filas.getOrNull(p) is Fila.Linea) gestor.spanCount else 1
@@ -90,12 +87,15 @@ class Cajon(private val act: InicioActivity) : FrameLayout(act) {
             clipToPadding = false
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
-            setPadding(act.dp(8), 0, act.dp(8), act.dp(16))
+            setPadding(act.dp(8), act.dp(12), act.dp(8), act.dp(8))
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) = desplazador.invalidate()
             })
         }
         columna.addView(lista, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        columna.addView(barra, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, act.dp(52)).apply {
+            setMargins(act.dp(20), act.dp(8), act.dp(20), act.dp(20))
+        })
         addView(columna, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         addView(desplazador, LayoutParams(act.dp(28), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END))
@@ -125,9 +125,9 @@ class Cajon(private val act: InicioActivity) : FrameLayout(act) {
     }
 
     fun aplicarInsets(arriba: Int, abajo: Int) {
-        columna.setPadding(0, arriba, 0, 0)
-        lista.setPadding(lista.paddingLeft, 0, lista.paddingRight, abajo + act.dp(16))
-        desplazador.setPadding(0, arriba + act.dp(80), 0, abajo + act.dp(16))
+        columna.setPadding(0, arriba, 0, abajo)
+        // La barra de búsqueda ocupa 80 dp por debajo de la lista: la franja de las letras acaba donde ella.
+        desplazador.setPadding(0, arriba + act.dp(12), 0, abajo + act.dp(88))
     }
 
     /** Vuelve a montar la lista (apps nuevas, ocultas, columnas o colores cambiados). */
@@ -232,6 +232,8 @@ class Cajon(private val act: InicioActivity) : FrameLayout(act) {
         override fun onTouchEvent(ev: MotionEvent): Boolean {
             val apps = filas.size - inicioApps
             if (apps <= 0) return false
+            // Por debajo está la barra de búsqueda: esos toques son suyos.
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN && ev.y > height - paddingBottom) return false
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
                     parent.requestDisallowInterceptTouchEvent(true)
