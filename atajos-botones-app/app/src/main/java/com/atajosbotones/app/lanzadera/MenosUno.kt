@@ -218,6 +218,7 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
     }
 
     private fun alCerrarse() {
+        tandaFotos++
         esconderTeclado()
         if (editandoWidgets) {
             editandoWidgets = false
@@ -428,36 +429,51 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
             }
             Noticias.guardar(c, l)
             Noticias.marcarHora(c)
-            principal.post { pintarNoticias() }
-            completarFotos(l)
+            principal.post { pintarNoticias() } // y ella pide las fotos
         }
     }
 
-    /** En segundo plano: enlace real y foto de las que aún no la tienen, y se van poniendo según llegan. */
+    /**
+     * Con cada lista pintada y al cerrar la pantalla cambia: así la búsqueda anterior sabe que tiene que parar. No vale mirar
+     * [abierto]: al empezar a abrirse, la pantalla todavía está a 0 y la búsqueda se cancelaba nada más nacer.
+     */
+    @Volatile
+    private var tandaFotos = 0
+
+    /** En segundo plano: primero las fotos ya guardadas; luego, enlace real y foto de las que faltan, según llegan. */
     private fun completarFotos(l: List<Noticias.Noticia>) {
         if (hiloFotos.isShutdown) return
         val c = act.applicationContext
+        val tanda = ++tandaFotos
         hiloFotos.execute {
             val actual = l.toMutableList()
+            val faltan = mutableListOf<Int>()
             for (i in actual.indices) {
-                if (!abierto) break
+                if (tanda != tandaFotos) return@execute
                 val n = actual[i]
-                val teniaFoto = n.imagen.isNotEmpty() && java.io.File(n.imagen).exists()
+                if (n.imagen.isNotEmpty() && java.io.File(n.imagen).exists()) ponerFoto(n) else faltan += i
+            }
+            for ((k, i) in faltan.withIndex()) {
+                if (tanda != tandaFotos) return@execute
+                val n = actual[i]
                 val n2 = try {
                     Noticias.completar(c, n)
                 } catch (_: Noticias.LimiteGoogle) {
-                    break
+                    // Google no da más por ahora: fuera los huecos grises de las que se quedan sin foto.
+                    if (tanda == tandaFotos) faltan.drop(k).forEach { ponerFoto(actual[it].copy(imagen = "")) }
+                    return@execute
                 } catch (_: Exception) {
                     n
                 }
-                // Google corta (429) si se le piden muchas seguidas: una pausa entre las que van a internet.
-                // Las que fallen se reintentan la próxima vez que se abra la pantalla.
-                if (!teniaFoto) try { Thread.sleep(900) } catch (_: InterruptedException) { break }
+                if (tanda != tandaFotos) return@execute
                 if (n2 != n) {
                     actual[i] = n2
                     Noticias.guardar(c, actual)
                 }
                 ponerFoto(n2)
+                // Google corta (429) si se le piden muchas seguidas: una pausa entre una y otra.
+                // Las que fallen se reintentan la próxima vez que se abra la pantalla.
+                try { Thread.sleep(900) } catch (_: InterruptedException) { return@execute }
             }
         }
     }
@@ -475,7 +491,7 @@ class MenosUno(private val act: InicioActivity, private val alCambiar: (Float) -
                 iv.setImageBitmap(bmp)
                 iv.alpha = 0f
                 iv.animate().alpha(1f).setDuration(180).start()
-            } else if (n.url.isNotEmpty() || n.imagen.isEmpty()) {
+            } else {
                 iv.visibility = GONE
             }
         }
