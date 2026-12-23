@@ -340,6 +340,9 @@ object GestosNavegacion {
 
             /** Con el dedo parado (temblor aparte) durante este tiempo, recientes. */
             private const val PAUSA_MS = 150L
+
+            /** Si venía deprisa y ha frenado de golpe, se nota antes. */
+            private const val FRENAZO_MS = 100L
         }
 
         private val puntos = mutableListOf<Pair<Float, Float>>()
@@ -351,7 +354,7 @@ object GestosNavegacion {
         private val umbralSalto = s.dp(56)
         private var ultimoY = 0f
 
-        // Recientes: deslizar hacia arriba y pararse sin soltar. Se mira cuánto ha avanzado el dedo en los últimos 150 ms: un
+        // Recientes: deslizar hacia arriba y pararse sin soltar. Se mira cuánto ha avanzado el dedo en los últimos 100-150 ms: un
         // temblor no cuenta, pero la frenada con la que acaba cualquier deslizamiento tampoco (con 50 ms sí contaba, y
         // siempre salían las recientes). Soltar es siempre volver al inicio.
         private class Punto(val t: Long, val x: Float, val y: Float)
@@ -360,13 +363,23 @@ object GestosNavegacion {
         private var esperado = false
         private val alturaRecientes = s.dp(72)
         private val temblor = s.dp(10)
+        private var pico = 0f // la mayor velocidad del gesto, en px por milisegundo
+        private val deprisa = s.dp(450) / 1000f
+
+        private fun pausa() = if (pico >= deprisa) FRENAZO_MS else PAUSA_MS
+
+        private fun apuntar(t: Long, x: Float, y: Float) {
+            ventana.addLast(Punto(t, x, y))
+            val antes = ventana.lastOrNull { it.t <= t - 30 } ?: return
+            pico = maxOf(pico, hypot(x - antes.x, y - antes.y) / (t - antes.t))
+        }
 
         /** El dedo se ha quedado del todo quieto (entonces ni siquiera llegan movimientos). */
         private val mantener = object : Runnable {
             override fun run() {
                 if (hecho || y0 - ultimoY <= alturaRecientes) return
                 // Si el móvil iba atascado, puede haber movimientos sin leer: se les da un momento antes de decidir.
-                if (!esperado && SystemClock.uptimeMillis() - ultimoEvento > PAUSA_MS + 30) {
+                if (!esperado && SystemClock.uptimeMillis() - ultimoEvento > pausa() + 30) {
                     esperado = true
                     postDelayed(this, 40)
                     return
@@ -375,11 +388,12 @@ object GestosNavegacion {
             }
         }
 
-        /** Si el dedo lleva 150 ms sin salir de un círculo pequeño. */
+        /** Si el dedo lleva esa pausa sin salir de un círculo pequeño. */
         private fun parado(ahora: Long, x: Float, y: Float): Boolean {
-            // Se conserva un punto de hace 150 ms o más: sin él todavía no se sabe.
-            while (ventana.size > 1 && ventana[1].t <= ahora - PAUSA_MS) ventana.removeFirst()
-            return ventana.first().t <= ahora - PAUSA_MS && ventana.all { hypot(it.x - x, it.y - y) <= temblor }
+            // Se conserva un punto de antes de la pausa: sin él todavía no se sabe.
+            val desde = ahora - pausa()
+            while (ventana.size > 1 && ventana[1].t <= desde) ventana.removeFirst()
+            return ventana.first().t <= desde && ventana.all { hypot(it.x - x, it.y - y) <= temblor }
         }
 
         private fun recientes() {
@@ -397,7 +411,7 @@ object GestosNavegacion {
         }
 
         private fun alSubir(ev: MotionEvent, x: Float, y: Float) {
-            ventana.addLast(Punto(ev.eventTime, x, y))
+            apuntar(ev.eventTime, x, y)
             ultimoY = y
             ultimoEvento = SystemClock.uptimeMillis()
             removeCallbacks(mantener)
@@ -408,7 +422,7 @@ object GestosNavegacion {
             if (sube <= alturaRecientes) return
             if (parado(ev.eventTime, x, y)) return recientes()
             esperado = false
-            postDelayed(mantener, PAUSA_MS)
+            postDelayed(mantener, pausa())
         }
 
         override fun onTouchEvent(ev: MotionEvent): Boolean {
@@ -422,6 +436,7 @@ object GestosNavegacion {
                     x0 = x; y0 = y; ultimoY = y
                     hecho = false
                     ventana.clear()
+                    pico = 0f
                 }
                 MotionEvent.ACTION_MOVE -> {
                     puntos += x to y
