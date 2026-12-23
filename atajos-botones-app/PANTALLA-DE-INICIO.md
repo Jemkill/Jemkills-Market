@@ -537,10 +537,9 @@ las recientes, apps sugeridas por hora, deshacer al quitar un icono, parejas de 
   **delante**: una actividad transparente lo pide y se quita. No necesita Shizuku. Se abre dejando el dedo quieto 450 ms en la
   franja de abajo (`Ajustes.RODEAR`, de serie encendido) o con los gestos de la pantalla de inicio (`AccionesInicio`, «rodear»).
   **Probado por ADB (build 187)** sobre una app y sobre el inicio.
-- **Nudillo** (`Nudillo.kt`, idea del usuario, `Ajustes.NUDILLO`, de serie apagado): dos golpes secos. HyperOS lo trae apagado en este modelo
-  (`dumpsys input`: `mKnockFeatureState: 0`). La franja de abajo recibe `ACTION_OUTSIDE` con cada toque de fuera y enciende el
-  acelerómetro medio segundo; el segundo golpe tiene que sacudir el móvil más de `GOLPE` (12 m/s², **a falta de más medidas**: el primer golpe real del usuario dio 20,1 y abrió Google en 0,3 s; faltan sus dobles toques con la yema para saber si 12 los separa. El registro
-  `Nudillo` apunta la fuerza de cada doble toque). La app de debajo también recibe los golpes.
+- **Nudillo: quitado** el mismo día (el usuario prefirió dejar solo el de la barra). Funcionaba: la franja de abajo recibía
+  `ACTION_OUTSIDE` con cada toque de fuera y el acelerómetro medía el segundo golpe (nudillo real, 20 m/s²; mínimo, 12). Pega: la app de
+  debajo también recibía los golpes. HyperOS trae el suyo apagado en este modelo. Código en el historial (`Nudillo.kt`, `65f091f`).
 
 ## Escudo apagado tras actualizar (2026-12-22)
 

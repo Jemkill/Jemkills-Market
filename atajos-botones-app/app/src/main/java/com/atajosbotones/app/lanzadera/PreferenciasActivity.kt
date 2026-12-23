@@ -283,12 +283,6 @@ class PreferenciasActivity : Pantalla() {
                     "Necesita la navegación por gestos de Catapult.",
                 Ajustes.RODEAR,
             )
-            interruptor(
-                "Rodear con el nudillo",
-                "Dos golpes secos con el nudillo en la pantalla abren «Rodear para buscar». La app que tengas abierta también " +
-                    "nota los golpes: dalos donde no haya botones. Necesita la navegación por gestos de Catapult.",
-                Ajustes.NUDILLO,
-            ) { GestosNavegacion.actualizar() }
         }
         interruptor(
             "Ocultar los botones de navegación",
