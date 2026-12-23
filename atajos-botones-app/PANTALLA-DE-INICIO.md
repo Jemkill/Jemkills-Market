@@ -539,7 +539,7 @@ las recientes, apps sugeridas por hora, deshacer al quitar un icono, parejas de 
   **Probado por ADB (build 187)** sobre una app y sobre el inicio.
 - **Nudillo** (`Nudillo.kt`, idea del usuario, `Ajustes.NUDILLO`, de serie apagado): dos golpes secos. HyperOS lo trae apagado en este modelo
   (`dumpsys input`: `mKnockFeatureState: 0`). La franja de abajo recibe `ACTION_OUTSIDE` con cada toque de fuera y enciende el
-  acelerómetro medio segundo; el segundo golpe tiene que sacudir el móvil más de `GOLPE` (12 m/s², **sin calibrar**: el registro
+  acelerómetro medio segundo; el segundo golpe tiene que sacudir el móvil más de `GOLPE` (12 m/s², **a falta de más medidas**: el primer golpe real del usuario dio 20,1 y abrió Google en 0,3 s; faltan sus dobles toques con la yema para saber si 12 los separa. El registro
   `Nudillo` apunta la fuerza de cada doble toque). La app de debajo también recibe los golpes.
 
 ## Escudo apagado tras actualizar (2026-12-22)
