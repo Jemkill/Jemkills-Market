@@ -110,7 +110,7 @@ enum class TipoPaso(val texto: String, val grupo: GrupoPaso) {
     BRILLO("Brillo", GrupoPaso.MOVIL),
     ROTACION("Girar la pantalla automáticamente", GrupoPaso.MOVIL),
     MULTIMEDIA("Música y vídeo", GrupoPaso.MOVIL),
-    SISTEMA("Acción del sistema (bloquear, captura…)", GrupoPaso.MOVIL),
+    SISTEMA("Acción del sistema (bloquear, captura, rodear…)", GrupoPaso.MOVIL),
     CONEXION("Datos, wifi, avión, Bluetooth o ubicación (Shizuku)", GrupoPaso.MOVIL),
     CONTROL_APP("Cerrar o congelar una app (Shizuku)", GrupoPaso.MOVIL),
     NOTIFICACION("Mostrar un aviso", GrupoPaso.AVISOS),

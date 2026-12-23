@@ -233,6 +233,10 @@ class Ejecutor(private val app: AtajosApp) {
             is Paso.Sistema -> {
                 val servicio = ServicioAtajos.instancia
                     ?: return aviso("Activa el servicio de accesibilidad para «${paso.accion.texto}».")
+                if (paso.accion == com.atajosbotones.app.datos.AccionSistema.RODEAR) {
+                    com.atajosbotones.app.lanzadera.RodearActivity.abrir(servicio)
+                    return
+                }
                 if (!servicio.performGlobalAction(paso.accion.global)) {
                     aviso("Tu móvil no permite «${paso.accion.texto}».")
                 }

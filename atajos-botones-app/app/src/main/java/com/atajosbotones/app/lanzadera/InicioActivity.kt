@@ -1790,17 +1790,22 @@ class InicioActivity : Activity() {
 
         private fun seguirDosDedos(ev: MotionEvent) {
             when (ev.actionMasked) {
-                MotionEvent.ACTION_POINTER_DOWN -> if (ev.pointerCount == 2) {
+                MotionEvent.ACTION_POINTER_DOWN -> if (ev.pointerCount in 2..3) {
                     dosY = centroY(ev)
                     dosHecho = false
                     factor = 1f
                 }
-                MotionEvent.ACTION_MOVE -> if (ev.pointerCount == 2 && !dosHecho && !editando &&
+                MotionEvent.ACTION_MOVE -> if (ev.pointerCount in 2..3 && !dosHecho && !editando &&
                     factor in 0.85f..1.18f
                 ) {
                     val dy = centroY(ev) - dosY
                     if (kotlin.math.abs(dy) > dp(90)) {
                         dosHecho = true
+                        // Los atajos con «Bajar dos dedos» o «Bajar tres dedos» mandan sobre la acción de los ajustes.
+                        val tres = ev.pointerCount == 3
+                        val g = if (tres) com.atajosbotones.app.datos.TipoGesto.TRES_DEDOS else com.atajosbotones.app.datos.TipoGesto.DOS_DEDOS
+                        if (dy > 0 && com.atajosbotones.app.servicio.ServicioAtajos.instancia?.gesto(g) == true) return
+                        if (tres) return
                         AccionesInicio.ejecutar(this@InicioActivity, if (dy > 0) Ajustes.GESTO_DOS_ABAJO else Ajustes.GESTO_DOS_ARRIBA)
                     }
                 }

@@ -44,6 +44,8 @@ hay un solo servicio que vigilar y la VPN de Escudo mantiene viva la app (ver
 | Volumen + y − a la vez | ▲+▼ → captura de pantalla |
 | Secuencia (2 a 6 pulsaciones) | ▲ ▼ ▲ → rutina «Coche»: No molestar + abrir Maps |
 | Agitar el móvil | agitar → linterna |
+| Dos golpes de nudillo | nudillo → rodear para buscar |
+| Bajar dos o tres dedos | tres dedos → abrir una app |
 | Doble o triple toque en la trasera | toc toc → abrir la cámara |
 
 **Agitar y toques atrás** usan el acelerómetro y solo funcionan con la pantalla encendida (también

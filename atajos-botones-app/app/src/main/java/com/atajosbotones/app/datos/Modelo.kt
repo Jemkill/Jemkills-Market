@@ -66,6 +66,13 @@ sealed interface Disparador {
         override val descripcion get() = if (veces == 3) "Triple toque en la trasera" else "Doble toque en la trasera"
     }
 
+    /** Un gesto en la pantalla (golpes de nudillo, bajar dos o tres dedos). */
+    data class Gesto(val tipo: TipoGesto) : Disparador {
+        override val clave get() = "GESTO:${tipo.name}"
+        override val teclas get() = emptySet<Tecla>()
+        override val descripcion get() = tipo.texto
+    }
+
     /** Se detecta con el acelerómetro, no con los botones. */
     val esMovimiento: Boolean get() = this is Agitar || this is ToqueTrasero
 
@@ -78,6 +85,7 @@ sealed interface Disparador {
             clave == Ambas.clave -> Ambas
             clave == Agitar.clave -> Agitar
             clave.startsWith("TRASERA:") -> clave.removePrefix("TRASERA:").toIntOrNull()?.takeIf { it in 2..3 }?.let(::ToqueTrasero)
+            clave.startsWith("GESTO:") -> TipoGesto.entries.firstOrNull { it.name == clave.removePrefix("GESTO:") }?.let(::Gesto)
             clave.startsWith("LARGA:") -> clave.getOrNull(6)?.let(Tecla::deCodigo)?.let(::Larga)
             clave.startsWith("SEC:") -> {
                 val pasos = clave.removePrefix("SEC:").map { Tecla.deCodigo(it) }
@@ -86,6 +94,13 @@ sealed interface Disparador {
             else -> null
         }
     }
+}
+
+/** Gestos en la pantalla que activan atajos; [dedos] es 0 si no va de deslizar. */
+enum class TipoGesto(val texto: String, val dedos: Int) {
+    NUDILLO("Dos golpes de nudillo en la pantalla", 0),
+    DOS_DEDOS("Bajar dos dedos", 2),
+    TRES_DEDOS("Bajar tres dedos", 3),
 }
 
 enum class Modo(val texto: String) {
@@ -115,6 +130,9 @@ enum class AccionSistema(val texto: String, val global: Int) {
     RECIENTES("Apps recientes", AccessibilityService.GLOBAL_ACTION_RECENTS),
     INICIO("Ir a la pantalla de inicio", AccessibilityService.GLOBAL_ACTION_HOME),
     ATRAS("Atrás", AccessibilityService.GLOBAL_ACTION_BACK),
+
+    /** No es una acción global de Android: la abre `lanzadera/RodearActivity`. */
+    RODEAR("Rodear para buscar (Google)", -1),
 }
 
 /** Conexiones que Android no deja tocar a las apps normales: se cambian con Shizuku. */

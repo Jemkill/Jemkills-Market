@@ -18,6 +18,7 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import com.atajosbotones.app.datos.TipoGesto
 import com.atajosbotones.app.servicio.ServicioAtajos
 
 /**
@@ -202,6 +203,29 @@ object FranjaSuperior {
         private var fuera = false
         private var vt: VelocityTracker? = null
 
+        // Bajar dos o tres dedos: activan atajos. La franja recibe todos los dedos si el primero cae en ella.
+        private var dedos = 1
+        private var dedosHecho = false
+
+        /** Si algún atajo usa más dedos de los que hay, se espera un instante a que lleguen antes de abrir un panel. */
+        private fun faltanDedos(ev: MotionEvent) = ev.eventTime - ev.downTime < 80 &&
+            TipoGesto.entries.any { it.dedos > dedos && s.tieneGesto(it) }
+
+        /** Devuelve `true` si el movimiento es de un gesto de varios dedos (y no de los paneles). */
+        private fun seguirDedos(ev: MotionEvent, dy: Float): Boolean {
+            if (dedosHecho) return true
+            if (enInicio != null || fuera) return false
+            val g = TipoGesto.entries.firstOrNull { it.dedos == dedos && s.tieneGesto(it) } ?: return false
+            // Con dos dedos, si también hay atajo de tres, se da tiempo a que llegue el tercero.
+            val esperar = dedos == 2 && s.tieneGesto(TipoGesto.TRES_DEDOS) && ev.eventTime - ev.downTime < 150
+            if (dy > s.dp(60) && !esperar) {
+                dedosHecho = true
+                android.util.Log.i("Gestos", "bajar $dedos dedos")
+                s.gesto(g)
+            }
+            return true
+        }
+
         override fun onTouchEvent(ev: MotionEvent): Boolean {
             val copia = MotionEvent.obtain(ev).apply { setLocation(ev.rawX, ev.rawY) }
             vt?.addMovement(copia)
@@ -212,15 +236,22 @@ object FranjaSuperior {
                     x0 = ev.rawX
                     t0 = SystemClock.uptimeMillis()
                     movido = false
+                    dedos = 1
+                    dedosHecho = false
                     enInicio = null
                     fuera = false
                     vt?.recycle()
                     vt = VelocityTracker.obtain()
                 }
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    dedos = maxOf(dedos, ev.pointerCount)
+                    movido = true
+                }
                 MotionEvent.ACTION_MOVE -> {
                     val dy = ev.rawY - y0
                     if (kotlin.math.abs(dy) > umbral || kotlin.math.abs(ev.rawX - x0) > umbral) movido = true
-                    if (enInicio == null && !fuera && dy > umbral && dy > kotlin.math.abs(ev.rawX - x0)) {
+                    if (seguirDedos(ev, dy)) return true
+                    if (enInicio == null && !fuera && !faltanDedos(ev) && dy > umbral && dy > kotlin.math.abs(ev.rawX - x0)) {
                         empezar()
                         y0 += umbral
                     }
@@ -235,6 +266,9 @@ object FranjaSuperior {
                         reenviar(s, x0, y0, SystemClock.uptimeMillis() - t0)
                     }
                     val v = if (cancelado) 0f else vt?.yVelocity ?: 0f
+                    // Un deslizamiento de un dedo tan rápido que ha acabado mientras se esperaba a los demás.
+                    val dy = ev.rawY - y0
+                    if (!cancelado && dedos == 1 && enInicio == null && !fuera && dy > umbral && dy > kotlin.math.abs(ev.rawX - x0)) empezar()
                     enInicio?.soltar(v)
                     // Si el sistema corta el gesto al abrirse la ventana de los paneles, se abre del todo.
                     if (fuera) PanelesActivity.soltar(if (cancelado) 10_000f else v)

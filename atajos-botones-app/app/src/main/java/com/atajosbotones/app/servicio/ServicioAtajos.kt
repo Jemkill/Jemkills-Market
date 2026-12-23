@@ -36,6 +36,7 @@ import com.atajosbotones.app.datos.DisparadorRutina
 import com.atajosbotones.app.datos.Mapeo
 import com.atajosbotones.app.datos.Rutina
 import com.atajosbotones.app.datos.Tecla
+import com.atajosbotones.app.datos.TipoGesto
 import com.atajosbotones.app.logica.Condiciones
 import com.atajosbotones.app.logica.Detector
 import com.atajosbotones.app.logica.Evento
@@ -120,6 +121,7 @@ class ServicioAtajos : AccessibilityService() {
                     movimiento.sensibilidadAgitar = ajustes.sensibilidadAgitar
                     movimiento.sensibilidadToque = ajustes.sensibilidadToque
                     actualizarMovimiento()
+                    seguro { com.atajosbotones.app.logica.Nudillo.actualizar(this@ServicioAtajos) }
                     quiereActivo = ajustes.mantenerActivo
                     mantenerActivo(ajustes.mantenerActivo)
                 }
@@ -224,6 +226,20 @@ class ServicioAtajos : AccessibilityService() {
         movimiento.actualizar(pantallaEncendida && !pausado)
     }
 
+    // ---------------------------------------------------------------------------------------
+    // Gestos en la pantalla: los detectan Nudillo, FranjaSuperior y la pantalla de inicio
+    // ---------------------------------------------------------------------------------------
+
+    /** ¿Lo usa algún atajo activo? */
+    fun tieneGesto(g: TipoGesto) = !pausado && Disparador.Gesto(g) in porDisparador
+
+    /** Lanza el atajo de ese gesto; `false` si no hay ninguno. */
+    fun gesto(g: TipoGesto): Boolean {
+        if (!tieneGesto(g) || enLlamada()) return false
+        disparar(Disparador.Gesto(g))
+        return true
+    }
+
     private fun alMoverse(d: Disparador) {
         if (Movimiento.enPrueba || pausado || enLlamada()) return
         disparar(d)
@@ -247,6 +263,7 @@ class ServicioAtajos : AccessibilityService() {
             // Con el móvil bloqueado no hay franja de los paneles; al desbloquearlo, vuelve.
             FranjaSuperior.actualizar()
             com.atajosbotones.app.lanzadera.GestosNavegacion.actualizar()
+            com.atajosbotones.app.logica.Nudillo.actualizar(this@ServicioAtajos)
         }
     }
 
@@ -261,6 +278,7 @@ class ServicioAtajos : AccessibilityService() {
             seguro {
                 FranjaSuperior.actualizar()
                 com.atajosbotones.app.lanzadera.GestosNavegacion.actualizar()
+                com.atajosbotones.app.logica.Nudillo.actualizar(this@ServicioAtajos)
             }
             handler.postDelayed(this, 4_000)
         }
@@ -332,6 +350,7 @@ class ServicioAtajos : AccessibilityService() {
         try {
             FranjaSuperior.actualizar()
             com.atajosbotones.app.lanzadera.GestosNavegacion.actualizar()
+            com.atajosbotones.app.logica.Nudillo.actualizar(this)
         } catch (e: Exception) {
             RegistroErrores.guardar(this, e, fatal = false)
         }
@@ -346,6 +365,7 @@ class ServicioAtajos : AccessibilityService() {
         quitarGesto()
         FranjaSuperior.alPararServicio(this)
         com.atajosbotones.app.lanzadera.GestosNavegacion.alPararServicio()
+        com.atajosbotones.app.logica.Nudillo.quitar()
         return super.onUnbind(intent)
     }
 
@@ -598,6 +618,7 @@ class ServicioAtajos : AccessibilityService() {
         handler.removeCallbacks(cadaPoco)
         FranjaSuperior.alPararServicio(this)
         com.atajosbotones.app.lanzadera.GestosNavegacion.alPararServicio()
+        com.atajosbotones.app.logica.Nudillo.quitar()
         if (instancia === this) instancia = null
         quitarGesto()
         if (::detector.isInitialized) detector.reiniciar()

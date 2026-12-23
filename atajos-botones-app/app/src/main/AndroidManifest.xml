@@ -29,6 +29,8 @@
         tools:ignore="QueryAllPackagesPermission" />
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Golpes de nudillo: el acelerómetro a toda velocidad, medio segundo tras cada toque -->
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <!-- Reposo: próximos eventos del calendario y seguir leyendo el acelerómetro con la pantalla apagada
          mientras carga. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />

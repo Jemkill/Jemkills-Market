@@ -47,6 +47,7 @@ import com.atajosbotones.app.datos.Disparador
 import com.atajosbotones.app.datos.Mapeo
 import com.atajosbotones.app.datos.Paso
 import com.atajosbotones.app.datos.Tecla
+import com.atajosbotones.app.datos.TipoGesto
 import com.atajosbotones.app.datos.queFalta
 import com.atajosbotones.app.logica.Permisos
 import com.atajosbotones.app.servicio.TileAtajo
@@ -62,6 +63,9 @@ enum class TipoDisparador(val texto: String) {
     AGITAR("Agitar el móvil"),
     TRASERA_DOBLE("Doble toque atrás"),
     TRASERA_TRIPLE("Triple toque atrás"),
+    NUDILLO("Dos golpes de nudillo"),
+    DOS_DEDOS("Bajar dos dedos"),
+    TRES_DEDOS("Bajar tres dedos"),
     NINGUNO("Sin botón"),
 }
 
@@ -78,6 +82,11 @@ private class Borrador(m: Mapeo) {
             Disparador.Ambas -> TipoDisparador.AMBAS
             Disparador.Agitar -> TipoDisparador.AGITAR
             is Disparador.ToqueTrasero -> if (d.veces == 3) TipoDisparador.TRASERA_TRIPLE else TipoDisparador.TRASERA_DOBLE
+            is Disparador.Gesto -> when (d.tipo) {
+                TipoGesto.NUDILLO -> TipoDisparador.NUDILLO
+                TipoGesto.DOS_DEDOS -> TipoDisparador.DOS_DEDOS
+                TipoGesto.TRES_DEDOS -> TipoDisparador.TRES_DEDOS
+            }
             is Disparador.Secuencia -> {
                 val iguales = d.pasos.all { it == d.pasos[0] }
                 when {
@@ -111,6 +120,9 @@ private class Borrador(m: Mapeo) {
             TipoDisparador.AGITAR -> Disparador.Agitar
             TipoDisparador.TRASERA_DOBLE -> Disparador.ToqueTrasero(2)
             TipoDisparador.TRASERA_TRIPLE -> Disparador.ToqueTrasero(3)
+            TipoDisparador.NUDILLO -> Disparador.Gesto(TipoGesto.NUDILLO)
+            TipoDisparador.DOS_DEDOS -> Disparador.Gesto(TipoGesto.DOS_DEDOS)
+            TipoDisparador.TRES_DEDOS -> Disparador.Gesto(TipoGesto.TRES_DEDOS)
             TipoDisparador.SECUENCIA ->
                 if (secuencia.size >= Disparador.MIN_SECUENCIA) Disparador.Secuencia(secuencia.toList()) else null
             TipoDisparador.NINGUNO -> null
@@ -255,6 +267,27 @@ fun PantallaEditor(id: Long, alCerrar: () -> Unit) {
                 TextoSecundario(
                     "Funciona solo con la pantalla encendida (también en la pantalla de bloqueo). Si salta sin " +
                         "querer o no lo reconoce, cambia la sensibilidad y pruébalo en Ajustes › Agitar y toques atrás.",
+                )
+            }
+            if (b.tipo == TipoDisparador.NUDILLO) {
+                TextoSecundario(
+                    "Dos golpes secos y seguidos, en cualquier app (en vertical y con el móvil desbloqueado). La app que " +
+                        "tengas abierta también nota los golpes: dalos donde no haya botones.",
+                )
+            }
+            if (b.tipo == TipoDisparador.DOS_DEDOS || b.tipo == TipoDisparador.TRES_DEDOS) {
+                TextoSecundario(
+                    "En la pantalla de inicio de Catapult, desde cualquier sitio. En las demás apps, empezando en el borde de " +
+                        "arriba, sobre la hora (con «Paneles de Catapult en todas las apps» encendido).",
+                )
+            }
+            if (b.tipo == TipoDisparador.DOS_DEDOS) {
+                TextoSecundario("En la pantalla de inicio, sustituye a lo que tengas en «Dos dedos hacia abajo».")
+            }
+            if (b.tipo == TipoDisparador.TRES_DEDOS) {
+                TextoSecundario(
+                    "Ojo: HyperOS usa bajar tres dedos para la captura de pantalla. Si salta también, quítaselo en " +
+                        "los Ajustes del móvil, en los atajos de gestos.",
                 )
             }
             if (b.tipo == TipoDisparador.LARGA) {
