@@ -309,7 +309,7 @@ rutinas. Contenido (prefs `menos_uno`):
   Google da 429 si se le piden muchas seguidas: pausa de 0,9 s entre noticias y, si da 429 (`LimiteGoogle`), se
   para hasta la próxima vez que se abra la pantalla (y se quitan los huecos grises); las que fallan se reintentan entonces.
   **Arreglado el 2026-12-23**: la búsqueda paraba si la pantalla no estaba `abierto`, pero se lanza al empezar a abrirse
-  (progreso 0), así que se cancelaba sola y casi nunca salían, ni las ya guardadas; ahora manda `tandaFotos`. Si Google cambia eso, las
+  (progreso 0), así que se cancelaba sola y casi nunca salían, ni las ya guardadas; ahora manda `tandaFotos` (probado por ADB, build 182). Si Google cambia eso, las
   noticias siguen saliendo, sin foto y abriendo el enlace de Google. Todo se pide al abrir la pantalla −1 (como mucho
   cada 30 min, o con «Actualizar»). Los intereses se eligen en Catapult › menú lateral › «Noticias»
   (`ui/PantallaIntereses.kt`, destino `MenosUno.DESTINO_INTERESES`), al que lleva «Intereses» en la pantalla −1.

@@ -138,7 +138,7 @@ detalle; esto es el resumen.
    portapapeles en el Buscador, deslizar hacia arriba en el dock y mantener un mosaico abre sus ajustes. Sin
    probar. Detalles en README («Ideas del usuario de bajos recursos») y PANTALLA-DE-INICIO.md.
 10. **Pantalla −1** como en HyperOS (`lanzadera/MenosUno.kt`, 2026-12-18): solo
-   widgets, nota, tareas y noticias con foto (el usuario quitó tarjetas, música y atajos). Fotos arregladas el 2026-12-18; sin probar. Ver PANTALLA-DE-INICIO.md.
+   widgets, nota, tareas y noticias con foto (el usuario quitó tarjetas, música y atajos). Fotos arregladas el 2026-12-23 (probado, build 182). Ver PANTALLA-DE-INICIO.md.
 
 **Móvil nuevo POCO C95 Pro** (2026-12-09): el usuario copia el Redmi por cable en el asistente y luego
 quiere que **Claude, desde el otro PC, quite el bloatware él solo por ADB**. Todo en `poco-c95/`: seguir las
