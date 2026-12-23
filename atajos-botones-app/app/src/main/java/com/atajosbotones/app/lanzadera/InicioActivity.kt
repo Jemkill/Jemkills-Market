@@ -627,6 +627,7 @@ class InicioActivity : Activity() {
     private fun prepararRejilla(r: Rejilla) {
         r.alMantener = { p, v -> menuPieza(p, v, r) }
         r.alEmpezarMover = { menu?.cerrar() }
+        r.fija = { bloqueada() }
         r.alSoltar = { o, p, v, x, y -> soltar(o, p, v, x, y) }
     }
 
@@ -856,14 +857,36 @@ class InicioActivity : Activity() {
         return Menu(this, col).also { menu = it }
     }
 
+    /** Pantalla de inicio bloqueada: nada se mueve, se añade ni se quita. */
+    fun bloqueada() = Ajustes.b(this, Ajustes.INICIO_BLOQUEADO)
+
+    private fun bloquear(si: Boolean) {
+        if (si) salirEdicion()
+        Ajustes.poner(this, Ajustes.INICIO_BLOQUEADO, si)
+        cambiosVistos = Ajustes.cambios // no cambia nada de lo que se ve
+        Toast.makeText(
+            this,
+            if (si) "Pantalla de inicio bloqueada. Mantén pulsado un hueco para desbloquearla" else "Pantalla de inicio desbloqueada",
+            Toast.LENGTH_LONG,
+        ).show()
+    }
+
     private fun menuInicio() {
         val m = nuevoMenu()
+        if (bloqueada()) {
+            m.opcion(R.drawable.ic_candado, "Desbloquear la pantalla de inicio") { bloquear(false) }
+            m.opcion(R.drawable.ic_pincel, "Fondo de pantalla") { cambiarFondo() }
+            m.opcion(R.drawable.ic_ajustes, "Ajustes de inicio") { startActivity(Intent(this, PreferenciasActivity::class.java)) }
+            m.mostrarEn(raiz, toqueX.toInt(), toqueY.toInt(), toqueY.toInt())
+            return
+        }
         val celda = if (rejilla.dentro(toqueX, toqueY)) rejilla.celdaEn(toqueX, toqueY) else null
         m.opcion(R.drawable.ic_inicio, "Añadir apps") { elegirApps(celda) }
         m.opcion(R.drawable.ic_widgets, "Añadir widget") { anadirWidget(celda) }
         m.opcion(R.drawable.ic_carpeta, "Nueva carpeta") { nuevaCarpeta(celda) }
         m.opcion(R.drawable.ic_pincel, "Fondo de pantalla") { cambiarFondo() }
         if (!editando) m.opcion(R.drawable.ic_editar, "Editar pantalla de inicio") { entrarEdicion() }
+        m.opcion(R.drawable.ic_candado, "Bloquear la pantalla de inicio") { bloquear(true) }
         m.opcion(R.drawable.ic_editar, "Editar centro de control") {
             startActivity(Intent(this, EditarCentroActivity::class.java))
         }
@@ -928,6 +951,17 @@ class InicioActivity : Activity() {
     /** Mantener pulsado algo de la pantalla de inicio o del dock. */
     private fun menuPieza(p: Pieza, v: View, r: Rejilla) {
         val m = nuevoMenu()
+        if (bloqueada()) {
+            val e = p.e
+            if (e is Elemento.App) {
+                anadirAtajos(m, e, v)
+                m.opcion(R.drawable.ic_info, "Información de la app") { Apps.infoApp(this, e.cn.packageName) }
+            }
+            if (e is Elemento.Carpeta) m.opcion(R.drawable.ic_carpeta, "Abrir") { abrirCarpeta(e.id) }
+            m.opcion(R.drawable.ic_candado, "Desbloquear la pantalla de inicio") { bloquear(false) }
+            m.mostrar(raiz, v)
+            return
+        }
         when (val e = p.e) {
             is Elemento.App, is Elemento.Atajo -> {
                 if (e is Elemento.App) anadirAtajos(m, e, v)
@@ -1067,6 +1101,15 @@ class InicioActivity : Activity() {
     fun menuEnCarpeta(panel: CarpetaAbierta, e: Elemento, v: View) {
         val m = nuevoMenu()
         if (e is Elemento.App) anadirAtajos(m, e, v)
+        if (bloqueada()) {
+            if (e is Elemento.App) m.opcion(R.drawable.ic_info, "Información de la app") { Apps.infoApp(this, e.cn.packageName) }
+            m.opcion(R.drawable.ic_candado, "Desbloquear la pantalla de inicio") {
+                bloquear(false)
+                panel.cerrar()
+            }
+            m.mostrar(raiz, v)
+            return
+        }
         m.opcion(R.drawable.ic_inicio, "Sacar a la pantalla de inicio") {
             panel.quitar(e)
             guardarListas()
@@ -1143,7 +1186,7 @@ class InicioActivity : Activity() {
     fun menuCajon(e: Elemento.App, v: IconoVista) {
         val m = nuevoMenu()
         anadirAtajos(m, e, v)
-        m.opcion(R.drawable.ic_inicio, "Añadir a inicio") {
+        if (!bloqueada()) m.opcion(R.drawable.ic_inicio, "Añadir a inicio") {
             guardarListas()
             val pagina = Escritorio.anadir(this, e, pag)
             recargarListas()
@@ -1506,6 +1549,10 @@ class InicioActivity : Activity() {
     /** Modo edición (pellizcar hacia dentro): las páginas enmarcadas, los puntos y una barra con acciones. */
     private fun entrarEdicion() {
         if (editando) return
+        if (bloqueada()) {
+            Toast.makeText(this, "La pantalla de inicio está bloqueada. Mantén pulsado un hueco para desbloquearla", Toast.LENGTH_SHORT).show()
+            return
+        }
         menu?.cerrar()
         carpeta?.cerrar(false)
         editando = true
@@ -1616,6 +1663,7 @@ class InicioActivity : Activity() {
 
     /** Mantener pulsada una app del cajón: si además se arrastra, se cierra el cajón y se suelta en inicio. */
     fun empezarArrastreCajon(e: Elemento) {
+        if (bloqueada()) return
         deCajon = e
         deCajonMovido = false
     }

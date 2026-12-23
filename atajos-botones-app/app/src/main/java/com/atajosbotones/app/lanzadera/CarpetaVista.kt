@@ -252,6 +252,7 @@ class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, 
             gravity = Gravity.CENTER
             background = null
             isSingleLine = true
+            isEnabled = !act.bloqueada()
             imeOptions = EditorInfo.IME_ACTION_DONE
             setOnEditorActionListener { v, _, _ ->
                 esconderTeclado()
@@ -289,7 +290,7 @@ class CarpetaAbierta(private val act: InicioActivity, private val col: Colores, 
 
     private fun pintar() {
         filas.removeAllViews()
-        val celdas: List<Elemento?> = apps + listOf(null) // null: botón de añadir
+        val celdas: List<Elemento?> = if (act.bloqueada()) apps else apps + listOf(null) // null: botón de añadir
         for (trozo in celdas.chunked(4)) {
             val fila = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL }
             for (e in trozo) {

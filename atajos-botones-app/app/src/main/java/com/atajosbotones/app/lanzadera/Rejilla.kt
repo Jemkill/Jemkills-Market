@@ -24,6 +24,8 @@ class Rejilla(c: Context) : ViewGroup(c) {
     var tamIcono = c.dp(52)
 
     var alMantener: (Pieza, View) -> Unit = { _, _ -> }
+    /** Con la pantalla de inicio bloqueada, mantener pulsado saca el menú pero no deja arrastrar. */
+    var fija: () -> Boolean = { false }
     var alEmpezarMover: () -> Unit = {}
     var alSoltar: (origen: Rejilla, p: Pieza, v: View, rawX: Float, rawY: Float) -> Unit = { _, _, _, _, _ -> }
 
@@ -51,6 +53,10 @@ class Rejilla(c: Context) : ViewGroup(c) {
             val v = crear(p)
             v.tag = p
             v.setOnLongClickListener {
+                if (fija()) {
+                    alMantener(p, v)
+                    return@setOnLongClickListener true
+                }
                 arrastrada = v
                 pieza = p
                 movido = false

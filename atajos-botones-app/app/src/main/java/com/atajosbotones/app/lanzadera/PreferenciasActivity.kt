@@ -58,6 +58,11 @@ class PreferenciasActivity : Pantalla() {
 
         seccion("Pantalla de inicio")
         interruptor("De un vistazo", "La fecha (y la alarma o la carga) encima de las apps", Ajustes.VISTAZO)
+        interruptor(
+            "Bloquear la pantalla de inicio",
+            "No se puede mover, añadir ni quitar nada sin querer. Las apps se abren igual",
+            Ajustes.INICIO_BLOQUEADO,
+        )
         elegir("Columnas", numeros(3..7), (3..7).toList(), Ajustes.COLUMNAS)
         elegir("Filas", numeros(3..8), (3..8).toList(), Ajustes.FILAS)
         elegir("Tamaño de los iconos", TAMANOS.map { "$it %" }, TAMANOS, Ajustes.ICONO_INICIO) { Iconos.revisarTamano(this) }
@@ -271,6 +276,20 @@ class PreferenciasActivity : Pantalla() {
                 "hacia la izquierda, la siguiente. Necesita Shizuku y la navegación por gestos de Catapult.",
             Ajustes.SALTO_APPS,
         )
+        if (RodearActivity.disponible(this)) {
+            interruptor(
+                "Rodear para buscar",
+                "Como en los Pixel: deja el dedo quieto en la barra de abajo y rodea lo que quieras buscar con Google. " +
+                    "Necesita la navegación por gestos de Catapult.",
+                Ajustes.RODEAR,
+            )
+            interruptor(
+                "Rodear con el nudillo",
+                "Dos golpes secos con el nudillo en la pantalla abren «Rodear para buscar». La app que tengas abierta también " +
+                    "nota los golpes: dalos donde no haya botones. Necesita la navegación por gestos de Catapult.",
+                Ajustes.NUDILLO,
+            ) { GestosNavegacion.actualizar() }
+        }
         interruptor(
             "Ocultar los botones de navegación",
             "Quita la barra de botones de abajo y deja solo los gestos de Catapult (también en horizontal). Si la " +

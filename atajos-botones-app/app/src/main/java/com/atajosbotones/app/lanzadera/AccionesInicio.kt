@@ -19,6 +19,7 @@ object AccionesInicio {
         "cajon" to "Cajón de apps",
         "buscador" to "Buscador",
         "recientes" to "Apps recientes",
+        "rodear" to "Rodear para buscar",
     )
 
     /** Valor guardado (o el de serie del gesto). */
@@ -81,6 +82,7 @@ object AccionesInicio {
             "recientes" -> Mosaicos.tocar(act, "recientes")
             "notificaciones" -> act.abrirPanel(izquierda = true)
             "centro" -> act.abrirPanel(izquierda = false)
+            "rodear" -> RodearActivity.abrir(act)
             "cajon" -> act.desCajon.abrir()
             "buscador" -> act.abrirBuscador()
             else -> if (v.startsWith("app:")) {

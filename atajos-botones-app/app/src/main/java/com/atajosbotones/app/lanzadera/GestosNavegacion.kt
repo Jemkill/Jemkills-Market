@@ -31,6 +31,7 @@ import kotlin.math.hypot
  *   pantalla de inicio; deslizar y frenar (sin soltar) abre las apps recientes. En la pantalla de inicio de
  *   Catapult, deslizar hacia arriba se le pasa a ella (abre el cajón; si ya está abierto, se cierra), y mantener
  *   sigue abriendo recientes.
+ *   Mantener el dedo quieto en ella abre «Rodear para buscar» ([RodearActivity]), como en los Pixel.
  *   Deslizar de lado pasa de una app reciente a otra ([SaltoApps], con Shizuku).
  * - **izquierda y derecha**, en la parte central de los bordes: deslizar hacia dentro es «atrás».
  *
@@ -97,7 +98,7 @@ object GestosNavegacion {
         }
         reintentos = 0
         // Se vuelven a colocar si cambia el giro o aparece o desaparece la barra de botones.
-        val clave = "${s.resources.configuration.orientation}/${altoBarraBotones(s)}"
+        val clave = "${s.resources.configuration.orientation}/${altoBarraBotones(s)}/${Ajustes.b(s, Ajustes.NUDILLO)}"
         if (!(servicio === s && vistas.isNotEmpty() && clave == colocadas)) {
             if (vistas.isEmpty() && colocadas.isNotEmpty()) android.util.Log.w("Catapult", "gestos: no estaban puestas, se vuelven a poner")
             quitar()
@@ -172,7 +173,10 @@ object GestosNavegacion {
         val lateralAlto = (alto * 0.5f).toInt()
         val lateralY = (alto * 0.08f).toInt() // un poco por debajo del centro, donde llega el pulgar
         val piezas = listOf(
-            Franja(s, Franja.ABAJO) to lp(WindowManager.LayoutParams.MATCH_PARENT, s.dp(18), Gravity.BOTTOM or Gravity.START, altoBarraBotones(s)),
+            Franja(s, Franja.ABAJO) to lp(WindowManager.LayoutParams.MATCH_PARENT, s.dp(18), Gravity.BOTTOM or Gravity.START, altoBarraBotones(s)).apply {
+                // Con el gesto del nudillo, se entera también de los toques de fuera (sin quitárselos a nadie).
+                if (Ajustes.b(s, Ajustes.NUDILLO)) flags = flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+            },
             Franja(s, Franja.IZQUIERDA) to lp(s.dp(14), lateralAlto, Gravity.START or Gravity.CENTER_VERTICAL, lateralY),
             Franja(s, Franja.DERECHA) to lp(s.dp(14), lateralAlto, Gravity.END or Gravity.CENTER_VERTICAL, lateralY),
         )
@@ -341,6 +345,9 @@ object GestosNavegacion {
             /** Con el dedo parado (temblor aparte) durante este tiempo, recientes. */
             private const val PAUSA_MS = 150L
 
+            /** Con el dedo quieto en la barra durante este tiempo, «Rodear para buscar». */
+            private const val RODEAR_MS = 450L
+
             /** Si venía deprisa y ha frenado de golpe, se nota antes. */
             private const val FRENAZO_MS = 100L
         }
@@ -396,6 +403,13 @@ object GestosNavegacion {
             return ventana.first().t <= desde && ventana.all { hypot(it.x - x, it.y - y) <= temblor }
         }
 
+        private val rodear = Runnable {
+            if (hecho) return@Runnable
+            hecho = true
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            RodearActivity.abrir(s)
+        }
+
         private fun recientes() {
             if (hecho) return
             hecho = true
@@ -429,6 +443,10 @@ object GestosNavegacion {
             val x = ev.rawX
             val y = ev.rawY
             when (ev.actionMasked) {
+                MotionEvent.ACTION_OUTSIDE -> {
+                    if (resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) Nudillo.toque(s)
+                    return false
+                }
                 MotionEvent.ACTION_DOWN -> {
                     puntos.clear()
                     puntos += x to y
@@ -437,13 +455,16 @@ object GestosNavegacion {
                     hecho = false
                     ventana.clear()
                     pico = 0f
+                    if (lado == ABAJO && Ajustes.b(s, Ajustes.RODEAR)) postDelayed(rodear, RODEAR_MS)
                 }
                 MotionEvent.ACTION_MOVE -> {
                     puntos += x to y
+                    if (hypot(x - x0, y - y0) > temblor) removeCallbacks(rodear)
                     if (lado == ABAJO && !hecho) alSubir(ev, x, y)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     removeCallbacks(mantener)
+                    removeCallbacks(rodear)
                     puntos += x to y
                     val cancelado = ev.actionMasked == MotionEvent.ACTION_CANCEL
                     if (!cancelado && !hecho) {

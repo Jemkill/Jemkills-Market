@@ -49,6 +49,9 @@ object Ajustes {
     const val GESTOS_NAVEGACION = "gestos_navegacion" // gestos de Catapult: arriba = inicio, mantener = recientes, bordes = atrás
     const val RECIENTES_CATAPULT = "recientes_catapult" // las recientes con el estilo de Catapult (con Shizuku)
     const val SALTO_APPS = "salto_apps" // deslizar de lado abajo: pasar de una app reciente a otra (con Shizuku)
+    const val RODEAR = "rodear" // mantener el dedo en la barra de abajo: «Rodear para buscar» de Google
+    const val NUDILLO = "nudillo" // dos golpes con el nudillo en la pantalla: lo mismo
+    const val INICIO_BLOQUEADO = "inicio_bloqueado" // no se puede mover, añadir ni quitar nada de la pantalla de inicio
     const val OCULTAR_BOTONES = "ocultar_botones" // quitar la barra de botones del sistema (con los gestos de Catapult)
     const val PANELES_EN_APPS = "paneles_en_apps" // las notificaciones y el centro de control de Catapult en cualquier app
     const val MANTENER_INICIO = "mantener_inicio" // con Shizuku: si el sistema cambia de launcher, se vuelve a Lanzadera
@@ -88,6 +91,7 @@ object Ajustes {
         PANELES_EN_APPS to true,
         RECIENTES_CATAPULT to true,
         SALTO_APPS to true,
+        RODEAR to true,
         MANTENER_INICIO to true,
         GESTO_BUSCADOR to true,
         INSIGNIAS to true,

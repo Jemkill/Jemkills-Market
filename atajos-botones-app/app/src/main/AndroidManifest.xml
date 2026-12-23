@@ -29,6 +29,8 @@
         tools:ignore="QueryAllPackagesPermission" />
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Gesto del nudillo: el acelerómetro a toda velocidad, medio segundo tras cada toque -->
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <!-- Reposo: próximos eventos del calendario y seguir leyendo el acelerómetro con la pantalla apagada
          mientras carga. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
@@ -872,6 +874,15 @@
             android:exported="false"
             android:launchMode="singleInstance"
             android:taskAffinity="com.atajosbotones.app.recientes"
+            android:theme="@style/Tema.Paneles" />
+
+        <!-- «Rodear para buscar»: transparente, se pone delante un instante para poder pedírselo a Google -->
+        <activity
+            android:name=".lanzadera.RodearActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.atajosbotones.app.rodear"
             android:theme="@style/Tema.Paneles" />
 
         <activity
