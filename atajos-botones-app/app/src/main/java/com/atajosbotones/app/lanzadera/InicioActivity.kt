@@ -238,7 +238,7 @@ class InicioActivity : Activity() {
             menu?.cerrar()
             carpeta?.cerrar(aqui)
             marco?.terminar()
-            val yaAqui = !desCajon.abierto && !desCentro.abierto && !desNotif.abierto && !menosUno.abierto && carpeta == null && aqui
+            val yaAqui = !algoEncima() && aqui
             if (desNotif.abierto) desNotif.cerrar(aqui)
             if (desCajon.abierto) desCajon.cerrar(aqui)
             if (desCentro.abierto) desCentro.cerrar(aqui)
@@ -249,6 +249,9 @@ class InicioActivity : Activity() {
             }
         }
     }
+
+    /** ¿Hay algo abierto encima de la pantalla de inicio? (cajón, paneles, pantalla −1 o una carpeta) */
+    fun algoEncima() = desCajon.abierto || desCentro.abierto || desNotif.abierto || menosUno.abierto || carpeta != null
 
     /** Con el cajón abierto del todo, la franja de accesibilidad sobre la barra de estado (ver [FranjaSuperior]). */
     private fun ponerFranjaSuperior() {

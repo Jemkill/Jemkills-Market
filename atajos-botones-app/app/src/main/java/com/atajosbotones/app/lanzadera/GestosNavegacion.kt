@@ -27,7 +27,8 @@ import kotlin.math.abs
  * Tres franjas invisibles de la accesibilidad de Catapult:
  * - **abajo**, justo encima de la barra de botones (o en el borde si no hay barra): deslizar hacia arriba va a la
  *   pantalla de inicio; deslizar y mantener quieto un momento abre las apps recientes. En la pantalla de inicio de
- *   Catapult, deslizar hacia arriba se le pasa a ella (abre el cajón), y mantener sigue abriendo recientes.
+ *   Catapult, deslizar hacia arriba se le pasa a ella (abre el cajón; si ya está abierto, se cierra), y mantener
+ *   sigue abriendo recientes.
  *   Deslizar de lado pasa de una app reciente a otra ([SaltoApps], con Shizuku).
  * - **izquierda y derecha**, en la parte central de los bordes: deslizar hacia dentro es «atrás».
  *
@@ -405,8 +406,9 @@ object GestosNavegacion {
                     SaltoApps.saltar(s, if (dx > 0) 1 else -1, enInicio != null)
                     return
                 } else if (-dy > umbralGesto && -dy > abs(dx)) {
-                    if (enInicio != null) {
-                        // En la pantalla de inicio de Catapult, deslizar hacia arriba es suyo (abre el cajón).
+                    if (enInicio?.algoEncima() == false) {
+                        // En la pantalla de inicio de Catapult, deslizar hacia arriba es suyo (abre el cajón). Con el
+                        // cajón u otra cosa abierta encima, en cambio, vuelve al inicio como en cualquier app.
                         repetir(s, puntos.toList(), dur)
                     } else {
                         performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
