@@ -241,6 +241,11 @@ El paquete «Neón redondo» del usuario (redondo, líneas de luz sobre fondo os
 **Paquete «Estilo iOS» (2026-12-22)**: 127 iconos a medida en `iconos-ios/` del PC (`ios.py`, `estilo-ios.zip`; fuera de git
 porque lleva la lista de sus apps). Puesto en el Redmi en lugar del neón; comprobados el inicio y todo el cajón.
 
+**Paquete «iOS real» (2026-12-23)**: iconos oficiales de iOS, en `iconos-ios-reales/` del PC (`montar.py`, `ios-reales.zip`; **fuera de
+git: son marcas de sus dueños**). Salen de la App Store (`itunes.apple.com/lookup?bundleId=` y `/search`, cambiando el final de
+`artworkUrl512` por `512x512bb.png`), y Ajustes y App Store de Wikimedia Commons. Lo que no está en iOS lleva el dibujo de
+«Estilo iOS», y el calendario también (lo pidió el usuario). Puesto en el Redmi; comprobados el inicio y todo el cajón.
+
 ## Icono de Catapult con Material You (build 130, 2026-12-17)
 
 En la pantalla de inicio, el icono de Catapult (solo `.ui.MainActivity`, no el del Buscador) se pinta con los colores
