@@ -326,7 +326,7 @@ que **ni inicio, ni recientes, ni atrás funcionan**, así que se dejó en 0 (bo
 «Navegación por gestos de Catapult»): tres franjas de accesibilidad invisibles, abajo (18 dp, justo encima de la
 barra de botones) y en el centro de los bordes (14 dp). Arriba = `GLOBAL_ACTION_HOME` (en la pantalla de inicio de
 Catapult se le pasa el gesto para que abra el cajón; con el cajón, un panel, una carpeta o la pantalla −1 abiertos los cierra,
-`InicioActivity.algoEncima`), deslizar y quedarse quieto 220 ms = `GLOBAL_ACTION_RECENTS`,
+`InicioActivity.algoEncima`, probado por ADB en la build 181), deslizar y quedarse quieto 220 ms = `GLOBAL_ACTION_RECENTS`,
 hacia dentro desde un borde = `GLOBAL_ACTION_BACK`. Lo que no es gesto se repite debajo con `dispatchGesture`, como
 `FranjaSuperior`. Solo en vertical, desbloqueado y con la pantalla encendida. Los botones del sistema siguen: quitarlos
 solo se puede con `force_fsg_nav_bar`, y entonces si la accesibilidad se para no hay forma de navegar. **Probado por
