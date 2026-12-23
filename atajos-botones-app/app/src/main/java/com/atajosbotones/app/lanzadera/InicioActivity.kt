@@ -866,7 +866,7 @@ class InicioActivity : Activity() {
         cambiosVistos = Ajustes.cambios // no cambia nada de lo que se ve
         Toast.makeText(
             this,
-            if (si) "Pantalla de inicio bloqueada. Mantén pulsado un hueco para desbloquearla" else "Pantalla de inicio desbloqueada",
+            if (si) "Pantalla de inicio bloqueada. Mantén pulsado cualquier cosa para desbloquearla" else "Pantalla de inicio desbloqueada",
             Toast.LENGTH_LONG,
         ).show()
     }
@@ -874,7 +874,7 @@ class InicioActivity : Activity() {
     private fun menuInicio() {
         val m = nuevoMenu()
         if (bloqueada()) {
-            m.opcion(R.drawable.ic_candado, "Desbloquear la pantalla de inicio") { bloquear(false) }
+            m.opcion(R.drawable.ic_candado, "Desbloquear inicio") { bloquear(false) }
             m.opcion(R.drawable.ic_pincel, "Fondo de pantalla") { cambiarFondo() }
             m.opcion(R.drawable.ic_ajustes, "Ajustes de inicio") { startActivity(Intent(this, PreferenciasActivity::class.java)) }
             m.mostrarEn(raiz, toqueX.toInt(), toqueY.toInt(), toqueY.toInt())
@@ -886,7 +886,7 @@ class InicioActivity : Activity() {
         m.opcion(R.drawable.ic_carpeta, "Nueva carpeta") { nuevaCarpeta(celda) }
         m.opcion(R.drawable.ic_pincel, "Fondo de pantalla") { cambiarFondo() }
         if (!editando) m.opcion(R.drawable.ic_editar, "Editar pantalla de inicio") { entrarEdicion() }
-        m.opcion(R.drawable.ic_candado, "Bloquear la pantalla de inicio") { bloquear(true) }
+        m.opcion(R.drawable.ic_candado, "Bloquear inicio") { bloquear(true) }
         m.opcion(R.drawable.ic_editar, "Editar centro de control") {
             startActivity(Intent(this, EditarCentroActivity::class.java))
         }
@@ -958,7 +958,7 @@ class InicioActivity : Activity() {
                 m.opcion(R.drawable.ic_info, "Información de la app") { Apps.infoApp(this, e.cn.packageName) }
             }
             if (e is Elemento.Carpeta) m.opcion(R.drawable.ic_carpeta, "Abrir") { abrirCarpeta(e.id) }
-            m.opcion(R.drawable.ic_candado, "Desbloquear la pantalla de inicio") { bloquear(false) }
+            m.opcion(R.drawable.ic_candado, "Desbloquear inicio") { bloquear(false) }
             m.mostrar(raiz, v)
             return
         }
@@ -1011,6 +1011,8 @@ class InicioActivity : Activity() {
         if (r === dock && (p.e is Elemento.App || p.e is Elemento.Atajo) && Ajustes.b(this, Ajustes.DOCK_DESLIZAR)) {
             m.opcion(R.drawable.ic_arriba, "Al deslizar hacia arriba…") { elegirDeslizarDock(p) }
         }
+        // También aquí: con las páginas llenas no queda ningún hueco que mantener pulsado.
+        m.opcion(R.drawable.ic_candado, "Bloquear inicio") { bloquear(true) }
         m.mostrar(raiz, v)
     }
 
@@ -1103,7 +1105,7 @@ class InicioActivity : Activity() {
         if (e is Elemento.App) anadirAtajos(m, e, v)
         if (bloqueada()) {
             if (e is Elemento.App) m.opcion(R.drawable.ic_info, "Información de la app") { Apps.infoApp(this, e.cn.packageName) }
-            m.opcion(R.drawable.ic_candado, "Desbloquear la pantalla de inicio") {
+            m.opcion(R.drawable.ic_candado, "Desbloquear inicio") {
                 bloquear(false)
                 panel.cerrar()
             }
@@ -1550,7 +1552,7 @@ class InicioActivity : Activity() {
     private fun entrarEdicion() {
         if (editando) return
         if (bloqueada()) {
-            Toast.makeText(this, "La pantalla de inicio está bloqueada. Mantén pulsado un hueco para desbloquearla", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "La pantalla de inicio está bloqueada. Mantén pulsado cualquier cosa para desbloquearla", Toast.LENGTH_SHORT).show()
             return
         }
         menu?.cerrar()

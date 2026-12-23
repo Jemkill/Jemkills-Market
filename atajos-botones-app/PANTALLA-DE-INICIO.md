@@ -524,6 +524,24 @@ Shh › «Qué cambia en el móvil» (`shh/ui/TarjetaModo.kt`); lógica en `logi
   con el móvil bloqueado; el paso de rutina, alternando con «Probar». Sin probar: «todas menos», una rutina con su disparador real y
   un horario de Shh.
 
+## Bloquear el inicio y «Rodear para buscar» (2026-12-23)
+
+Elegidas por el usuario de la lista de lo que tienen los Pixel y no Catapult (las otras, por si las pide: acciones y seleccionar texto en
+las recientes, apps sugeridas por hora, deshacer al quitar un icono, parejas de apps, espacio privado, «De un vistazo» más completo).
+
+- **Bloquear inicio** (`Ajustes.INICIO_BLOQUEADO`, `InicioActivity.bloqueada()`): no se mueve, añade ni quita nada, ni hay modo edición;
+  apps, carpetas y atajos se abren igual. Se pone y quita al mantener pulsado un hueco **o cualquier pieza** (el usuario tiene las
+  páginas llenas, sin huecos) y en Ajustes. **Probado por ADB (build 187)**: arrastrar un icono, carpeta y cajón.
+- **Rodear para buscar** (`RodearActivity`): el de Google de verdad. HyperOS solo lo abre desde su launcher y `startContextualSearch` pide
+  un permiso de firma, pero `IContextualSearchManager.startContextualSearchForApp(ContextualSearchConfig)` solo exige que la app esté
+  **delante**: una actividad transparente lo pide y se quita. No necesita Shizuku. Se abre dejando el dedo quieto 450 ms en la
+  franja de abajo (`Ajustes.RODEAR`, de serie encendido) o con los gestos de la pantalla de inicio (`AccionesInicio`, «rodear»).
+  **Probado por ADB (build 187)** sobre una app y sobre el inicio.
+- **Nudillo** (`Nudillo.kt`, idea del usuario, `Ajustes.NUDILLO`, de serie apagado): dos golpes secos. HyperOS lo trae apagado en este modelo
+  (`dumpsys input`: `mKnockFeatureState: 0`). La franja de abajo recibe `ACTION_OUTSIDE` con cada toque de fuera y enciende el
+  acelerómetro medio segundo; el segundo golpe tiene que sacudir el móvil más de `GOLPE` (12 m/s², **sin calibrar**: el registro
+  `Nudillo` apunta la fuerza de cada doble toque). La app de debajo también recibe los golpes.
+
 ## Escudo apagado tras actualizar (2026-12-22)
 
 Al instalar la build 173, Android (VPN siempre activa) arrancó Catapult a mitad del cambio de APK; el proceso se cerró dos
