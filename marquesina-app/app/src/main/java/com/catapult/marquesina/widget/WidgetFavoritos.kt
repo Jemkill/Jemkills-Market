@@ -11,7 +11,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.ActionParameters
@@ -65,9 +64,7 @@ class WidgetFavoritos : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            GlanceTheme {
-                Contenido(currentState(DATOS))
-            }
+            Contenido(currentState(DATOS))
         }
     }
 
@@ -104,6 +101,15 @@ class AccionActualizar : ActionCallback {
     }
 }
 
+/** Colores de `colores_widget.xml`: los resuelve el sistema al pintar, así que siguen a Material You solos. */
+private object ColoresWidget {
+    val fondo = ColorProvider(R.color.widget_fondo)
+    val tarjeta = ColorProvider(R.color.widget_tarjeta)
+    val texto = ColorProvider(R.color.widget_texto)
+    val textoSuave = ColorProvider(R.color.widget_texto_suave)
+    val acento = ColorProvider(R.color.widget_acento)
+}
+
 private data class LineaW(val linea: String, val destino: String, val t1: Long?, val t2: Long?)
 private data class ParadaW(val numero: Int, val nombre: String, val lineas: List<LineaW>)
 
@@ -132,13 +138,13 @@ private fun Contenido(json: String?) {
     val (o, paradas, actualizado) = leer(json)
     val ahora = System.currentTimeMillis()
     val context = androidx.glance.LocalContext.current
-    val colores = GlanceTheme.colors
+    val colores = ColoresWidget
     Column(
-        GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(colores.widgetBackground).padding(12.dp),
+        GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(colores.fondo).padding(12.dp),
     ) {
         // Cabecera: nombre, saldo/transbordo, hora y botón de actualizar.
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Image(ImageProvider(R.drawable.ic_bus), null, GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(colores.primary))
+            Image(ImageProvider(R.drawable.ic_bus), null, GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(colores.acento))
             Spacer(GlanceModifier.width(6.dp))
             val fin = o?.optLong("transbordo") ?: 0L
             val saldo = o?.optInt("saldo", Int.MIN_VALUE) ?: Int.MIN_VALUE
@@ -150,17 +156,17 @@ private fun Contenido(json: String?) {
             Text(
                 titulo,
                 GlanceModifier.defaultWeight(),
-                style = TextStyle(color = colores.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = colores.texto, fontSize = 14.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
             if (actualizado > 0) {
-                Text(hora(actualizado), style = TextStyle(color = colores.onSurfaceVariant, fontSize = 12.sp))
+                Text(hora(actualizado), style = TextStyle(color = colores.textoSuave, fontSize = 12.sp))
                 Spacer(GlanceModifier.width(6.dp))
             }
             Image(
                 ImageProvider(R.drawable.ic_actualizar), "Actualizar",
                 GlanceModifier.size(22.dp).clickable(actionRunCallback<AccionActualizar>()),
-                colorFilter = ColorFilter.tint(colores.primary),
+                colorFilter = ColorFilter.tint(colores.acento),
             )
         }
         Spacer(GlanceModifier.height(8.dp))
@@ -181,28 +187,28 @@ private fun Contenido(json: String?) {
 
 @Composable
 private fun Mensaje(texto: String) {
-    Text(texto, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp))
+    Text(texto, style = TextStyle(color = ColoresWidget.textoSuave, fontSize = 13.sp))
 }
 
 @Composable
 private fun TarjetaParada(p: ParadaW, ahora: Long) {
-    val colores = GlanceTheme.colors
+    val colores = ColoresWidget
     val abrir = Intent(androidx.glance.LocalContext.current, MainActivity::class.java)
         .setAction("parada_${p.numero}")
         .putExtra(MainActivity.EXTRA_PARADA, p.numero)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     Column(GlanceModifier.fillMaxWidth().padding(bottom = 6.dp)) {
         Column(
-            GlanceModifier.fillMaxWidth().cornerRadius(16.dp).background(colores.secondaryContainer)
+            GlanceModifier.fillMaxWidth().cornerRadius(16.dp).background(colores.tarjeta)
                 .padding(horizontal = 10.dp, vertical = 8.dp).clickable(actionStartActivity(abrir)),
         ) {
             Text(
                 "${p.nombre}  ·  ${p.numero}",
-                style = TextStyle(color = colores.onSecondaryContainer, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = colores.texto, fontSize = 13.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
             if (p.lineas.isEmpty()) {
-                Text("Sin autobuses ahora", style = TextStyle(color = colores.onSecondaryContainer, fontSize = 12.sp))
+                Text("Sin autobuses ahora", style = TextStyle(color = colores.texto, fontSize = 12.sp))
             }
             p.lineas.forEach { l ->
                 Row(GlanceModifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -217,16 +223,16 @@ private fun TarjetaParada(p: ParadaW, ahora: Long) {
                     Text(
                         l.destino.lowercase().replaceFirstChar { it.uppercase() },
                         GlanceModifier.defaultWeight(),
-                        style = TextStyle(color = colores.onSecondaryContainer, fontSize = 12.sp),
+                        style = TextStyle(color = colores.texto, fontSize = 12.sp),
                         maxLines = 1,
                     )
                     Text(
                         l.t1?.let { textoEspera(it, ahora) } ?: "—",
-                        style = TextStyle(color = if (l.t1 != null && l.t1 - ahora < 120_000) ColorProvider(Color(0xFFE65100)) else colores.onSecondaryContainer,
+                        style = TextStyle(color = if (l.t1 != null && l.t1 - ahora < 120_000) ColorProvider(Color(0xFFE65100)) else colores.texto,
                             fontSize = 14.sp, fontWeight = FontWeight.Bold),
                     )
                     l.t2?.let {
-                        Text(" · ${textoEspera(it, ahora)}", style = TextStyle(color = colores.onSecondaryContainer, fontSize = 12.sp))
+                        Text(" · ${textoEspera(it, ahora)}", style = TextStyle(color = colores.texto, fontSize = 12.sp))
                     }
                 }
             }

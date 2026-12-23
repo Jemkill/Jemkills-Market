@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colores del widget. Solo familias accent1 y neutral: con el estilo «Expressive» de Material You (por
+         ejemplo desde ColorBlendr) accent2 tiene otro tono, y el widget salía verde con el sistema en morado. -->
+    <color name="widget_fondo">#FF1D1B20</color>
+    <color name="widget_tarjeta">#FF36303F</color>
+    <color name="widget_texto">#FFE6E0E9</color>
+    <color name="widget_texto_suave">#FFCAC4D0</color>
+    <color name="widget_acento">#FFD0BCFF</color>
+</resources>
